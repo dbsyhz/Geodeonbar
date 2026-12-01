@@ -55,19 +55,21 @@ object ScreenLayoutCalculator {
         val density = context.resources.displayMetrics.density
 
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val metrics = wm.currentWindowMetrics
+            val metrics = runCatching { wm.maximumWindowMetrics }.getOrElse { wm.currentWindowMetrics }
             val bounds = metrics.bounds
-            val insets = metrics.windowInsets.getInsetsIgnoringVisibility(
-                WindowInsets.Type.displayCutout() or WindowInsets.Type.systemBars()
-            )
+            val insets = runCatching {
+                metrics.windowInsets.getInsetsIgnoringVisibility(
+                    WindowInsets.Type.displayCutout() or WindowInsets.Type.systemBars()
+                )
+            }.getOrNull()
             SafeMetrics(
                 widthPx = bounds.width(),
                 heightPx = bounds.height(),
                 density = density,
-                safeLeft = insets.left,
-                safeTop = insets.top,
-                safeRight = insets.right,
-                safeBottom = insets.bottom
+                safeLeft = insets?.left ?: 0,
+                safeTop = insets?.top ?: 0,
+                safeRight = insets?.right ?: 0,
+                safeBottom = insets?.bottom ?: 0
             )
         } else {
             val dm = DisplayMetrics()

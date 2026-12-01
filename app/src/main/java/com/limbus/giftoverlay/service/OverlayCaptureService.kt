@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
@@ -17,7 +18,9 @@ import android.media.ImageReader
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.model.RunState
@@ -54,6 +57,7 @@ class OverlayCaptureService : Service() {
     }
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var captureLoopJob: Job? = null
 
     private lateinit var repository: PackRepository
@@ -66,6 +70,16 @@ class OverlayCaptureService : Service() {
 
     private var runState = RunState()
 
+    private val projectionCallback = object : MediaProjection.Callback() {
+        override fun onStop() {
+            mainHandler.post {
+                stopProjectionResources()
+                overlayManager.hide()
+                stopSelf()
+            }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         repository = PackRepository(this).also { it.ensureDefaultFilesAndLoad() }
@@ -77,7 +91,7 @@ class OverlayCaptureService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> {
-                startForeground(NOTIF_ID, buildNotification("거울 던전 화면 인식 대기 중"))
+                startForegroundWithType("거울 던전 화면 인식 대기 중")
                 val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, Activity.RESULT_CANCELED)
                 val data = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     intent.getParcelableExtra(EXTRA_RESULT_DATA, Intent::class.java)
@@ -89,6 +103,8 @@ class OverlayCaptureService : Service() {
                 overlayManager.setAlpha(alpha)
                 if (resultCode == Activity.RESULT_OK && data != null) {
                     startProjection(resultCode, data)
+                } else {
+                    stopSelf()
                 }
             }
 
@@ -122,6 +138,19 @@ class OverlayCaptureService : Service() {
         return START_NOT_STICKY
     }
 
+    private fun startForegroundWithType(statusText: String) {
+        val notification = buildNotification(statusText)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(
+                NOTIF_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+            )
+        } else {
+            startForeground(NOTIF_ID, notification)
+        }
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         // 기기 회전(좌/우 가로 전환) 시 S26 울트라 펀치홀 방향에 맞춰 오버레이·캡처 해상도 재계산
@@ -132,14 +161,21 @@ class OverlayCaptureService : Service() {
     }
 
     private fun startProjection(resultCode: Int, data: Intent) {
+        stopProjectionResources()
         val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        mediaProjection = mpm.getMediaProjection(resultCode, data)
+        val projection = mpm.getMediaProjection(resultCode, data) ?: run {
+            stopSelf()
+            return
+        }
+        // Android 14+(API 34+)에서는 createVirtualDisplay 호출 전에 반드시 콜백을 등록해야 크래시가 나지 않음
+        projection.registerCallback(projectionCallback, mainHandler)
+        mediaProjection = projection
         recreateVirtualDisplay()
 
         captureLoopJob?.cancel()
         captureLoopJob = serviceScope.launch {
             while (isActive) {
-                processLatestFrame()
+                runCatching { processLatestFrame() }
                 delay(CAPTURE_INTERVAL_MS)
             }
         }
@@ -165,12 +201,13 @@ class OverlayCaptureService : Service() {
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
             imageReader?.surface,
             null,
-            null
+            mainHandler
         )
     }
 
     private suspend fun processLatestFrame() {
-        val image = imageReader?.acquireLatestImage() ?: return
+        val reader = imageReader ?: return
+        val image = runCatching { reader.acquireLatestImage() }.getOrNull() ?: return
         val bitmap = try {
             val plane = image.planes[0]
             val buffer = plane.buffer
@@ -235,6 +272,18 @@ class OverlayCaptureService : Service() {
         }
     }
 
+    private fun stopProjectionResources() {
+        captureLoopJob?.cancel()
+        captureLoopJob = null
+        runCatching { virtualDisplay?.release() }
+        virtualDisplay = null
+        runCatching { imageReader?.close() }
+        imageReader = null
+        runCatching { mediaProjection?.unregisterCallback(projectionCallback) }
+        runCatching { mediaProjection?.stop() }
+        mediaProjection = null
+    }
+
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
@@ -269,18 +318,17 @@ class OverlayCaptureService : Service() {
     }
 
     private fun updateNotification(statusText: String) {
-        val nm = getSystemService(NotificationManager::class.java)
-        nm.notify(NOTIF_ID, buildNotification(statusText))
+        runCatching {
+            val nm = getSystemService(NotificationManager::class.java)
+            nm.notify(NOTIF_ID, buildNotification(statusText))
+        }
     }
 
     override fun onDestroy() {
-        captureLoopJob?.cancel()
         serviceScope.cancel()
-        analyzer.close()
+        runCatching { analyzer.close() }
         overlayManager.hide()
-        virtualDisplay?.release()
-        imageReader?.close()
-        mediaProjection?.stop()
+        stopProjectionResources()
         super.onDestroy()
     }
 

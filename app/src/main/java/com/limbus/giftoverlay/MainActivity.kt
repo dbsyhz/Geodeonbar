@@ -1,16 +1,19 @@
 package com.limbus.giftoverlay
 
+import android.Manifest
 import android.app.Activity
+import android.content.pm.PackageManager
 import android.content.Context
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
+import android.os.Build
 import android.provider.Settings
 import android.widget.SeekBar
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.limbus.giftoverlay.data.PackRepository
@@ -23,6 +26,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var repository: PackRepository
     private var currentAlpha: Float = 0.65f
+    private var promptedFirstSync: Boolean = false
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        launchScreenCapturePrompt()
+    }
 
     private val projectionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -49,13 +59,33 @@ class MainActivity : AppCompatActivity() {
         repository = PackRepository(this).also { it.ensureDefaultFilesAndLoad() }
         updateDeviceInfo()
         setupListeners()
+        maybePromptInitialIconSync()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateDeviceInfo()
+    }
+
+    private fun maybePromptInitialIconSync() {
+        if (promptedFirstSync || repository.countDownloadedIcons() > 0) return
+        promptedFirstSync = true
+        AlertDialog.Builder(this)
+            .setTitle("에고기프트 아이콘 받기")
+            .setMessage("저장된 에깊 아이콘이 아직 없습니다. 지금 나무위키에서 아이콘을 바로 받아올까요?")
+            .setPositiveButton("지금 받기") { _, _ ->
+                startActivity(Intent(this, NamuWikiSyncActivity::class.java))
+            }
+            .setNegativeButton("나중에", null)
+            .show()
     }
 
     private fun updateDeviceInfo() {
         val m = ScreenLayoutCalculator.getSafeMetrics(this)
         val layout = ScreenLayoutCalculator.computeOverlayLayout(m)
+        val iconCount = repository.countDownloadedIcons()
         binding.tvDeviceSummary.text =
-            "기기: ${Build.MODEL} (${m.widthPx}x${m.heightPx}) · 안전여백 L:${m.safeLeft}/R:${m.safeRight} · 자동 아이콘 ${layout.iconSizePx}px\n데이터 경로: ${repository.dataDir.absolutePath}"
+            "기기: ${Build.MODEL} (${m.widthPx}x${m.heightPx}) · 안전여백 L:${m.safeLeft}/R:${m.safeRight} · 자동 아이콘 ${layout.iconSizePx}px\n저장된 아이콘: ${iconCount}개 · 데이터 경로: ${repository.dataDir.absolutePath}"
     }
 
     private fun setupListeners() {
@@ -76,8 +106,13 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, "먼저 1번 오버레이 권한을 허용해 주세요.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-            projectionLauncher.launch(mpm.createScreenCaptureIntent())
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                launchScreenCapturePrompt()
+            }
         }
 
         binding.btnStopService.setOnClickListener {
@@ -89,11 +124,15 @@ class MainActivity : AppCompatActivity() {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 currentAlpha = (30 + progress) / 100f
                 binding.tvAlphaLabel.text = "오버레이 투명도: ${(currentAlpha * 100).toInt()}%"
-                startService(
-                    Intent(this@MainActivity, OverlayCaptureService::class.java)
-                        .setAction(OverlayCaptureService.ACTION_SET_ALPHA)
-                        .putExtra(OverlayCaptureService.EXTRA_ALPHA, currentAlpha)
-                )
+                if (fromUser) {
+                    runCatching {
+                        startService(
+                            Intent(this@MainActivity, OverlayCaptureService::class.java)
+                                .setAction(OverlayCaptureService.ACTION_SET_ALPHA)
+                                .putExtra(OverlayCaptureService.EXTRA_ALPHA, currentAlpha)
+                        )
+                    }
+                }
             }
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
@@ -102,12 +141,17 @@ class MainActivity : AppCompatActivity() {
         binding.btnReloadData.setOnClickListener {
             val loaded = repository.reload()
             startService(Intent(this, OverlayCaptureService::class.java).setAction(OverlayCaptureService.ACTION_RELOAD_DATA))
+            updateDeviceInfo()
             binding.tvStatus.text = "상태: packs.json 재로드 완료 (등록 테마팩 ${loaded.packs.size}개)"
         }
 
         binding.btnResetRun.setOnClickListener {
             startService(Intent(this, OverlayCaptureService::class.java).setAction(OverlayCaptureService.ACTION_RESET_RUN))
             binding.tvStatus.text = "상태: 한 판 보유 기록 초기화 완료"
+        }
+
+        binding.btnSyncNamuIcons.setOnClickListener {
+            startActivity(Intent(this, NamuWikiSyncActivity::class.java))
         }
 
         binding.btnPreviewOverlay.setOnClickListener {
@@ -118,5 +162,10 @@ class MainActivity : AppCompatActivity() {
             startService(Intent(this, OverlayCaptureService::class.java).setAction(OverlayCaptureService.ACTION_PREVIEW))
             binding.tvStatus.text = "상태: 미리보기 표시 중 (첫 번째 아이콘 빨간색 테스트)"
         }
+    }
+
+    private fun launchScreenCapturePrompt() {
+        val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        projectionLauncher.launch(mpm.createScreenCaptureIntent())
     }
 }

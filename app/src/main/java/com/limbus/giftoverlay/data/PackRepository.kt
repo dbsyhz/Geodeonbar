@@ -54,6 +54,9 @@ class PackRepository(private val context: Context) {
 
     fun getAllPacks(): List<PackData> = config.packs
 
+    fun countDownloadedIcons(): Int =
+        iconsDir.listFiles { f -> f.isFile && f.name.endsWith(".png", ignoreCase = true) }?.size ?: 0
+
     fun getPackById(packId: String?): PackData? =
         config.packs.firstOrNull { it.packId == packId }
 
