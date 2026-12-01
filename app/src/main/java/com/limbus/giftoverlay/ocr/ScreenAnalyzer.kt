@@ -20,6 +20,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val detectedFloor: Int? = null,
         val detectedPackId: String? = null,
         val isDungeonMapVisible: Boolean = false,
+        val isShopOrRestVisible: Boolean = false,
         val newlyAcquiredGiftIds: Set<String> = emptySet(),
         val debugSummary: String = ""
     )
@@ -87,6 +88,25 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 isDungeonMapVisible = true,
                 debugSummary = "${floor ?: "?"}층 · ${pack?.packName ?: "고유에깊 없음"}"
             )
+        }
+        if (mapText.contains("상점") || mapText.contains("쉼터") || mapText.contains("합성")) {
+            return DetectionResult(
+                isShopOrRestVisible = true,
+                debugSummary = "상점/쉼터 화면"
+            )
+        }
+
+        // 4) 보유 E.G.O 기프트 목록 화면 체크 (중간에 그만둔 거던 재개 시 보유 기프트 일괄 동기화)
+        val listHeaderText = recognizeRect(frame, rois.giftListHeader)
+        if (listHeaderText.contains("보유") && listHeaderText.contains("기프트")) {
+            val bodyText = recognizeRect(frame, rois.giftListBody)
+            val foundIds = repository.matchAllGiftsFromOcr(bodyText)
+            if (foundIds.isNotEmpty()) {
+                return DetectionResult(
+                    newlyAcquiredGiftIds = foundIds,
+                    debugSummary = "보유 기프트 ${foundIds.size}개 동기화"
+                )
+            }
         }
 
         return DetectionResult()

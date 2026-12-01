@@ -92,14 +92,6 @@
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnSyncNamuIcons"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="나무위키에서 에깊 아이콘 자동 받기" />
-
-        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPreviewOverlay"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent"

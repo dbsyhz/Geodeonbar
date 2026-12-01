@@ -70,6 +70,7 @@ class OverlayCaptureService : Service() {
     private val captureLock = Any()
 
     private var runState = RunState()
+    private var nonMapFrameCount = 0
 
     private val projectionCallback = object : MediaProjection.Callback() {
         override fun onStop() {
@@ -276,31 +277,45 @@ class OverlayCaptureService : Service() {
                 }
             }
 
-            if (result.isDungeonMapVisible &&
-                (result.detectedPackId != runState.currentPackId ||
-                    (result.detectedFloor != null && result.detectedFloor != runState.currentFloor))
-            ) {
-                runState = runState.copy(
-                    currentFloor = result.detectedFloor ?: runState.currentFloor,
-                    currentPackId = result.detectedPackId
-                )
-                stateChanged = true
+            val keepOverlayVisible = result.isDungeonMapVisible || result.isShopOrRestVisible
+            if (keepOverlayVisible) {
+                nonMapFrameCount = 0
+                if (result.isDungeonMapVisible &&
+                    (result.detectedPackId != runState.currentPackId ||
+                        (result.detectedFloor != null && result.detectedFloor != runState.currentFloor))
+                ) {
+                    runState = runState.copy(
+                        currentFloor = result.detectedFloor ?: runState.currentFloor,
+                        currentPackId = result.detectedPackId
+                    )
+                    stateChanged = true
+                }
+            } else {
+                nonMapFrameCount++
             }
 
-            if (stateChanged || (result.isDungeonMapVisible && runState.currentPackId == null)) {
-                val pack = repository.getPackById(runState.currentPackId)
+            val pack = repository.getPackById(runState.currentPackId)
+
+            if (keepOverlayVisible) {
+                if (stateChanged || !overlayManager.isVisible()) {
+                    withContext(Dispatchers.Main) {
+                        overlayManager.showOrUpdate(
+                            pack,
+                            runState.acquiredGiftIds,
+                            showEmptyMessage = pack == null
+                        )
+                    }
+                }
+            } else if (nonMapFrameCount >= 2 && overlayManager.isVisible()) {
                 withContext(Dispatchers.Main) {
-                    overlayManager.showOrUpdate(
-                        pack,
-                        runState.acquiredGiftIds,
-                        showEmptyMessage = result.isDungeonMapVisible && pack == null
-                    )
+                    overlayManager.hide()
                 }
-                if (stateChanged) {
-                    updateNotification(
-                        "${runState.currentFloor ?: "?"}층 · ${pack?.packName ?: "고유에깊 없음"} (보유 ${runState.acquiredGiftIds.size}개)"
-                    )
-                }
+            }
+
+            if (stateChanged) {
+                updateNotification(
+                    "${runState.currentFloor ?: "?"}층 · ${pack?.packName ?: "고유에깊 없음"} (보유 ${runState.acquiredGiftIds.size}개)"
+                )
             }
         } finally {
             bitmap.recycle()

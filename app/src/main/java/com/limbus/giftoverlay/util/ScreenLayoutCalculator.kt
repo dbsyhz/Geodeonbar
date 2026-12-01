@@ -47,7 +47,9 @@ object ScreenLayoutCalculator {
         val acquireHeader: Rect,
         val acquireName: Rect,
         val obsHeader: Rect,
-        val obsSlots: List<Rect>
+        val obsSlots: List<Rect>,
+        val giftListHeader: Rect,
+        val giftListBody: Rect
     )
 
     fun getSafeMetrics(context: Context): SafeMetrics {
@@ -148,9 +150,9 @@ object ScreenLayoutCalculator {
         val leftAnchor = safeLeft.toFloat()
         val mapFloorPack = clampRect(
             0f,
-            h * 0.12f,
+            h * 0.02f,
             leftAnchor + h * 0.65f,
-            h * 0.34f
+            h * 0.46f
         )
 
         // 2) 기프트 획득 팝업 헤더 ('E.G.O 기프트를 획득했습니다.') - 중앙 기준
@@ -184,12 +186,28 @@ object ScreenLayoutCalculator {
             clampRect(rightAnchor - h * 0.63f, h * 0.615f, rightAnchor - h * 0.12f, h * 0.685f)
         )
 
+        // 5) 보유 E.G.O 기프트 전체 보기 화면 (중간 합류 시 기존 보유 기프트 일괄 동기화)
+        val giftListHeader = clampRect(
+            cx - refW * 0.42f,
+            h * 0.06f,
+            cx + refW * 0.42f,
+            h * 0.18f
+        )
+        val giftListBody = clampRect(
+            cx - refW * 0.42f,
+            h * 0.18f,
+            cx + refW * 0.25f,
+            h * 0.85f
+        )
+
         return OcrRois(
             mapFloorPack = mapFloorPack,
             acquireHeader = acquireHeader,
             acquireName = acquireName,
             obsHeader = obsHeader,
-            obsSlots = obsSlots
+            obsSlots = obsSlots,
+            giftListHeader = giftListHeader,
+            giftListBody = giftListBody
         )
     }
 }

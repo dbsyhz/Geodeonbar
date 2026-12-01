@@ -34,12 +34,17 @@ class PackRepository(private val context: Context) {
         if (!dataDir.exists()) dataDir.mkdirs()
         if (!iconsDir.exists()) iconsDir.mkdirs()
 
-        if (!jsonFile.exists()) {
-            context.assets.open("LimbusOverlay/packs.json").use { input ->
-                jsonFile.outputStream().use { output ->
-                    input.copyTo(output)
-                }
-            }
+        val assetRaw = runCatching {
+            context.assets.open("LimbusOverlay/packs.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        }.getOrDefault("")
+        val assetVersion = runCatching { gson.fromJson(assetRaw, PackConfig::class.java)?.version ?: 0 }.getOrDefault(0)
+        val localVersion = if (jsonFile.exists()) {
+            runCatching { gson.fromJson(jsonFile.readText(Charsets.UTF_8), PackConfig::class.java)?.version ?: 0 }.getOrDefault(0)
+        } else {
+            -1
+        }
+        if (assetRaw.isNotBlank() && (!jsonFile.exists() || assetVersion > localVersion)) {
+            jsonFile.writeText(assetRaw, Charsets.UTF_8)
         }
         return reload()
     }
@@ -150,6 +155,25 @@ class PackRepository(private val context: Context) {
             }
         }
         return bestGift
+    }
+
+    /**
+     * 보유 E.G.O 기프트 목록 화면처럼 여러 기프트 이름이 한 번에 들어오는 OCR 텍스트에서
+     * 일치하는 모든 기프트 ID를 찾아 반환합니다.
+     */
+    fun matchAllGiftsFromOcr(ocrText: String): Set<String> {
+        val normFull = normalize(ocrText)
+        if (normFull.length < 2) return emptySet()
+        val matched = mutableSetOf<String>()
+        for (pack in config.packs) {
+            for (gift in pack.gifts) {
+                val candidates = (listOf(gift.name) + gift.aliases).map { normalize(it) }
+                if (candidates.any { cand -> cand.length >= 2 && normFull.contains(cand) }) {
+                    matched.add(gift.id)
+                }
+            }
+        }
+        return matched
     }
 
     private fun normalize(text: String): String =

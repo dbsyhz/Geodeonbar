@@ -13,7 +13,6 @@ import android.provider.Settings
 import android.widget.SeekBar
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.limbus.giftoverlay.data.PackRepository
@@ -26,7 +25,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var repository: PackRepository
     private var currentAlpha: Float = 0.65f
-    private var promptedFirstSync: Boolean = false
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -59,25 +57,11 @@ class MainActivity : AppCompatActivity() {
         repository = PackRepository(this).also { it.ensureDefaultFilesAndLoad() }
         updateDeviceInfo()
         setupListeners()
-        maybePromptInitialIconSync()
     }
 
     override fun onResume() {
         super.onResume()
         updateDeviceInfo()
-    }
-
-    private fun maybePromptInitialIconSync() {
-        if (promptedFirstSync || repository.countDownloadedIcons() > 0) return
-        promptedFirstSync = true
-        AlertDialog.Builder(this)
-            .setTitle("에고기프트 아이콘 받기")
-            .setMessage("저장된 에깊 아이콘이 아직 없습니다. 지금 나무위키에서 아이콘을 바로 받아올까요?")
-            .setPositiveButton("지금 받기") { _, _ ->
-                startActivity(Intent(this, NamuWikiSyncActivity::class.java))
-            }
-            .setNegativeButton("나중에", null)
-            .show()
     }
 
     private fun updateDeviceInfo() {
@@ -148,10 +132,6 @@ class MainActivity : AppCompatActivity() {
         binding.btnResetRun.setOnClickListener {
             startService(Intent(this, OverlayCaptureService::class.java).setAction(OverlayCaptureService.ACTION_RESET_RUN))
             binding.tvStatus.text = "상태: 한 판 보유 기록 초기화 완료"
-        }
-
-        binding.btnSyncNamuIcons.setOnClickListener {
-            startActivity(Intent(this, NamuWikiSyncActivity::class.java))
         }
 
         binding.btnPreviewOverlay.setOnClickListener {

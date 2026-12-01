@@ -35,6 +35,8 @@ class GiftOverlayManager(
     private var lastAcquiredIds: Set<String> = emptySet()
     private var lastShowEmptyMessage: Boolean = false
 
+    fun isVisible(): Boolean = rootView != null
+
     fun setAlpha(alpha: Float) {
         currentAlpha = alpha.coerceIn(0.25f, 0.95f)
         rootView?.alpha = currentAlpha
