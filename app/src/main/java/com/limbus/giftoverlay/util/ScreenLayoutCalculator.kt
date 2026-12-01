@@ -97,11 +97,11 @@ object ScreenLayoutCalculator {
 
         fun dp(value: Float): Int = (value * d).roundToInt()
 
-        // 화면 높이의 약 7.2%를 기본 아이콘 크기로 잡고, 소형폰/초대형 태블릿 모두 안정 범위로 제한
-        val iconSize = (h * 0.072f).roundToInt().coerceIn(dp(26f), dp(48f))
-        val iconGap = (iconSize * 0.14f).roundToInt().coerceIn(dp(3f), dp(8f))
-        val padding = (iconSize * 0.18f).roundToInt().coerceIn(dp(4f), dp(10f))
-        val borderWidth = dp(2f).coerceAtLeast(2)
+        // 화면 높이의 약 5.4%를 기본 아이콘 크기로 잡고, 소형폰/초대형 태블릿 모두 안정 범위로 제한
+        val iconSize = (h * 0.054f).roundToInt().coerceIn(dp(22f), dp(36f))
+        val iconGap = (iconSize * 0.12f).roundToInt().coerceIn(dp(2f), dp(6f))
+        val padding = (iconSize * 0.16f).roundToInt().coerceIn(dp(3f), dp(8f))
+        val borderWidth = dp(1.5f).coerceAtLeast(2)
 
         // 가로 비율에 따라 한 줄당 최대 아이콘 개수 조절 (중앙 맵 노드와 겹침 방지)
         val aspect = metrics.widthPx.toFloat() / h.coerceAtLeast(1f)
@@ -147,10 +147,10 @@ object ScreenLayoutCalculator {
         // 1) 던전 맵 좌측 상단: 'N층 탐사 중' + '테마팩 이름'
         val leftAnchor = safeLeft.toFloat()
         val mapFloorPack = clampRect(
-            leftAnchor + h * 0.03f,
-            h * 0.135f,
-            leftAnchor + h * 0.52f,
-            h * 0.265f
+            leftAnchor,
+            h * 0.12f,
+            leftAnchor + h * 0.62f,
+            h * 0.34f
         )
 
         // 2) 기프트 획득 팝업 헤더 ('E.G.O 기프트를 획득했습니다.') - 중앙 기준

@@ -1,6 +1,10 @@
 package com.limbus.giftoverlay.ocr
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
 import android.graphics.Rect
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -15,6 +19,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     data class DetectionResult(
         val detectedFloor: Int? = null,
         val detectedPackId: String? = null,
+        val isDungeonMapVisible: Boolean = false,
         val newlyAcquiredGiftIds: Set<String> = emptySet(),
         val debugSummary: String = ""
     )
@@ -72,29 +77,29 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         }
 
         // 3) 던전 맵 좌측 상단 체크 ('N층 탐사 중' + '테마팩 이름')
-        val mapText = recognizeRect(frame, rois.mapFloorPack)
+        val mapText = recognizeRect(frame, rois.mapFloorPack, boostContrast = true)
         if (mapText.contains("탐사") || floorRegex.containsMatchIn(mapText)) {
             val floor = floorRegex.find(mapText)?.groupValues?.getOrNull(1)?.toIntOrNull()
             val pack = repository.matchPackFromOcr(mapText)
-            if (pack != null) {
-                return DetectionResult(
-                    detectedFloor = floor,
-                    detectedPackId = pack.packId,
-                    debugSummary = "${floor ?: "?"}층 · ${pack.packName}"
-                )
-            }
+            return DetectionResult(
+                detectedFloor = floor,
+                detectedPackId = pack?.packId,
+                isDungeonMapVisible = true,
+                debugSummary = "${floor ?: "?"}층 · ${pack?.packName ?: "고유에깊 없음"}"
+            )
         }
 
         return DetectionResult()
     }
 
-    private suspend fun recognizeRect(source: Bitmap, rect: Rect): String {
+    private suspend fun recognizeRect(source: Bitmap, rect: Rect, boostContrast: Boolean = false): String {
         val cropped = runCatching {
             Bitmap.createBitmap(source, rect.left, rect.top, rect.width(), rect.height())
         }.getOrNull() ?: return ""
 
+        val target = if (boostContrast) enhanceForOcr(cropped) else cropped
         return try {
-            val image = InputImage.fromBitmap(cropped, 0)
+            val image = InputImage.fromBitmap(target, 0)
             suspendCancellableCoroutine { cont ->
                 recognizer.process(image)
                     .addOnSuccessListener { result ->
@@ -105,8 +110,32 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     }
             }
         } finally {
+            if (target !== cropped) target.recycle()
             cropped.recycle()
         }
+    }
+
+    private fun enhanceForOcr(src: Bitmap): Bitmap {
+        val scale = if (src.height < 220) 2 else 1
+        val outW = (src.width * scale).coerceAtLeast(1)
+        val outH = (src.height * scale).coerceAtLeast(1)
+        val out = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val contrast = 1.75f
+        val brightness = 24f
+        val cm = ColorMatrix(
+            floatArrayOf(
+                contrast, 0f, 0f, 0f, brightness,
+                0f, contrast, 0f, 0f, brightness,
+                0f, 0f, contrast, 0f, brightness,
+                0f, 0f, 0f, 1f, 0f
+            )
+        )
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+            colorFilter = ColorMatrixColorFilter(cm)
+        }
+        canvas.drawBitmap(src, null, Rect(0, 0, outW, outH), paint)
+        return out
     }
 
     fun close() {

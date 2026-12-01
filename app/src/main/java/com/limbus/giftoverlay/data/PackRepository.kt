@@ -82,7 +82,11 @@ class PackRepository(private val context: Context) {
      * OCR 결과 문자열에서 가장 유사한 테마팩을 찾습니다. (띄어쓰기·특수문자·미세 오타 허용)
      */
     fun matchPackFromOcr(ocrText: String): PackData? {
-        val lines = ocrText.lines().map { normalize(it) }.filter { it.length >= 2 }
+        val cleaned = ocrText.replace(Regex("""\d{1,2}\s*층\s*탐사\s*중?"""), "")
+        val lines = (ocrText.lines() + cleaned.lines())
+            .map { normalize(it) }
+            .filter { it.length >= 2 }
+            .distinct()
         if (lines.isEmpty()) return null
 
         var bestPack: PackData? = null

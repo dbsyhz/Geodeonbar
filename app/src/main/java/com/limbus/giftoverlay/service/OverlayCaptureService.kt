@@ -186,7 +186,7 @@ class OverlayCaptureService : Service() {
         val projection = mediaProjection ?: return
         val metrics = ScreenLayoutCalculator.getSafeMetrics(this)
         // 고해상도(S26 Ultra QHD+)에서도 메모리·배터리 절약을 위해 가로 최대 1280px 기준으로 다운스케일 캡처
-        val scale = if (metrics.widthPx > 1280) 1280f / metrics.widthPx else 1f
+        val scale = if (metrics.widthPx > 1920) 1920f / metrics.widthPx else 1f
         val capW = (metrics.widthPx * scale).toInt().coerceAtLeast(320)
         val capH = (metrics.heightPx * scale).toInt().coerceAtLeast(180)
         val dpi = resources.displayMetrics.densityDpi
@@ -271,8 +271,9 @@ class OverlayCaptureService : Service() {
                 }
             }
 
-            if (result.detectedPackId != null &&
-                (result.detectedPackId != runState.currentPackId || result.detectedFloor != runState.currentFloor)
+            if (result.isDungeonMapVisible &&
+                (result.detectedPackId != runState.currentPackId ||
+                    (result.detectedFloor != null && result.detectedFloor != runState.currentFloor))
             ) {
                 runState = runState.copy(
                     currentFloor = result.detectedFloor ?: runState.currentFloor,
@@ -281,14 +282,20 @@ class OverlayCaptureService : Service() {
                 stateChanged = true
             }
 
-            if (stateChanged) {
+            if (stateChanged || (result.isDungeonMapVisible && runState.currentPackId == null)) {
                 val pack = repository.getPackById(runState.currentPackId)
                 withContext(Dispatchers.Main) {
-                    overlayManager.showOrUpdate(pack, runState.acquiredGiftIds)
+                    overlayManager.showOrUpdate(
+                        pack,
+                        runState.acquiredGiftIds,
+                        showEmptyMessage = result.isDungeonMapVisible && pack == null
+                    )
                 }
-                updateNotification(
-                    "${runState.currentFloor ?: "?"}층 · ${pack?.packName ?: "대기"} (보유 ${runState.acquiredGiftIds.size}개)"
-                )
+                if (stateChanged) {
+                    updateNotification(
+                        "${runState.currentFloor ?: "?"}층 · ${pack?.packName ?: "고유에깊 없음"} (보유 ${runState.acquiredGiftIds.size}개)"
+                    )
+                }
             }
         } finally {
             bitmap.recycle()

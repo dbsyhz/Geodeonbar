@@ -33,17 +33,21 @@ class GiftOverlayManager(
     private var currentAlpha: Float = 0.65f
     private var lastPack: PackData? = null
     private var lastAcquiredIds: Set<String> = emptySet()
+    private var lastShowEmptyMessage: Boolean = false
 
     fun setAlpha(alpha: Float) {
         currentAlpha = alpha.coerceIn(0.25f, 0.95f)
         rootView?.alpha = currentAlpha
     }
 
-    fun showOrUpdate(pack: PackData?, acquiredGiftIds: Set<String>) {
+    fun showOrUpdate(pack: PackData?, acquiredGiftIds: Set<String>, showEmptyMessage: Boolean = false) {
         lastPack = pack
         lastAcquiredIds = acquiredGiftIds
+        lastShowEmptyMessage = showEmptyMessage
 
-        if (pack == null || pack.gifts.isEmpty()) {
+        val gifts = pack?.gifts.orEmpty()
+        val shouldShowEmpty = (pack != null && gifts.isEmpty()) || (pack == null && showEmptyMessage)
+        if (gifts.isEmpty() && !shouldShowEmpty) {
             hide()
             return
         }
@@ -57,12 +61,16 @@ class GiftOverlayManager(
             updateWindowPosition(spec)
         }
 
-        renderGifts(pack.gifts, acquiredGiftIds, spec)
+        if (shouldShowEmpty) {
+            renderEmptyState(spec)
+        } else {
+            renderGifts(gifts, acquiredGiftIds, spec)
+        }
     }
 
     fun refreshLayoutForOrientationChange() {
-        if (rootView != null && lastPack != null) {
-            showOrUpdate(lastPack, lastAcquiredIds)
+        if (rootView != null && (lastPack != null || lastShowEmptyMessage)) {
+            showOrUpdate(lastPack, lastAcquiredIds, lastShowEmptyMessage)
         }
     }
 
@@ -129,6 +137,20 @@ class GiftOverlayManager(
         params.y = spec.y
         gridLayout?.columnCount = spec.maxColumns
         runCatching { windowManager.updateViewLayout(container, params) }
+    }
+
+    private fun renderEmptyState(spec: ScreenLayoutCalculator.OverlayLayoutSpec) {
+        val grid = gridLayout ?: return
+        grid.removeAllViews()
+        grid.columnCount = 1
+
+        val tv = TextView(context).apply {
+            text = "고유에깊 없음"
+            textSize = 11f
+            setTextColor(Color.parseColor("#E6DDD0"))
+            setPadding(spec.paddingPx, spec.paddingPx / 2, spec.paddingPx, spec.paddingPx / 2)
+        }
+        grid.addView(tv)
     }
 
     private fun renderGifts(
