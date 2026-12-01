@@ -2318,7 +2318,7 @@
           "aliases": [
             "시험추출홍염살"
           ],
-          "icon": "icons/시험 추출 : 홍염살.png"
+          "icon": "icons/시험 추출 _ 홍염살.png"
         },
         {
           "id": "gift_f53791c6",
@@ -2326,7 +2326,7 @@
           "aliases": [
             "시험추출초롱"
           ],
-          "icon": "icons/시험 추출 : 초롱.png"
+          "icon": "icons/시험 추출 _ 초롱.png"
         },
         {
           "id": "gift_09985eee",
@@ -2334,7 +2334,7 @@
           "aliases": [
             "변형추출AEDD"
           ],
-          "icon": "icons/변형 추출 : AEDD.png"
+          "icon": "icons/변형 추출 _ AEDD.png"
         },
         {
           "id": "gift_fc8f6d5a",
@@ -2427,7 +2427,7 @@
           "aliases": [
             "작품약동"
           ],
-          "icon": "icons/작품 : 약동.png"
+          "icon": "icons/작품 _ 약동.png"
         },
         {
           "id": "gift_a0fbfbde",
@@ -2435,7 +2435,7 @@
           "aliases": [
             "작품야성"
           ],
-          "icon": "icons/작품 : 야성.png"
+          "icon": "icons/작품 _ 야성.png"
         },
         {
           "id": "gift_d1040d1c",

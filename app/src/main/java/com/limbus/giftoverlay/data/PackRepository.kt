@@ -54,8 +54,17 @@ class PackRepository(private val context: Context) {
 
     fun getAllPacks(): List<PackData> = config.packs
 
-    fun countDownloadedIcons(): Int =
-        iconsDir.listFiles { f -> f.isFile && f.name.endsWith(".png", ignoreCase = true) }?.size ?: 0
+    fun countDownloadedIcons(): Int {
+        val extNames = iconsDir.listFiles { f -> f.isFile && f.name.endsWith(".png", ignoreCase = true) }
+            ?.map { it.name }
+            .orEmpty()
+        val assetNames = runCatching {
+            context.assets.list("LimbusOverlay/icons")
+                ?.filter { it.endsWith(".png", ignoreCase = true) }
+                .orEmpty()
+        }.getOrDefault(emptyList())
+        return (extNames + assetNames).toSet().size
+    }
 
     fun getPackById(packId: String?): PackData? =
         config.packs.firstOrNull { it.packId == packId }

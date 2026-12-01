@@ -186,7 +186,8 @@ class NamuWikiSyncActivity : AppCompatActivity() {
 
         withContext(Dispatchers.IO) {
             items.forEachIndexed { index, item ->
-                val outFile = File(iconsDir, "${item.name}.png")
+                val safeName = item.name.replace(Regex("""[\\/:*?"<>|]"""), "_")
+                val outFile = File(iconsDir, "$safeName.png")
                 if (outFile.exists() && outFile.length() > 100) {
                     skippedCount++
                 } else {
