@@ -12,7 +12,7 @@ import kotlin.math.min
 
 /**
  * 외부 사용자 폴더(Android/data/com.limbus.giftoverlay/files/LimbusOverlay/)에서
- * packs.json과 icons/*.png를 불러옵니다.
+ * packs.json과 icons 폴더의 PNG 이미지를 불러옵니다.
  * 게임 패치 시 앱을 재빌드하지 않고 파일만 수정·추가하면 즉시 반영됩니다.
  */
 class PackRepository(private val context: Context) {
@@ -137,7 +137,7 @@ class PackRepository(private val context: Context) {
     }
 
     private fun normalize(text: String): String =
-        text.replace(Regex("[\s·•.,:;'"!?()\[\]-]"), "").lowercase()
+        text.replace(Regex("""[\s·•.,:;'"!?()\[\]-]"""), "").lowercase()
 
     private fun levenshtein(a: String, b: String): Int {
         if (a == b) return 0

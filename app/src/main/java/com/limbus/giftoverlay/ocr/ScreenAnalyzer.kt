@@ -23,7 +23,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         KoreanTextRecognizerOptions.Builder().build()
     )
 
-    private val floorRegex = Regex("(\d{1,2})\s*층")
+    private val floorRegex = Regex("""(\d{1,2})\s*층""")
 
     suspend fun analyzeFrame(
         frame: Bitmap,

@@ -55,8 +55,7 @@ class MainActivity : AppCompatActivity() {
         val m = ScreenLayoutCalculator.getSafeMetrics(this)
         val layout = ScreenLayoutCalculator.computeOverlayLayout(m)
         binding.tvDeviceSummary.text =
-            "기기: ${Build.MODEL} (${m.widthPx}x${m.heightPx}) · 안전여백 L:${m.safeLeft}/R:${m.safeRight} · 자동 아이콘 ${layout.iconSizePx}px
-데이터 경로: ${repository.dataDir.absolutePath}"
+            "기기: ${Build.MODEL} (${m.widthPx}x${m.heightPx}) · 안전여백 L:${m.safeLeft}/R:${m.safeRight} · 자동 아이콘 ${layout.iconSizePx}px\n데이터 경로: ${repository.dataDir.absolutePath}"
     }
 
     private fun setupListeners() {
