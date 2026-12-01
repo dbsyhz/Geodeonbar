@@ -49,7 +49,8 @@ object ScreenLayoutCalculator {
         val obsHeader: Rect,
         val obsSlots: List<Rect>,
         val giftListHeader: Rect,
-        val giftListBody: Rect
+        val giftListBody: Rect,
+        val themeGiftSlots: List<Rect>
     )
 
     fun getSafeMetrics(context: Context): SafeMetrics {
@@ -186,19 +187,34 @@ object ScreenLayoutCalculator {
             clampRect(rightAnchor - h * 0.63f, h * 0.615f, rightAnchor - h * 0.12f, h * 0.685f)
         )
 
-        // 5) 보유 E.G.O 기프트 전체 보기 화면 (중간 합류 시 기존 보유 기프트 일괄 동기화)
+        // 5) E.G.O 기프트(보유) 화면 헤더 및 좌측 선택 기프트 파란 배너
         val giftListHeader = clampRect(
-            cx - refW * 0.42f,
-            h * 0.06f,
-            cx + refW * 0.42f,
-            h * 0.18f
+            cx - refW * 0.20f,
+            h * 0.05f,
+            cx + refW * 0.35f,
+            h * 0.25f
         )
         val giftListBody = clampRect(
-            cx - refW * 0.42f,
-            h * 0.18f,
-            cx + refW * 0.25f,
-            h * 0.85f
+            cx - refW * 0.28f,
+            h * 0.21f,
+            cx + refW * 0.04f,
+            h * 0.36f
         )
+
+        val slotStartX = cx + refW * 0.003f
+        val slotStartY = h * 0.357f
+        val slotSize = h * 0.128f
+        val slotStepX = h * 0.148f
+        val slotStepY = h * 0.148f
+        val themeGiftSlots = buildList {
+            for (r in 0..1) {
+                for (c in 0..4) {
+                    val sx = slotStartX + c * slotStepX
+                    val sy = slotStartY + r * slotStepY
+                    add(clampRect(sx, sy, sx + slotSize, sy + slotSize))
+                }
+            }
+        }
 
         return OcrRois(
             mapFloorPack = mapFloorPack,
@@ -207,7 +223,8 @@ object ScreenLayoutCalculator {
             obsHeader = obsHeader,
             obsSlots = obsSlots,
             giftListHeader = giftListHeader,
-            giftListBody = giftListBody
+            giftListBody = giftListBody,
+            themeGiftSlots = themeGiftSlots
         )
     }
 }

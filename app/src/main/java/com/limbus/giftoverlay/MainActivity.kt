@@ -58,6 +58,25 @@ class MainActivity : AppCompatActivity() {
         repository = PackRepository(this).also { it.ensureDefaultFilesAndLoad() }
         updateDeviceInfo()
         setupListeners()
+        OverlayCaptureService.showStandbyNotification(this)
+        handleAutoStartIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleAutoStartIntent(intent)
+    }
+
+    private fun handleAutoStartIntent(targetIntent: Intent?) {
+        if (targetIntent?.getBooleanExtra(OverlayCaptureService.EXTRA_AUTO_START, false) == true) {
+            targetIntent.removeExtra(OverlayCaptureService.EXTRA_AUTO_START)
+            if (Settings.canDrawOverlays(this)) {
+                launchScreenCapturePrompt()
+            } else {
+                Toast.makeText(this, "먼저 1번 오버레이 권한을 허용해 주세요.", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     override fun onResume() {

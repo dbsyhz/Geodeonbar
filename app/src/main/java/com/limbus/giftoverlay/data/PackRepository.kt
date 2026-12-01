@@ -3,12 +3,14 @@ package com.limbus.giftoverlay.data
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import com.google.gson.Gson
 import com.limbus.giftoverlay.model.GiftData
 import com.limbus.giftoverlay.model.PackConfig
 import com.limbus.giftoverlay.model.PackData
 import java.io.File
 import kotlin.math.min
+import kotlin.math.sqrt
 
 /**
  * 외부 사용자 폴더(Android/data/com.limbus.giftoverlay/files/LimbusOverlay/)에서
@@ -20,6 +22,7 @@ class PackRepository(private val context: Context) {
     private val gson = Gson()
     private var config: PackConfig = PackConfig()
     private val iconCache = mutableMapOf<String, Bitmap?>()
+    private var iconVectorCache: List<Pair<GiftData, FloatArray>>? = null
 
     val dataDir: File
         get() = File(context.getExternalFilesDir(null), "LimbusOverlay")
@@ -51,6 +54,7 @@ class PackRepository(private val context: Context) {
 
     fun reload(): PackConfig {
         iconCache.clear()
+        iconVectorCache = null
         val raw = runCatching { jsonFile.readText(Charsets.UTF_8) }.getOrDefault("")
         config = runCatching { gson.fromJson(raw, PackConfig::class.java) }
             .getOrNull() ?: PackConfig()
@@ -174,6 +178,96 @@ class PackRepository(private val context: Context) {
             }
         }
         return matched
+    }
+
+    /**
+     * 보유 E.G.O 기프트 화면의 '테마 팩 한정' 슬롯 이미지를 내장 아이콘들과 비교해 가장 일치하는 기프트를 찾습니다.
+     */
+    fun matchGiftByIcon(slotBitmap: Bitmap): GiftData? {
+        val slotVec = extractCenterFeatureVector(slotBitmap, isSlot = true) ?: return null
+        val vectors = getOrBuildIconVectors()
+        if (vectors.isEmpty()) return null
+
+        var bestGift: GiftData? = null
+        var bestScore = 0.72f
+        for ((gift, vec) in vectors) {
+            var dot = 0f
+            for (i in slotVec.indices) {
+                dot += slotVec[i] * vec[i]
+            }
+            if (dot > bestScore) {
+                bestScore = dot
+                bestGift = gift
+            }
+        }
+        return bestGift
+    }
+
+    private fun getOrBuildIconVectors(): List<Pair<GiftData, FloatArray>> {
+        iconVectorCache?.let { return it }
+        val built = mutableListOf<Pair<GiftData, FloatArray>>()
+        val seenIds = mutableSetOf<String>()
+        for (pack in config.packs) {
+            for (gift in pack.gifts) {
+                if (!seenIds.add(gift.id)) continue
+                val bmp = loadGiftIcon(gift) ?: continue
+                val vec = extractCenterFeatureVector(bmp, isSlot = false) ?: continue
+                built.add(gift to vec)
+            }
+        }
+        iconVectorCache = built
+        return built
+    }
+
+    private fun extractCenterFeatureVector(src: Bitmap, isSlot: Boolean): FloatArray? {
+        val w = src.width
+        val h = src.height
+        if (w < 8 || h < 8) return null
+
+        // 슬롯은 좌상단 로마숫자(I~IV)와 외곽 육각 테두리를 피하기 위해 중앙 영역만 추출
+        val left = (w * if (isSlot) 0.24f else 0.16f).toInt()
+        val top = (h * if (isSlot) 0.24f else 0.16f).toInt()
+        val cw = (w * if (isSlot) 0.60f else 0.68f).toInt().coerceAtLeast(4)
+        val ch = (h * if (isSlot) 0.60f else 0.68f).toInt().coerceAtLeast(4)
+        if (left + cw > w || top + ch > h) return null
+
+        val cropped = Bitmap.createBitmap(src, left, top, cw, ch)
+        val scaled = Bitmap.createScaledBitmap(cropped, 16, 16, true)
+        if (cropped !== src) cropped.recycle()
+
+        val pixels = IntArray(256)
+        scaled.getPixels(pixels, 0, 16, 0, 0, 16, 16)
+        scaled.recycle()
+
+        val vec = FloatArray(256 * 3)
+        var sum = 0f
+        for (i in 0 until 256) {
+            val px = pixels[i]
+            val r = Color.red(px).toFloat()
+            val g = Color.green(px).toFloat()
+            val b = Color.blue(px).toFloat()
+            vec[i * 3] = r
+            vec[i * 3 + 1] = g
+            vec[i * 3 + 2] = b
+            sum += r + g + b
+        }
+        val mean = sum / vec.size
+        var sqSum = 0f
+        for (i in vec.indices) {
+            val d = vec[i] - mean
+            vec[i] = d
+            sqSum += d * d
+        }
+        val std = sqrt(sqSum / vec.size)
+        // 빈 슬롯(단색 어두운 배경)은 바로 제외
+        if (isSlot && std < 14f) return null
+
+        val norm = sqrt(sqSum)
+        if (norm < 1e-3f) return null
+        for (i in vec.indices) {
+            vec[i] /= norm
+        }
+        return vec
     }
 
     private fun normalize(text: String): String =

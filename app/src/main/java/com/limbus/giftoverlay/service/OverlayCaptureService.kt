@@ -22,6 +22,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import androidx.core.app.NotificationCompat
+import com.limbus.giftoverlay.MainActivity
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.model.RunState
 import com.limbus.giftoverlay.ocr.ScreenAnalyzer
@@ -46,6 +47,8 @@ class OverlayCaptureService : Service() {
         const val ACTION_RELOAD_DATA = "com.limbus.giftoverlay.ACTION_RELOAD_DATA"
         const val ACTION_SET_ALPHA = "com.limbus.giftoverlay.ACTION_SET_ALPHA"
         const val ACTION_PREVIEW = "com.limbus.giftoverlay.ACTION_PREVIEW"
+        const val ACTION_DISMISS_NOTIF = "com.limbus.giftoverlay.ACTION_DISMISS_NOTIF"
+        const val EXTRA_AUTO_START = "auto_start"
 
         const val EXTRA_RESULT_CODE = "result_code"
         const val EXTRA_RESULT_DATA = "result_data"
@@ -54,6 +57,41 @@ class OverlayCaptureService : Service() {
         private const val CHANNEL_ID = "limbus_overlay_channel"
         private const val NOTIF_ID = 1001
         private const val CAPTURE_INTERVAL_MS = 1200L
+
+        fun showStandbyNotification(context: Context) {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val channel = NotificationChannel(
+                    CHANNEL_ID,
+                    "거던바",
+                    NotificationManager.IMPORTANCE_LOW
+                )
+                nm.createNotificationChannel(channel)
+            }
+            val startIntent = PendingIntent.getActivity(
+                context, 10,
+                Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    putExtra(EXTRA_AUTO_START, true)
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val dismissIntent = PendingIntent.getService(
+                context, 11,
+                Intent(context, OverlayCaptureService::class.java).setAction(ACTION_DISMISS_NOTIF),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val notif = NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_menu_view)
+                .setContentTitle("거던바 대기 중")
+                .setContentText("눌러서 바로 오버레이 및 자동 인식 시작")
+                .setOngoing(true)
+                .setContentIntent(startIntent)
+                .addAction(0, "시작하기", startIntent)
+                .addAction(0, "알림 닫기", dismissIntent)
+                .build()
+            runCatching { nm.notify(NOTIF_ID, notif) }
+        }
     }
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -72,11 +110,17 @@ class OverlayCaptureService : Service() {
     private var runState = RunState()
     private var nonMapFrameCount = 0
 
+    private var keepStandbyNotification = true
+
     private val projectionCallback = object : MediaProjection.Callback() {
         override fun onStop() {
             mainHandler.post {
                 stopProjectionResources()
                 overlayManager.hide()
+                stopForegroundCompat()
+                if (keepStandbyNotification) {
+                    showStandbyNotification(this@OverlayCaptureService)
+                }
                 stopSelf()
             }
         }
@@ -134,6 +178,21 @@ class OverlayCaptureService : Service() {
             }
 
             ACTION_STOP -> {
+                keepStandbyNotification = true
+                stopProjectionResources()
+                overlayManager.hide()
+                stopForegroundCompat()
+                showStandbyNotification(this)
+                stopSelf()
+            }
+
+            ACTION_DISMISS_NOTIF -> {
+                keepStandbyNotification = false
+                stopProjectionResources()
+                overlayManager.hide()
+                stopForegroundCompat()
+                val nm = getSystemService(NotificationManager::class.java)
+                nm.cancel(NOTIF_ID)
                 stopSelf()
             }
         }
@@ -367,6 +426,15 @@ class OverlayCaptureService : Service() {
             .build()
     }
 
+    private fun stopForegroundCompat() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } else {
+            @Suppress("DEPRECATION")
+            stopForeground(true)
+        }
+    }
+
     private fun updateNotification(statusText: String) {
         runCatching {
             val nm = getSystemService(NotificationManager::class.java)
@@ -379,6 +447,9 @@ class OverlayCaptureService : Service() {
         runCatching { analyzer.close() }
         overlayManager.hide()
         stopProjectionResources()
+        if (keepStandbyNotification) {
+            showStandbyNotification(this)
+        }
         super.onDestroy()
     }
 
