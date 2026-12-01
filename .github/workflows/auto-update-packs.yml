@@ -1,0 +1,42 @@
+name: Auto Update Mirror Dungeon Packs & Icons
+
+on:
+  schedule:
+    # 매주 목요일 림버스 정기점검 이후 (KST 14:00, 19:00) 자동 체크
+    - cron: '0 5,10 * * 4'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install scraper dependencies
+        run: |
+          pip install playwright pillow
+          playwright install chromium
+
+      - name: Check and merge new packs & icons
+        run: python scripts/auto_update_packs.py
+
+      - name: Commit and push updates if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain app/src/main/assets/LimbusOverlay)" ]; then
+            git add app/src/main/assets/LimbusOverlay
+            git commit -m "auto-update: refresh Mirror Dungeon packs.json and gift icons"
+            git push
+          else
+            echo "No changes to commit."
+          fi

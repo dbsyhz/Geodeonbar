@@ -20,12 +20,19 @@ import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.databinding.ActivityMainBinding
 import com.limbus.giftoverlay.service.OverlayCaptureService
 import com.limbus.giftoverlay.util.ScreenLayoutCalculator
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var repository: PackRepository
     private var currentAlpha: Float = 0.65f
+    private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -60,6 +67,7 @@ class MainActivity : AppCompatActivity() {
         setupListeners()
         OverlayCaptureService.showStandbyNotification(this)
         handleAutoStartIntent(intent)
+        checkGitHubAutoUpdate(manual = false)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -143,10 +151,8 @@ class MainActivity : AppCompatActivity() {
         })
 
         binding.btnReloadData.setOnClickListener {
-            val loaded = repository.reload()
-            startService(Intent(this, OverlayCaptureService::class.java).setAction(OverlayCaptureService.ACTION_RELOAD_DATA))
-            updateDeviceInfo()
-            binding.tvStatus.text = "상태: packs.json 재로드 완료 (등록 테마팩 ${loaded.packs.size}개)"
+            binding.tvStatus.text = "상태: GitHub 최신 데이터 확인 중..."
+            checkGitHubAutoUpdate(manual = true)
         }
 
         binding.btnResetRun.setOnClickListener {
@@ -162,6 +168,33 @@ class MainActivity : AppCompatActivity() {
             startService(Intent(this, OverlayCaptureService::class.java).setAction(OverlayCaptureService.ACTION_PREVIEW))
             binding.tvStatus.text = "상태: 미리보기 표시 중 (첫 번째 아이콘 빨간색 테스트)"
         }
+    }
+
+    private fun checkGitHubAutoUpdate(manual: Boolean) {
+        uiScope.launch {
+            val res = withContext(Dispatchers.IO) { repository.syncFromGitHub() }
+            if (res.updated) {
+                runCatching {
+                    startService(
+                        Intent(this@MainActivity, OverlayCaptureService::class.java)
+                            .setAction(OverlayCaptureService.ACTION_RELOAD_DATA)
+                    )
+                }
+                updateDeviceInfo()
+                binding.tvStatus.text =
+                    "상태: 최신 데이터 자동 업데이트 완료 (v${res.version} · ${res.packCount}개 팩 · 신규 아이콘 ${res.downloadedIcons}개)"
+            } else if (manual) {
+                val loaded = repository.reload()
+                updateDeviceInfo()
+                binding.tvStatus.text =
+                    "상태: 이미 최신 버전입니다 (v${loaded.version} · ${loaded.packs.size}개 팩)"
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        uiScope.cancel()
+        super.onDestroy()
     }
 
     private fun launchScreenCapturePrompt() {

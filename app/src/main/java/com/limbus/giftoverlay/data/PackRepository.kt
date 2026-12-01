@@ -9,6 +9,9 @@ import com.limbus.giftoverlay.model.GiftData
 import com.limbus.giftoverlay.model.PackConfig
 import com.limbus.giftoverlay.model.PackData
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
 import kotlin.math.min
 import kotlin.math.sqrt
 
@@ -18,6 +21,20 @@ import kotlin.math.sqrt
  * 게임 패치 시 앱을 재빌드하지 않고 파일만 수정·추가하면 즉시 반영됩니다.
  */
 class PackRepository(private val context: Context) {
+
+    companion object {
+        private const val GITHUB_RAW_BASE_MAIN =
+            "https://raw.githubusercontent.com/dbsyhz/Geodeonbar/main/app/src/main/assets/LimbusOverlay"
+        private const val GITHUB_RAW_BASE_MASTER =
+            "https://raw.githubusercontent.com/dbsyhz/Geodeonbar/master/app/src/main/assets/LimbusOverlay"
+    }
+
+    data class SyncResult(
+        val updated: Boolean,
+        val version: Int,
+        val packCount: Int,
+        val downloadedIcons: Int
+    )
 
     private val gson = Gson()
     private var config: PackConfig = PackConfig()
@@ -62,7 +79,99 @@ class PackRepository(private val context: Context) {
         return config
     }
 
+    fun getVersion(): Int = config.version
+
     fun getAllPacks(): List<PackData> = config.packs
+
+    /**
+     * GitHub 저장소(dbsyhz/Geodeonbar)에서 최신 packs.json 버전을 확인하고,
+     * 새 버전이 있거나 누락된 아이콘이 있으면 백그라운드에서 자동 반영합니다.
+     */
+    fun syncFromGitHub(): SyncResult {
+        val (baseUrl, remoteRaw) = fetchRemotePacksJson()
+            ?: return SyncResult(false, config.version, config.packs.size, 0)
+        val remoteConfig = runCatching { gson.fromJson(remoteRaw, PackConfig::class.java) }.getOrNull()
+            ?: return SyncResult(false, config.version, config.packs.size, 0)
+        if (remoteConfig.packs.isEmpty()) {
+            return SyncResult(false, config.version, config.packs.size, 0)
+        }
+
+        val isNewer = remoteConfig.version > config.version
+        if (isNewer) {
+            if (!dataDir.exists()) dataDir.mkdirs()
+            jsonFile.writeText(remoteRaw, Charsets.UTF_8)
+        }
+
+        // 누락된 기프트 아이콘만 선택적으로 다운로드
+        if (!iconsDir.exists()) iconsDir.mkdirs()
+        var downloadedIcons = 0
+        val bundledIcons = runCatching {
+            context.assets.list("LimbusOverlay/icons")?.toSet().orEmpty()
+        }.getOrDefault(emptySet())
+
+        val seenIcons = mutableSetOf<String>()
+        for (pack in remoteConfig.packs) {
+            for (gift in pack.gifts) {
+                val rel = gift.icon
+                if (rel.isBlank() || !seenIcons.add(rel)) continue
+                val fileName = File(rel).name
+                val localFile = File(dataDir, rel)
+                if (localFile.exists() || bundledIcons.contains(fileName)) continue
+                val encodedName = URLEncoder.encode(fileName, "UTF-8").replace("+", "%20")
+                val iconUrl = "$baseUrl/icons/$encodedName"
+                if (downloadBinary(iconUrl, localFile)) {
+                    downloadedIcons++
+                }
+            }
+        }
+
+        if (isNewer || downloadedIcons > 0) {
+            reload()
+            return SyncResult(true, config.version, config.packs.size, downloadedIcons)
+        }
+        return SyncResult(false, config.version, config.packs.size, 0)
+    }
+
+    private fun fetchRemotePacksJson(): Pair<String, String>? {
+        for (base in listOf(GITHUB_RAW_BASE_MAIN, GITHUB_RAW_BASE_MASTER)) {
+            val raw = runCatching {
+                val conn = (URL("$base/packs.json").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 5000
+                    readTimeout = 5000
+                    instanceFollowRedirects = true
+                }
+                try {
+                    if (conn.responseCode == HttpURLConnection.HTTP_OK) {
+                        conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    } else null
+                } finally {
+                    conn.disconnect()
+                }
+            }.getOrNull()
+            if (!raw.isNullOrBlank()) return base to raw
+        }
+        return null
+    }
+
+    private fun downloadBinary(urlStr: String, outFile: File): Boolean {
+        return runCatching {
+            val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 5000
+                readTimeout = 8000
+                instanceFollowRedirects = true
+            }
+            try {
+                if (conn.responseCode != HttpURLConnection.HTTP_OK) return false
+                outFile.parentFile?.mkdirs()
+                conn.inputStream.use { input ->
+                    outFile.outputStream().use { output -> input.copyTo(output) }
+                }
+                outFile.length() > 100
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrDefault(false)
+    }
 
     fun countDownloadedIcons(): Int {
         val extNames = iconsDir.listFiles { f -> f.isFile && f.name.endsWith(".png", ignoreCase = true) }
