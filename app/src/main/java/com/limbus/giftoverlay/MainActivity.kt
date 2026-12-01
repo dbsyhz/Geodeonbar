@@ -14,6 +14,7 @@ import android.provider.Settings
 import android.widget.SeekBar
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.limbus.giftoverlay.data.PackRepository
@@ -68,6 +69,7 @@ class MainActivity : AppCompatActivity() {
         OverlayCaptureService.showStandbyNotification(this)
         handleAutoStartIntent(intent)
         checkGitHubAutoUpdate(manual = false)
+        checkAppReleaseUpdate()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -189,6 +191,35 @@ class MainActivity : AppCompatActivity() {
                 binding.tvStatus.text =
                     "상태: 이미 최신 버전입니다 (v${loaded.version} · ${loaded.packs.size}개 팩)"
             }
+        }
+    }
+
+    private fun checkAppReleaseUpdate() {
+        val currentVersion = runCatching {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.0"
+        }.getOrDefault("1.0.0")
+
+        uiScope.launch {
+            val release = withContext(Dispatchers.IO) {
+                repository.checkLatestRelease(currentVersion)
+            } ?: return@launch
+
+            if (isFinishing || isDestroyed) return@launch
+            val summary = if (release.body.length > 260) {
+                release.body.take(260) + "..."
+            } else {
+                release.body.ifBlank { "새로운 버전(${release.tagName})이 GitHub에 올라왔습니다." }
+            }
+            AlertDialog.Builder(this@MainActivity)
+                .setTitle("새 업데이트 있음 (${release.tagName})")
+                .setMessage("현재 버전: v$currentVersion\n최신 버전: ${release.tagName}\n\n$summary")
+                .setPositiveButton("다운로드 열기") { _, _ ->
+                    runCatching {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release.htmlUrl)))
+                    }
+                }
+                .setNegativeButton("나중에", null)
+                .show()
         }
     }
 

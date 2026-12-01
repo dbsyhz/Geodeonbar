@@ -102,23 +102,18 @@ object ScreenLayoutCalculator {
         fun dp(value: Float): Int = (value * d).roundToInt()
 
         // 화면 높이의 약 5.4%를 기본 아이콘 크기로 잡고, 소형폰/초대형 태블릿 모두 안정 범위로 제한
-        val iconSize = (h * 0.054f).roundToInt().coerceIn(dp(22f), dp(36f))
+        val iconSize = (h * 0.060f).roundToInt().coerceIn(dp(24f), dp(40f))
         val iconGap = (iconSize * 0.12f).roundToInt().coerceIn(dp(2f), dp(6f))
         val padding = (iconSize * 0.16f).roundToInt().coerceIn(dp(3f), dp(8f))
         val borderWidth = dp(1.5f).coerceAtLeast(2)
 
-        // 가로 비율에 따라 한 줄당 최대 아이콘 개수 조절 (중앙 맵 노드와 겹침 방지)
-        val aspect = metrics.widthPx.toFloat() / h.coerceAtLeast(1f)
-        val maxColumns = when {
-            aspect >= 2.0f -> 5
-            aspect >= 1.7f -> 4
-            else -> 3
-        }
+        // 왼쪽 벽에 딱 붙여 세로 1열로 나열 (중앙 맵 노드와 겹침 최소화)
+        val maxColumns = 1
 
-        // 좌측 안전 영역(펀치홀 회피) + 높이의 3.5% 여백
-        val x = metrics.safeLeft + (h * 0.035f).roundToInt()
-        // 던전 맵 상단 기프트 바 + '1층 탐사 중 / 팩 이름' 바로 아래(높이의 27%)
-        val y = (h * 0.27f).roundToInt()
+        // 왼쪽 벽(펀치홀 안전 영역 바로 옆)에 밀착 배치
+        val x = metrics.safeLeft
+        // 던전 맵 상단 기프트 바 + '1층 탐사 중 / 팩 이름' 아래(높이의 25%)
+        val y = (h * 0.25f).roundToInt()
 
         return OverlayLayoutSpec(
             x = x,

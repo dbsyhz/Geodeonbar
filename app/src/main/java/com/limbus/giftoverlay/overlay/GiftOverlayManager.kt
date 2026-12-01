@@ -162,12 +162,20 @@ class GiftOverlayManager(
     ) {
         val grid = gridLayout ?: return
         grid.removeAllViews()
-        grid.columnCount = spec.maxColumns
+        val maxRowsPerCol = 8
+        val cols = if (gifts.size > maxRowsPerCol) 2 else 1
+        grid.columnCount = cols
+        grid.rowCount = minOf(gifts.size, maxRowsPerCol).coerceAtLeast(1)
 
-        for (gift in gifts) {
+        gifts.forEachIndexed { idx, gift ->
+            val row = idx % maxRowsPerCol
+            val col = idx / maxRowsPerCol
             val isAcquired = acquiredGiftIds.contains(gift.id)
             val cell = FrameLayout(context).apply {
-                val lp = GridLayout.LayoutParams().apply {
+                val lp = GridLayout.LayoutParams(
+                    GridLayout.spec(row),
+                    GridLayout.spec(col)
+                ).apply {
                     width = spec.iconSizePx
                     height = spec.iconSizePx
                     setMargins(spec.iconGapPx / 2, spec.iconGapPx / 2, spec.iconGapPx / 2, spec.iconGapPx / 2)

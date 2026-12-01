@@ -27,6 +27,8 @@ class PackRepository(private val context: Context) {
             "https://raw.githubusercontent.com/dbsyhz/Geodeonbar/main/app/src/main/assets/LimbusOverlay"
         private const val GITHUB_RAW_BASE_MASTER =
             "https://raw.githubusercontent.com/dbsyhz/Geodeonbar/master/app/src/main/assets/LimbusOverlay"
+        private const val GITHUB_LATEST_RELEASE_API =
+            "https://api.github.com/repos/dbsyhz/Geodeonbar/releases/latest"
     }
 
     data class SyncResult(
@@ -34,6 +36,20 @@ class PackRepository(private val context: Context) {
         val version: Int,
         val packCount: Int,
         val downloadedIcons: Int
+    )
+
+    data class ReleaseInfo(
+        val tagName: String,
+        val title: String,
+        val body: String,
+        val htmlUrl: String
+    )
+
+    private data class GitHubReleaseResponse(
+        val tag_name: String? = null,
+        val name: String? = null,
+        val body: String? = null,
+        val html_url: String? = null
     )
 
     private val gson = Gson()
@@ -130,6 +146,62 @@ class PackRepository(private val context: Context) {
             return SyncResult(true, config.version, config.packs.size, downloadedIcons)
         }
         return SyncResult(false, config.version, config.packs.size, 0)
+    }
+
+    /**
+     * GitHub Releases 최신 태그를 확인해 현재 설치 버전보다 높으면 업데이트 정보를 반환합니다.
+     */
+    fun checkLatestRelease(currentVersionName: String): ReleaseInfo? {
+        val raw = runCatching {
+            val conn = (URL(GITHUB_LATEST_RELEASE_API).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 5000
+                readTimeout = 5000
+                instanceFollowRedirects = true
+                setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("User-Agent", "Geodeonbar-Android/$currentVersionName")
+            }
+            try {
+                if (conn.responseCode == HttpURLConnection.HTTP_OK) {
+                    conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                } else null
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrNull() ?: return null
+
+        val parsed = runCatching { gson.fromJson(raw, GitHubReleaseResponse::class.java) }.getOrNull() ?: return null
+        val tag = parsed.tag_name?.trim().orEmpty()
+        val url = parsed.html_url?.trim().orEmpty()
+        if (tag.isBlank() || url.isBlank()) return null
+
+        return if (isNewerVersion(tag, currentVersionName)) {
+            ReleaseInfo(
+                tagName = tag,
+                title = parsed.name?.ifBlank { tag } ?: tag,
+                body = parsed.body?.trim().orEmpty(),
+                htmlUrl = url
+            )
+        } else {
+            null
+        }
+    }
+
+    private fun isNewerVersion(remoteTag: String, currentVersion: String): Boolean {
+        fun parseParts(v: String): List<Int> =
+            v.trim().removePrefix("v").removePrefix("V")
+                .split(Regex("[^0-9]+"))
+                .filter { it.isNotEmpty() }
+                .mapNotNull { it.toIntOrNull() }
+        val r = parseParts(remoteTag)
+        val c = parseParts(currentVersion)
+        if (r.isEmpty()) return false
+        val maxLen = maxOf(r.size, c.size)
+        for (i in 0 until maxLen) {
+            val rv = r.getOrElse(i) { 0 }
+            val cv = c.getOrElse(i) { 0 }
+            if (rv != cv) return rv > cv
+        }
+        return false
     }
 
     private fun fetchRemotePacksJson(): Pair<String, String>? {
