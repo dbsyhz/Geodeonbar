@@ -50,7 +50,8 @@ object ScreenLayoutCalculator {
         val obsSlots: List<Rect>,
         val giftListHeader: Rect,
         val giftListBody: Rect,
-        val themeGiftSlots: List<Rect>
+        val themeGiftSlots: List<Rect>,
+        val ownedTabBox: Rect
     )
 
     fun getSafeMetrics(context: Context): SafeMetrics {
@@ -216,6 +217,13 @@ object ScreenLayoutCalculator {
             }
         }
 
+        val ownedTabBox = clampRect(
+            cx - refW * 0.015f,
+            h * 0.155f,
+            cx + refW * 0.095f,
+            h * 0.225f
+        )
+
         return OcrRois(
             mapFloorPack = mapFloorPack,
             acquireHeader = acquireHeader,
@@ -224,7 +232,8 @@ object ScreenLayoutCalculator {
             obsSlots = obsSlots,
             giftListHeader = giftListHeader,
             giftListBody = giftListBody,
-            themeGiftSlots = themeGiftSlots
+            themeGiftSlots = themeGiftSlots,
+            ownedTabBox = ownedTabBox
         )
     }
 }

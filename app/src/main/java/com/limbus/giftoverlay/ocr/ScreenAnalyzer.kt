@@ -1,6 +1,7 @@
 package com.limbus.giftoverlay.ocr
 
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
@@ -96,12 +97,12 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             )
         }
 
-        // 4) 보유 E.G.O 기프트 목록 화면 체크 ('테마 팩 한정' 아이콘 이미지 매칭 + 좌측 파란 배너 OCR 병행)
-        val listHeaderText = recognizeRect(frame, rois.giftListHeader)
-        if (listHeaderText.contains("기프트") && (listHeaderText.contains("보유") || listHeaderText.contains("테마"))) {
-            val foundIds = mutableSetOf<String>()
+        // 4) 보유 E.G.O 기프트 목록 화면 체크 ('보유' 탭 주황 테두리가 활성화된 경우에만 인식)
+        if (isOwnedTabActive(frame, rois.ownedTabBox)) {
+            val listHeaderText = recognizeRect(frame, rois.giftListHeader)
+            if (listHeaderText.contains("기프트") || listHeaderText.contains("보유")) {
+                val foundIds = mutableSetOf<String>()
 
-            if (listHeaderText.contains("보유")) {
                 for ((idx, slotRect) in rois.themeGiftSlots.withIndex()) {
                     val slotBmp = runCatching {
                         Bitmap.createBitmap(frame, slotRect.left, slotRect.top, slotRect.width(), slotRect.height())
@@ -114,23 +115,22 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     if (iconMatched != null) {
                         foundIds.add(iconMatched.id)
                     } else if (idx < 5) {
-                        // 첫 줄에 빈 슬롯이 나오면 둘째 줄('통상' 영역)은 스캔하지 않음
                         break
                     }
                 }
-            }
 
-            val bodyText = recognizeRect(frame, rois.giftListBody, boostContrast = true)
-            val matchedGift = repository.matchGiftFromOcr(bodyText)
-            if (matchedGift != null) {
-                foundIds.add(matchedGift.id)
-            }
+                val bodyText = recognizeRect(frame, rois.giftListBody, boostContrast = true)
+                val matchedGift = repository.matchGiftFromOcr(bodyText)
+                if (matchedGift != null) {
+                    foundIds.add(matchedGift.id)
+                }
 
-            if (foundIds.isNotEmpty()) {
-                return DetectionResult(
-                    newlyAcquiredGiftIds = foundIds,
-                    debugSummary = "보유 기프트 ${foundIds.size}개 자동 동기화"
-                )
+                if (foundIds.isNotEmpty()) {
+                    return DetectionResult(
+                        newlyAcquiredGiftIds = foundIds,
+                        debugSummary = "보유 기프트 ${foundIds.size}개 자동 동기화"
+                    )
+                }
             }
         }
 
@@ -181,6 +181,29 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         }
         canvas.drawBitmap(src, null, Rect(0, 0, outW, outH), paint)
         return out
+    }
+
+    private fun isOwnedTabActive(frame: Bitmap, rect: Rect): Boolean {
+        val w = rect.width()
+        val h = rect.height()
+        if (w <= 0 || h <= 0) return false
+        var orangeCount = 0
+        val stepX = (w / 24).coerceAtLeast(1)
+        val stepY = (h / 12).coerceAtLeast(1)
+        var y = rect.top
+        while (y < rect.bottom) {
+            var x = rect.left
+            while (x < rect.right) {
+                val px = frame.getPixel(x, y)
+                if (Color.red(px) > 180 && Color.green(px) > 90 && Color.blue(px) < 60) {
+                    orangeCount++
+                    if (orangeCount >= 12) return true
+                }
+                x += stepX
+            }
+            y += stepY
+        }
+        return false
     }
 
     fun close() {
