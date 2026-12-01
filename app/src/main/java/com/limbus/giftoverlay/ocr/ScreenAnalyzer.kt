@@ -79,7 +79,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         // 3) 던전 맵 좌측 상단 체크 ('N층 탐사 중' + '테마팩 이름')
         val mapText = recognizeRect(frame, rois.mapFloorPack, boostContrast = true)
         if (mapText.contains("탐사") || floorRegex.containsMatchIn(mapText)) {
-            val floor = floorRegex.find(mapText)?.groupValues?.getOrNull(1)?.toIntOrNull()
+            val floor = floorRegex.find(mapText)?.groupValues?.getOrNull(1)?.toIntOrNull()?.takeIf { it in 1..15 }
             val pack = repository.matchPackFromOcr(mapText)
             return DetectionResult(
                 detectedFloor = floor,

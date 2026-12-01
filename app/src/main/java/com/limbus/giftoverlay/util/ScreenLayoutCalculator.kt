@@ -147,9 +147,9 @@ object ScreenLayoutCalculator {
         // 1) 던전 맵 좌측 상단: 'N층 탐사 중' + '테마팩 이름'
         val leftAnchor = safeLeft.toFloat()
         val mapFloorPack = clampRect(
-            leftAnchor,
+            0f,
             h * 0.12f,
-            leftAnchor + h * 0.62f,
+            leftAnchor + h * 0.65f,
             h * 0.34f
         )
 

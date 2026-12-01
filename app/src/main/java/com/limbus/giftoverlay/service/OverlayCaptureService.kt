@@ -256,9 +256,14 @@ class OverlayCaptureService : Service() {
 
         try {
             val metrics = ScreenLayoutCalculator.getSafeMetrics(this)
-            val scaleX = bitmap.width.toFloat() / metrics.widthPx.coerceAtLeast(1)
-            val scaledSafeLeft = (metrics.safeLeft * scaleX).toInt()
-            val scaledSafeRight = (metrics.safeRight * scaleX).toInt()
+            val sameOrientation = (bitmap.width >= bitmap.height) == (metrics.widthPx >= metrics.heightPx)
+            val scaleX = if (sameOrientation) {
+                bitmap.width.toFloat() / metrics.widthPx.coerceAtLeast(1)
+            } else {
+                bitmap.width.toFloat() / metrics.heightPx.coerceAtLeast(1)
+            }
+            val scaledSafeLeft = if (sameOrientation) (metrics.safeLeft * scaleX).toInt() else 0
+            val scaledSafeRight = if (sameOrientation) (metrics.safeRight * scaleX).toInt() else 0
 
             val result = analyzer.analyzeFrame(bitmap, scaledSafeLeft, scaledSafeRight)
             var stateChanged = false
