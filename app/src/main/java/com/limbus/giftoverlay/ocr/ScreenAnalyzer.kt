@@ -78,7 +78,46 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             }
         }
 
-        // 3) 던전 맵 좌측 상단 체크 ('N층 탐사 중' + '테마팩 이름')
+        // 3) 보유 E.G.O 기프트 목록 모달 우선 체크 (뒤쪽 맵 텍스트가 남아 있어도 모달을 먼저 처리)
+        if (isOwnedTabActive(frame, rois.ownedTabBox)) {
+            val listHeaderText = recognizeRect(frame, rois.giftListHeader)
+            if (listHeaderText.contains("기프트") || listHeaderText.contains("보유")) {
+                val foundIds = mutableSetOf<String>()
+                var row0Matched = 0
+
+                for ((idx, slotRect) in rois.themeGiftSlots.withIndex()) {
+                    if (idx >= 5 && row0Matched < 4) break
+                    val slotBmp = runCatching {
+                        Bitmap.createBitmap(frame, slotRect.left, slotRect.top, slotRect.width(), slotRect.height())
+                    }.getOrNull() ?: continue
+                    val iconMatched = try {
+                        repository.matchGiftByIcon(slotBmp)
+                    } finally {
+                        slotBmp.recycle()
+                    }
+                    if (iconMatched != null) {
+                        foundIds.add(iconMatched.id)
+                        if (idx < 5) row0Matched++
+                    }
+                }
+
+                val bodyText = recognizeRect(frame, rois.giftListBody, boostContrast = true)
+                val matchedGift = repository.matchGiftFromOcr(bodyText)
+                if (matchedGift != null) {
+                    foundIds.add(matchedGift.id)
+                }
+
+                if (foundIds.isNotEmpty()) {
+                    return DetectionResult(
+                        newlyAcquiredGiftIds = foundIds,
+                        isShopOrRestVisible = true,
+                        debugSummary = "보유 기프트 ${foundIds.size}개 자동 동기화"
+                    )
+                }
+            }
+        }
+
+        // 4) 던전 맵/상점 좌측 상단 체크 ('N층 탐사 중' + '테마팩 이름')
         val mapText = recognizeRect(frame, rois.mapFloorPack, boostContrast = true)
         if (mapText.contains("탐사") || floorRegex.containsMatchIn(mapText)) {
             val floor = floorRegex.find(mapText)?.groupValues?.getOrNull(1)?.toIntOrNull()?.takeIf { it in 1..15 }
@@ -95,43 +134,6 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 isShopOrRestVisible = true,
                 debugSummary = "상점/쉼터 화면"
             )
-        }
-
-        // 4) 보유 E.G.O 기프트 목록 화면 체크 ('보유' 탭 주황 테두리가 활성화된 경우에만 인식)
-        if (isOwnedTabActive(frame, rois.ownedTabBox)) {
-            val listHeaderText = recognizeRect(frame, rois.giftListHeader)
-            if (listHeaderText.contains("기프트") || listHeaderText.contains("보유")) {
-                val foundIds = mutableSetOf<String>()
-
-                for ((idx, slotRect) in rois.themeGiftSlots.withIndex()) {
-                    val slotBmp = runCatching {
-                        Bitmap.createBitmap(frame, slotRect.left, slotRect.top, slotRect.width(), slotRect.height())
-                    }.getOrNull() ?: continue
-                    val iconMatched = try {
-                        repository.matchGiftByIcon(slotBmp)
-                    } finally {
-                        slotBmp.recycle()
-                    }
-                    if (iconMatched != null) {
-                        foundIds.add(iconMatched.id)
-                    } else if (idx < 5) {
-                        break
-                    }
-                }
-
-                val bodyText = recognizeRect(frame, rois.giftListBody, boostContrast = true)
-                val matchedGift = repository.matchGiftFromOcr(bodyText)
-                if (matchedGift != null) {
-                    foundIds.add(matchedGift.id)
-                }
-
-                if (foundIds.isNotEmpty()) {
-                    return DetectionResult(
-                        newlyAcquiredGiftIds = foundIds,
-                        debugSummary = "보유 기프트 ${foundIds.size}개 자동 동기화"
-                    )
-                }
-            }
         }
 
         return DetectionResult()
