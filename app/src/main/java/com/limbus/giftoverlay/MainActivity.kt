@@ -1,0 +1,123 @@
+package com.limbus.giftoverlay
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.media.projection.MediaProjectionManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.widget.SeekBar
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import com.limbus.giftoverlay.data.PackRepository
+import com.limbus.giftoverlay.databinding.ActivityMainBinding
+import com.limbus.giftoverlay.service.OverlayCaptureService
+import com.limbus.giftoverlay.util.ScreenLayoutCalculator
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityMainBinding
+    private lateinit var repository: PackRepository
+    private var currentAlpha: Float = 0.65f
+
+    private val projectionLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+            val intent = Intent(this, OverlayCaptureService::class.java).apply {
+                action = OverlayCaptureService.ACTION_START
+                putExtra(OverlayCaptureService.EXTRA_RESULT_CODE, result.resultCode)
+                putExtra(OverlayCaptureService.EXTRA_RESULT_DATA, result.data)
+                putExtra(OverlayCaptureService.EXTRA_ALPHA, currentAlpha)
+            }
+            ContextCompat.startForegroundService(this, intent)
+            binding.tvStatus.text = "상태: 자동 인식 실행 중 · 게임을 실행하세요."
+        } else {
+            Toast.makeText(this, "화면 캡처 권한이 취소되었습니다.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        repository = PackRepository(this).also { it.ensureDefaultFilesAndLoad() }
+        updateDeviceInfo()
+        setupListeners()
+    }
+
+    private fun updateDeviceInfo() {
+        val m = ScreenLayoutCalculator.getSafeMetrics(this)
+        val layout = ScreenLayoutCalculator.computeOverlayLayout(m)
+        binding.tvDeviceSummary.text =
+            "기기: ${Build.MODEL} (${m.widthPx}x${m.heightPx}) · 안전여백 L:${m.safeLeft}/R:${m.safeRight} · 자동 아이콘 ${layout.iconSizePx}px
+데이터 경로: ${repository.dataDir.absolutePath}"
+    }
+
+    private fun setupListeners() {
+        binding.btnOverlayPermission.setOnClickListener {
+            if (!Settings.canDrawOverlays(this)) {
+                val intent = Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:$packageName")
+                )
+                startActivity(intent)
+            } else {
+                Toast.makeText(this, "이미 다른 앱 위에 표시 권한이 허용되어 있습니다.", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        binding.btnStartService.setOnClickListener {
+            if (!Settings.canDrawOverlays(this)) {
+                Toast.makeText(this, "먼저 1번 오버레이 권한을 허용해 주세요.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+            projectionLauncher.launch(mpm.createScreenCaptureIntent())
+        }
+
+        binding.btnStopService.setOnClickListener {
+            startService(Intent(this, OverlayCaptureService::class.java).setAction(OverlayCaptureService.ACTION_STOP))
+            binding.tvStatus.text = "상태: 중지됨"
+        }
+
+        binding.seekAlpha.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                currentAlpha = (30 + progress) / 100f
+                binding.tvAlphaLabel.text = "오버레이 투명도: ${(currentAlpha * 100).toInt()}%"
+                startService(
+                    Intent(this@MainActivity, OverlayCaptureService::class.java)
+                        .setAction(OverlayCaptureService.ACTION_SET_ALPHA)
+                        .putExtra(OverlayCaptureService.EXTRA_ALPHA, currentAlpha)
+                )
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+
+        binding.btnReloadData.setOnClickListener {
+            val loaded = repository.reload()
+            startService(Intent(this, OverlayCaptureService::class.java).setAction(OverlayCaptureService.ACTION_RELOAD_DATA))
+            binding.tvStatus.text = "상태: packs.json 재로드 완료 (등록 테마팩 ${loaded.packs.size}개)"
+        }
+
+        binding.btnResetRun.setOnClickListener {
+            startService(Intent(this, OverlayCaptureService::class.java).setAction(OverlayCaptureService.ACTION_RESET_RUN))
+            binding.tvStatus.text = "상태: 한 판 보유 기록 초기화 완료"
+        }
+
+        binding.btnPreviewOverlay.setOnClickListener {
+            if (!Settings.canDrawOverlays(this)) {
+                Toast.makeText(this, "먼저 1번 오버레이 권한을 허용해 주세요.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            startService(Intent(this, OverlayCaptureService::class.java).setAction(OverlayCaptureService.ACTION_PREVIEW))
+            binding.tvStatus.text = "상태: 미리보기 표시 중 (첫 번째 아이콘 빨간색 테스트)"
+        }
+    }
+}

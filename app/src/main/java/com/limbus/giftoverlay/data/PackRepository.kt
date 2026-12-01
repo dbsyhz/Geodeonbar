@@ -1,0 +1,158 @@
+package com.limbus.giftoverlay.data
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import com.google.gson.Gson
+import com.limbus.giftoverlay.model.GiftData
+import com.limbus.giftoverlay.model.PackConfig
+import com.limbus.giftoverlay.model.PackData
+import java.io.File
+import kotlin.math.min
+
+/**
+ * 외부 사용자 폴더(Android/data/com.limbus.giftoverlay/files/LimbusOverlay/)에서
+ * packs.json과 icons/*.png를 불러옵니다.
+ * 게임 패치 시 앱을 재빌드하지 않고 파일만 수정·추가하면 즉시 반영됩니다.
+ */
+class PackRepository(private val context: Context) {
+
+    private val gson = Gson()
+    private var config: PackConfig = PackConfig()
+    private val iconCache = mutableMapOf<String, Bitmap?>()
+
+    val dataDir: File
+        get() = File(context.getExternalFilesDir(null), "LimbusOverlay")
+
+    val iconsDir: File
+        get() = File(dataDir, "icons")
+
+    val jsonFile: File
+        get() = File(dataDir, "packs.json")
+
+    fun ensureDefaultFilesAndLoad(): PackConfig {
+        if (!dataDir.exists()) dataDir.mkdirs()
+        if (!iconsDir.exists()) iconsDir.mkdirs()
+
+        if (!jsonFile.exists()) {
+            context.assets.open("LimbusOverlay/packs.json").use { input ->
+                jsonFile.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            }
+        }
+        return reload()
+    }
+
+    fun reload(): PackConfig {
+        iconCache.clear()
+        val raw = runCatching { jsonFile.readText(Charsets.UTF_8) }.getOrDefault("")
+        config = runCatching { gson.fromJson(raw, PackConfig::class.java) }
+            .getOrNull() ?: PackConfig()
+        return config
+    }
+
+    fun getAllPacks(): List<PackData> = config.packs
+
+    fun getPackById(packId: String?): PackData? =
+        config.packs.firstOrNull { it.packId == packId }
+
+    fun loadGiftIcon(gift: GiftData): Bitmap? {
+        if (gift.icon.isBlank()) return null
+        if (iconCache.containsKey(gift.icon)) return iconCache[gift.icon]
+
+        val file = File(dataDir, gift.icon)
+        val bmp = if (file.exists()) {
+            BitmapFactory.decodeFile(file.absolutePath)
+        } else {
+            runCatching {
+                context.assets.open("LimbusOverlay/${gift.icon}").use {
+                    BitmapFactory.decodeStream(it)
+                }
+            }.getOrNull()
+        }
+        iconCache[gift.icon] = bmp
+        return bmp
+    }
+
+    /**
+     * OCR 결과 문자열에서 가장 유사한 테마팩을 찾습니다. (띄어쓰기·특수문자·미세 오타 허용)
+     */
+    fun matchPackFromOcr(ocrText: String): PackData? {
+        val lines = ocrText.lines().map { normalize(it) }.filter { it.length >= 2 }
+        if (lines.isEmpty()) return null
+
+        var bestPack: PackData? = null
+        var bestScore = Int.MAX_VALUE
+
+        for (pack in config.packs) {
+            val candidates = (listOf(pack.packName) + pack.aliases).map { normalize(it) }
+            for (cand in candidates) {
+                if (cand.isEmpty()) continue
+                for (line in lines) {
+                    if (line.contains(cand) || cand.contains(line) && line.length >= cand.length - 1) {
+                        return pack
+                    }
+                    val dist = levenshtein(line, cand)
+                    val maxAllowed = if (cand.length <= 4) 1 else 2
+                    if (dist <= maxAllowed && dist < bestScore) {
+                        bestScore = dist
+                        bestPack = pack
+                    }
+                }
+            }
+        }
+        return bestPack
+    }
+
+    /**
+     * OCR 결과 문자열에서 가장 유사한 에고기프트를 찾습니다.
+     */
+    fun matchGiftFromOcr(ocrText: String): GiftData? {
+        val normFull = normalize(ocrText)
+        val lines = ocrText.lines().map { normalize(it) }.filter { it.length >= 2 }
+        if (normFull.length < 2) return null
+
+        var bestGift: GiftData? = null
+        var bestScore = Int.MAX_VALUE
+
+        for (pack in config.packs) {
+            for (gift in pack.gifts) {
+                val candidates = (listOf(gift.name) + gift.aliases).map { normalize(it) }
+                for (cand in candidates) {
+                    if (cand.isEmpty()) continue
+                    if (normFull.contains(cand)) return gift
+                    for (line in lines) {
+                        val dist = levenshtein(line, cand)
+                        val maxAllowed = if (cand.length <= 4) 1 else 2
+                        if (dist <= maxAllowed && dist < bestScore) {
+                            bestScore = dist
+                            bestGift = gift
+                        }
+                    }
+                }
+            }
+        }
+        return bestGift
+    }
+
+    private fun normalize(text: String): String =
+        text.replace(Regex("[\s·•.,:;'"!?()\[\]-]"), "").lowercase()
+
+    private fun levenshtein(a: String, b: String): Int {
+        if (a == b) return 0
+        if (a.isEmpty()) return b.length
+        if (b.isEmpty()) return a.length
+        val prev = IntArray(b.length + 1) { it }
+        val curr = IntArray(b.length + 1)
+        for (i in 1..a.length) {
+            curr[0] = i
+            for (j in 1..b.length) {
+                val cost = if (a[i - 1] == b[j - 1]) 0 else 1
+                curr[j] = min(min(curr[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost)
+            }
+            System.arraycopy(curr, 0, prev, 0, prev.size)
+        }
+        return prev[b.length]
+    }
+}

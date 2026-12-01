@@ -1,0 +1,3251 @@
+{
+  "version": 2,
+  "source": "https://limbustrack.com/ko/theme-packs",
+  "packs": [
+    {
+      "pack_id": "pack_734c2c72",
+      "pack_name": "속하지 못하는",
+      "aliases": [
+        "속하지못하는"
+      ],
+      "floors": [
+        1
+      ],
+      "gifts": [
+        {
+          "id": "gift_dd44388f",
+          "name": "흑단 브로치",
+          "aliases": [
+            "흑단브로치"
+          ],
+          "icon": "icons/흑단 브로치.png"
+        },
+        {
+          "id": "gift_98b17d55",
+          "name": "갇힌 구더기",
+          "aliases": [
+            "갇힌구더기"
+          ],
+          "icon": "icons/갇힌 구더기.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_e76039ed",
+      "pack_name": "공장 자동화",
+      "aliases": [
+        "공장자동화"
+      ],
+      "floors": [
+        1,
+        2
+      ],
+      "gifts": [
+        {
+          "id": "gift_b11e38eb",
+          "name": "오더메이드",
+          "aliases": [],
+          "icon": "icons/오더메이드.png"
+        },
+        {
+          "id": "gift_053350bb",
+          "name": "귀신 들린 신발",
+          "aliases": [
+            "귀신들린신발"
+          ],
+          "icon": "icons/귀신 들린 신발.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_2dc4f19a",
+      "pack_name": "사랑할 수 없는",
+      "aliases": [
+        "사랑할수없는"
+      ],
+      "floors": [
+        1,
+        2
+      ],
+      "gifts": [
+        {
+          "id": "gift_cd96b997",
+          "name": "서리 온도",
+          "aliases": [
+            "서리온도"
+          ],
+          "icon": "icons/서리 온도.png"
+        },
+        {
+          "id": "gift_fe413b12",
+          "name": "얼어붙은 아우성",
+          "aliases": [
+            "얼어붙은아우성"
+          ],
+          "icon": "icons/얼어붙은 아우성.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_b82f7671",
+      "pack_name": "신앙과 침식",
+      "aliases": [
+        "신앙과침식"
+      ],
+      "floors": [
+        1,
+        2
+      ],
+      "gifts": [
+        {
+          "id": "gift_3dcecb2c",
+          "name": "못과 망치의 책",
+          "aliases": [
+            "못과망치의책"
+          ],
+          "icon": "icons/못과 망치의 책.png"
+        },
+        {
+          "id": "gift_3576107a",
+          "name": "핏빛 갈기",
+          "aliases": [
+            "핏빛갈기"
+          ],
+          "icon": "icons/핏빛 갈기.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_b1ffd2a7",
+      "pack_name": "마주하지 않는",
+      "aliases": [
+        "마주하지않는"
+      ],
+      "floors": [
+        2,
+        3
+      ],
+      "gifts": [
+        {
+          "id": "gift_29e4cfc4",
+          "name": "불결함",
+          "aliases": [],
+          "icon": "icons/불결함.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_b5df687c",
+      "pack_name": "낙화",
+      "aliases": [],
+      "floors": [
+        2,
+        3
+      ],
+      "gifts": [
+        {
+          "id": "gift_77028613",
+          "name": "생강꽃 가지",
+          "aliases": [
+            "생강꽃가지"
+          ],
+          "icon": "icons/생강꽃 가지.png"
+        },
+        {
+          "id": "gift_9ad3841f",
+          "name": "만화경",
+          "aliases": [],
+          "icon": "icons/만화경.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_ffea2661",
+      "pack_name": "변하지 않는",
+      "aliases": [
+        "변하지않는"
+      ],
+      "floors": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_8bed4239",
+          "name": "깨진 안경",
+          "aliases": [
+            "깨진안경"
+          ],
+          "icon": "icons/깨진 안경.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_44de5cf7",
+      "pack_name": "기어오는 심연",
+      "aliases": [
+        "기어오는심연"
+      ],
+      "floors": [
+        3,
+        4,
+        5
+      ],
+      "gifts": [
+        {
+          "id": "gift_34cc156c",
+          "name": "마을을 지킬 작살",
+          "aliases": [
+            "마을을지킬작살"
+          ],
+          "icon": "icons/마을을 지킬 작살.png"
+        },
+        {
+          "id": "gift_c6a2874a",
+          "name": "고래의 심장",
+          "aliases": [
+            "고래의심장"
+          ],
+          "icon": "icons/고래의 심장.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_51e13e80",
+      "pack_name": "악으로 규정되는",
+      "aliases": [
+        "악으로규정되는"
+      ],
+      "floors": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_f1e0c915",
+          "name": "작살 의족",
+          "aliases": [
+            "작살의족"
+          ],
+          "icon": "icons/작살 의족.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_e8b26ce3",
+      "pack_name": "저택의 부산물",
+      "aliases": [
+        "저택의부산물"
+      ],
+      "floors": [
+        1,
+        3
+      ],
+      "gifts": [
+        {
+          "id": "gift_94c279e0",
+          "name": "부서진 바이올린",
+          "aliases": [
+            "부서진바이올린"
+          ],
+          "icon": "icons/부서진 바이올린.png"
+        },
+        {
+          "id": "gift_9ba4d206",
+          "name": "모형 저택 오르골",
+          "aliases": [
+            "모형저택오르골"
+          ],
+          "icon": "icons/모형 저택 오르골.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_6c6f53af",
+      "pack_name": "어느 세계",
+      "aliases": [
+        "어느세계"
+      ],
+      "floors": [
+        3,
+        4,
+        5
+      ],
+      "gifts": [
+        {
+          "id": "gift_591a8dc0",
+          "name": "치프 버틀러의 비급서",
+          "aliases": [
+            "치프버틀러의비급서"
+          ],
+          "icon": "icons/치프 버틀러의 비급서.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_ce99ad44",
+      "pack_name": "마음이 어긋나는",
+      "aliases": [
+        "마음이어긋나는"
+      ],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_383630d5",
+          "name": "버틀러식 포박술",
+          "aliases": [
+            "버틀러식포박술"
+          ],
+          "icon": "icons/버틀러식 포박술.png"
+        },
+        {
+          "id": "gift_fa2de664",
+          "name": "굴절 유리관",
+          "aliases": [
+            "굴절유리관"
+          ],
+          "icon": "icons/굴절 유리관.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_b41d56c7",
+      "pack_name": "다시 열린 라만차랜드",
+      "aliases": [
+        "다시열린라만차랜드"
+      ],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_a47be6d4",
+          "name": "라만차랜드 자유이용권",
+          "aliases": [
+            "라만차랜드자유이용권"
+          ],
+          "icon": "icons/라만차랜드 자유이용권.png"
+        },
+        {
+          "id": "gift_991c092e",
+          "name": "승리의 증표",
+          "aliases": [
+            "승리의증표"
+          ],
+          "icon": "icons/승리의 증표.png"
+        },
+        {
+          "id": "gift_2f3c5011",
+          "name": "먹어치우는 큐브",
+          "aliases": [
+            "먹어치우는큐브"
+          ],
+          "icon": "icons/먹어치우는 큐브.png"
+        },
+        {
+          "id": "gift_e5716062",
+          "name": "퍼레이드의 가면",
+          "aliases": [
+            "퍼레이드의가면"
+          ],
+          "icon": "icons/퍼레이드의 가면.png"
+        },
+        {
+          "id": "gift_6efebb1e",
+          "name": "떨어진 한 방울",
+          "aliases": [
+            "떨어진한방울"
+          ],
+          "icon": "icons/떨어진 한 방울.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_763d607c",
+      "pack_name": "끝나지 않는 행렬",
+      "aliases": [
+        "끝나지않는행렬"
+      ],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_a47be6d4",
+          "name": "라만차랜드 자유이용권",
+          "aliases": [
+            "라만차랜드자유이용권"
+          ],
+          "icon": "icons/라만차랜드 자유이용권.png"
+        },
+        {
+          "id": "gift_991c092e",
+          "name": "승리의 증표",
+          "aliases": [
+            "승리의증표"
+          ],
+          "icon": "icons/승리의 증표.png"
+        },
+        {
+          "id": "gift_2f3c5011",
+          "name": "먹어치우는 큐브",
+          "aliases": [
+            "먹어치우는큐브"
+          ],
+          "icon": "icons/먹어치우는 큐브.png"
+        },
+        {
+          "id": "gift_e5716062",
+          "name": "퍼레이드의 가면",
+          "aliases": [
+            "퍼레이드의가면"
+          ],
+          "icon": "icons/퍼레이드의 가면.png"
+        },
+        {
+          "id": "gift_6efebb1e",
+          "name": "떨어진 한 방울",
+          "aliases": [
+            "떨어진한방울"
+          ],
+          "icon": "icons/떨어진 한 방울.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_09a9d1a2",
+      "pack_name": "꿈이 끝나는",
+      "aliases": [
+        "꿈이끝나는"
+      ],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_a47be6d4",
+          "name": "라만차랜드 자유이용권",
+          "aliases": [
+            "라만차랜드자유이용권"
+          ],
+          "icon": "icons/라만차랜드 자유이용권.png"
+        },
+        {
+          "id": "gift_991c092e",
+          "name": "승리의 증표",
+          "aliases": [
+            "승리의증표"
+          ],
+          "icon": "icons/승리의 증표.png"
+        },
+        {
+          "id": "gift_2f3c5011",
+          "name": "먹어치우는 큐브",
+          "aliases": [
+            "먹어치우는큐브"
+          ],
+          "icon": "icons/먹어치우는 큐브.png"
+        },
+        {
+          "id": "gift_e5716062",
+          "name": "퍼레이드의 가면",
+          "aliases": [
+            "퍼레이드의가면"
+          ],
+          "icon": "icons/퍼레이드의 가면.png"
+        },
+        {
+          "id": "gift_6efebb1e",
+          "name": "떨어진 한 방울",
+          "aliases": [
+            "떨어진한방울"
+          ],
+          "icon": "icons/떨어진 한 방울.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_1412721d",
+      "pack_name": "사대 가문과 욕망",
+      "aliases": [
+        "사대가문과욕망"
+      ],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_ec7229fc",
+          "name": "강인환",
+          "aliases": [],
+          "icon": "icons/강인환.png"
+        },
+        {
+          "id": "gift_9e3907a0",
+          "name": "전격부",
+          "aliases": [],
+          "icon": "icons/전격부.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_0311728d",
+      "pack_name": "바라볼 수밖에 없는",
+      "aliases": [
+        "바라볼수밖에없는"
+      ],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_1d26b682",
+          "name": "거울 속의 꽃",
+          "aliases": [
+            "거울속의꽃"
+          ],
+          "icon": "icons/거울 속의 꽃.png"
+        },
+        {
+          "id": "gift_158b546a",
+          "name": "물 속의 달",
+          "aliases": [
+            "물속의달"
+          ],
+          "icon": "icons/물 속의 달.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_60215797",
+      "pack_name": "현혹, 방황, 불신",
+      "aliases": [
+        "현혹방황불신"
+      ],
+      "floors": [
+        3,
+        4,
+        5
+      ],
+      "gifts": [
+        {
+          "id": "gift_5c348f39",
+          "name": "도둑맞은 해결사 잡지",
+          "aliases": [
+            "도둑맞은해결사잡지"
+          ],
+          "icon": "icons/도둑맞은 해결사 잡지.png"
+        },
+        {
+          "id": "gift_014f0073",
+          "name": "열선 무기",
+          "aliases": [
+            "열선무기"
+          ],
+          "icon": "icons/열선 무기.png"
+        },
+        {
+          "id": "gift_8d583663",
+          "name": "붉게 얽힌 거미집",
+          "aliases": [
+            "붉게얽힌거미집"
+          ],
+          "icon": "icons/붉게 얽힌 거미집.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_54334e2c",
+      "pack_name": "교본",
+      "aliases": [],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_da0a7f32",
+          "name": "달궈진 망치",
+          "aliases": [
+            "달궈진망치"
+          ],
+          "icon": "icons/달궈진 망치.png"
+        },
+        {
+          "id": "gift_62371964",
+          "name": "붉은색 넥타이",
+          "aliases": [
+            "붉은색넥타이"
+          ],
+          "icon": "icons/붉은색 넥타이.png"
+        },
+        {
+          "id": "gift_8d583663",
+          "name": "붉게 얽힌 거미집",
+          "aliases": [
+            "붉게얽힌거미집"
+          ],
+          "icon": "icons/붉게 얽힌 거미집.png"
+        },
+        {
+          "id": "gift_6198354a",
+          "name": "상납된 시가",
+          "aliases": [
+            "상납된시가"
+          ],
+          "icon": "icons/상납된 시가.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_87dd554e",
+      "pack_name": "검과 작품",
+      "aliases": [
+        "검과작품"
+      ],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_abc9cd25",
+          "name": "새하얀 캔버스",
+          "aliases": [
+            "새하얀캔버스"
+          ],
+          "icon": "icons/새하얀 캔버스.png"
+        },
+        {
+          "id": "gift_cdfb1e57",
+          "name": "범작",
+          "aliases": [],
+          "icon": "icons/범작.png"
+        },
+        {
+          "id": "gift_73dd9ea4",
+          "name": "거미줄",
+          "aliases": [],
+          "icon": "icons/거미줄.png"
+        },
+        {
+          "id": "gift_383b3627",
+          "name": "누군가의 푸른 검",
+          "aliases": [
+            "누군가의푸른검"
+          ],
+          "icon": "icons/누군가의 푸른 검.png"
+        },
+        {
+          "id": "gift_8d583663",
+          "name": "붉게 얽힌 거미집",
+          "aliases": [
+            "붉게얽힌거미집"
+          ],
+          "icon": "icons/붉게 얽힌 거미집.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_fa183c00",
+      "pack_name": "끊어지지 않는",
+      "aliases": [
+        "끊어지지않는"
+      ],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_a923436a",
+          "name": "누군가의 단말기",
+          "aliases": [
+            "누군가의단말기"
+          ],
+          "icon": "icons/누군가의 단말기.png"
+        },
+        {
+          "id": "gift_9c524da9",
+          "name": "지령의 보살핌",
+          "aliases": [
+            "지령의보살핌"
+          ],
+          "icon": "icons/지령의 보살핌.png"
+        },
+        {
+          "id": "gift_dffdff48",
+          "name": "만능 도구",
+          "aliases": [
+            "만능도구"
+          ],
+          "icon": "icons/만능 도구.png"
+        },
+        {
+          "id": "gift_8d583663",
+          "name": "붉게 얽힌 거미집",
+          "aliases": [
+            "붉게얽힌거미집"
+          ],
+          "icon": "icons/붉게 얽힌 거미집.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_3f7a198f",
+      "pack_name": "오픈런",
+      "aliases": [],
+      "floors": [
+        3,
+        4
+      ],
+      "gifts": [
+        {
+          "id": "gift_632379d4",
+          "name": "담요",
+          "aliases": [],
+          "icon": "icons/담요.png"
+        },
+        {
+          "id": "gift_fd2c3fd9",
+          "name": "꽃가위",
+          "aliases": [],
+          "icon": "icons/꽃가위.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_cc40f532",
+      "pack_name": "번잡한 색채",
+      "aliases": [
+        "번잡한색채"
+      ],
+      "floors": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_3d1449b5",
+          "name": "바느질의 왕의 시침핀",
+          "aliases": [
+            "바느질의왕의시침핀"
+          ],
+          "icon": "icons/바느질의 왕의 시침핀.png"
+        },
+        {
+          "id": "gift_549b7762",
+          "name": "연골",
+          "aliases": [],
+          "icon": "icons/연골.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_00e3b690",
+      "pack_name": "보존의 신념",
+      "aliases": [
+        "보존의신념"
+      ],
+      "floors": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_9c2fd35b",
+          "name": "르누아르 메종 슬랙스",
+          "aliases": [
+            "르누아르메종슬랙스"
+          ],
+          "icon": "icons/르누아르 메종 슬랙스.png"
+        },
+        {
+          "id": "gift_95319e35",
+          "name": "르누아르 메리 제인",
+          "aliases": [
+            "르누아르메리제인"
+          ],
+          "icon": "icons/르누아르 메리 제인.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_7cf7317c",
+      "pack_name": "탐식의 재림",
+      "aliases": [
+        "탐식의재림"
+      ],
+      "floors": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_b2240eb0",
+          "name": "철 지난 르루주 옷",
+          "aliases": [
+            "철지난르루주옷"
+          ],
+          "icon": "icons/철 지난 르루주 옷.png"
+        },
+        {
+          "id": "gift_431e53cb",
+          "name": "탄산 음료",
+          "aliases": [
+            "탄산음료"
+          ],
+          "icon": "icons/탄산 음료.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_2f57c25f",
+      "pack_name": "헬스치킨",
+      "aliases": [
+        "헬스 치킨"
+      ],
+      "floors": [
+        2
+      ],
+      "gifts": [
+        {
+          "id": "gift_01cae915",
+          "name": "뜨거운 육즙 다리살",
+          "aliases": [
+            "뜨거운육즙다리살"
+          ],
+          "icon": "icons/뜨거운 육즙 다리살.png"
+        },
+        {
+          "id": "gift_3393a10a",
+          "name": "목이 뻑뻑 가슴살",
+          "aliases": [
+            "목이뻑뻑가슴살"
+          ],
+          "icon": "icons/목이 뻑뻑 가슴살.png"
+        },
+        {
+          "id": "gift_5eb8a8ea",
+          "name": "탱고 닭양념장",
+          "aliases": [
+            "탱고닭양념장"
+          ],
+          "icon": "icons/탱고 닭양념장.png"
+        },
+        {
+          "id": "gift_4c883b11",
+          "name": "오염된 실과 바늘",
+          "aliases": [
+            "오염된실과바늘"
+          ],
+          "icon": "icons/오염된 실과 바늘.png"
+        },
+        {
+          "id": "gift_d1b10dc0",
+          "name": "날카로운 실과 바늘",
+          "aliases": [
+            "날카로운실과바늘"
+          ],
+          "icon": "icons/날카로운 실과 바늘.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_f4233120",
+      "pack_name": "우.미.다",
+      "aliases": [
+        "우미다"
+      ],
+      "floors": [
+        2,
+        3
+      ],
+      "gifts": [
+        {
+          "id": "gift_f7c8afd9",
+          "name": "기름때 찌든 스패너",
+          "aliases": [
+            "기름때찌든스패너"
+          ],
+          "icon": "icons/기름때 찌든 스패너.png"
+        },
+        {
+          "id": "gift_550ae1a2",
+          "name": "반짝이는 폐품",
+          "aliases": [
+            "반짝이는폐품"
+          ],
+          "icon": "icons/반짝이는 폐품.png"
+        },
+        {
+          "id": "gift_05b02374",
+          "name": "크랲게 뇌수 담금주",
+          "aliases": [
+            "크랲게뇌수담금주"
+          ],
+          "icon": "icons/크랲게 뇌수 담금주.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_b38f170f",
+      "pack_name": "20번구의 기적",
+      "aliases": [
+        "20번구의기적"
+      ],
+      "floors": [
+        3,
+        4
+      ],
+      "gifts": [
+        {
+          "id": "gift_3649cb57",
+          "name": "털방울 모자",
+          "aliases": [
+            "털방울모자"
+          ],
+          "icon": "icons/털방울 모자.png"
+        },
+        {
+          "id": "gift_67384852",
+          "name": "거대한 선물 보따리",
+          "aliases": [
+            "거대한선물보따리"
+          ],
+          "icon": "icons/거대한 선물 보따리.png"
+        },
+        {
+          "id": "gift_af8c799b",
+          "name": "슬픈 봉제인형",
+          "aliases": [
+            "슬픈봉제인형"
+          ],
+          "icon": "icons/슬픈 봉제인형.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_55d5aa38",
+      "pack_name": "육참골단",
+      "aliases": [],
+      "floors": [
+        3,
+        4,
+        5
+      ],
+      "gifts": [
+        {
+          "id": "gift_bd42f052",
+          "name": "검은 장부",
+          "aliases": [
+            "검은장부"
+          ],
+          "icon": "icons/검은 장부.png"
+        },
+        {
+          "id": "gift_70bc44a5",
+          "name": "녹슨 칼자루",
+          "aliases": [
+            "녹슨칼자루"
+          ],
+          "icon": "icons/녹슨 칼자루.png"
+        },
+        {
+          "id": "gift_4bb007b7",
+          "name": "조각난 칼날",
+          "aliases": [
+            "조각난칼날"
+          ],
+          "icon": "icons/조각난 칼날.png"
+        },
+        {
+          "id": "gift_bb90e632",
+          "name": "부서진 칼날",
+          "aliases": [
+            "부서진칼날"
+          ],
+          "icon": "icons/부서진 칼날.png"
+        },
+        {
+          "id": "gift_9afa22f7",
+          "name": "붉은 색술",
+          "aliases": [
+            "붉은색술"
+          ],
+          "icon": "icons/붉은 색술.png"
+        },
+        {
+          "id": "gift_8e9a7ad9",
+          "name": "해진 삿갓",
+          "aliases": [
+            "해진삿갓"
+          ],
+          "icon": "icons/해진 삿갓.png"
+        },
+        {
+          "id": "gift_6b6f444d",
+          "name": "낡은 도포",
+          "aliases": [
+            "낡은도포"
+          ],
+          "icon": "icons/낡은 도포.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_ee92cc55",
+      "pack_name": "시간살인시간",
+      "aliases": [],
+      "floors": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_ff2e87a3",
+          "name": "은빛 시계 케이스",
+          "aliases": [
+            "은빛시계케이스"
+          ],
+          "icon": "icons/은빛 시계 케이스.png"
+        },
+        {
+          "id": "gift_470ada0c",
+          "name": "빛바랜 시계 케이스",
+          "aliases": [
+            "빛바랜시계케이스"
+          ],
+          "icon": "icons/빛바랜 시계 케이스.png"
+        },
+        {
+          "id": "gift_5790a037",
+          "name": "경고장",
+          "aliases": [],
+          "icon": "icons/경고장.png"
+        },
+        {
+          "id": "gift_1bd67188",
+          "name": "에칭 시계침",
+          "aliases": [
+            "에칭시계침"
+          ],
+          "icon": "icons/에칭 시계침.png"
+        },
+        {
+          "id": "gift_729e9ee3",
+          "name": "녹슨 시계침",
+          "aliases": [
+            "녹슨시계침"
+          ],
+          "icon": "icons/녹슨 시계침.png"
+        },
+        {
+          "id": "gift_5706130b",
+          "name": "낙수의 잔",
+          "aliases": [
+            "낙수의잔"
+          ],
+          "icon": "icons/낙수의 잔.png"
+        },
+        {
+          "id": "gift_c2beb02c",
+          "name": "선불 시간 영수증",
+          "aliases": [
+            "선불시간영수증"
+          ],
+          "icon": "icons/선불 시간 영수증.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_4b5028ac",
+      "pack_name": "워프특급 살인사건",
+      "aliases": [
+        "워프특급살인사건"
+      ],
+      "floors": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_0a8ee5d4",
+          "name": "일반석 할인 바우처",
+          "aliases": [
+            "일반석할인바우처"
+          ],
+          "icon": "icons/일반석 할인 바우처.png"
+        },
+        {
+          "id": "gift_59b7b6ea",
+          "name": "아이스크림 통조림",
+          "aliases": [
+            "아이스크림통조림"
+          ],
+          "icon": "icons/아이스크림 통조림.png"
+        },
+        {
+          "id": "gift_7d352775",
+          "name": "E식 차원 단검",
+          "aliases": [
+            "E식차원단검"
+          ],
+          "icon": "icons/E식 차원 단검.png"
+        },
+        {
+          "id": "gift_30c7a790",
+          "name": "휴대용 역장 배터리",
+          "aliases": [
+            "휴대용역장배터리"
+          ],
+          "icon": "icons/휴대용 역장 배터리.png"
+        },
+        {
+          "id": "gift_15c6ccf1",
+          "name": "생체 발전형 배터리",
+          "aliases": [
+            "생체발전형배터리"
+          ],
+          "icon": "icons/생체 발전형 배터리.png"
+        },
+        {
+          "id": "gift_5e81754d",
+          "name": "심장 리액트 모듈",
+          "aliases": [
+            "심장리액트모듈"
+          ],
+          "icon": "icons/심장 리액트 모듈.png"
+        },
+        {
+          "id": "gift_7eb529b6",
+          "name": "의체관절 서보모터",
+          "aliases": [
+            "의체관절서보모터"
+          ],
+          "icon": "icons/의체관절 서보모터.png"
+        },
+        {
+          "id": "gift_8a793013",
+          "name": "결정화된 혈액",
+          "aliases": [
+            "결정화된혈액"
+          ],
+          "icon": "icons/결정화된 혈액.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_e415f079",
+      "pack_name": "자색 정오의 시련",
+      "aliases": [
+        "자색정오의시련"
+      ],
+      "floors": [
+        3,
+        4
+      ],
+      "gifts": [
+        {
+          "id": "gift_9b6f6c0f",
+          "name": "치사랑",
+          "aliases": [],
+          "icon": "icons/치사랑.png"
+        },
+        {
+          "id": "gift_fb85811b",
+          "name": "어긋난 트랜지스터",
+          "aliases": [
+            "어긋난트랜지스터"
+          ],
+          "icon": "icons/어긋난 트랜지스터.png"
+        },
+        {
+          "id": "gift_cb90f897",
+          "name": "정신 오염 가속 가스",
+          "aliases": [
+            "정신오염가속가스"
+          ],
+          "icon": "icons/정신 오염 가속 가스.png"
+        },
+        {
+          "id": "gift_5d833132",
+          "name": "흘러내린 엔케팔린",
+          "aliases": [
+            "흘러내린엔케팔린"
+          ],
+          "icon": "icons/흘러내린 엔케팔린.png"
+        },
+        {
+          "id": "gift_3f7dec8f",
+          "name": "고초",
+          "aliases": [],
+          "icon": "icons/고초.png"
+        },
+        {
+          "id": "gift_86d79b6d",
+          "name": "가시나무 관",
+          "aliases": [
+            "가시나무관"
+          ],
+          "icon": "icons/가시나무 관.png"
+        },
+        {
+          "id": "gift_0784ed80",
+          "name": "안식",
+          "aliases": [],
+          "icon": "icons/안식.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_fb245fc6",
+      "pack_name": "1호선",
+      "aliases": [],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_610373fd",
+          "name": "뱀 허물",
+          "aliases": [
+            "뱀허물"
+          ],
+          "icon": "icons/뱀 허물.png"
+        },
+        {
+          "id": "gift_cac2b93c",
+          "name": "거짓 광배",
+          "aliases": [
+            "거짓광배"
+          ],
+          "icon": "icons/거짓 광배.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_db42a22f",
+      "pack_name": "2호선",
+      "aliases": [],
+      "floors": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_8acc224e",
+          "name": "메트로놈",
+          "aliases": [],
+          "icon": "icons/메트로놈.png"
+        },
+        {
+          "id": "gift_6b4cebc4",
+          "name": "굴레",
+          "aliases": [],
+          "icon": "icons/굴레.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_3de6a02f",
+      "pack_name": "3호선",
+      "aliases": [],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "gifts": [
+        {
+          "id": "gift_69245ca0",
+          "name": "경멸의 시선의 경멸",
+          "aliases": [
+            "경멸의시선의경멸"
+          ],
+          "icon": "icons/경멸의 시선의 경멸.png"
+        },
+        {
+          "id": "gift_0c21c3c7",
+          "name": "부화하지 않은 불씨",
+          "aliases": [
+            "부화하지않은불씨"
+          ],
+          "icon": "icons/부화하지 않은 불씨.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_adea4872",
+      "pack_name": "4호선 - 제 3 구간",
+      "aliases": [
+        "4호선제3구간"
+      ],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "gifts": [
+        {
+          "id": "gift_17ed37c5",
+          "name": "대양전 접지 플러그",
+          "aliases": [
+            "대양전접지플러그"
+          ],
+          "icon": "icons/대양전 접지 플러그.png"
+        },
+        {
+          "id": "gift_04b4fc72",
+          "name": "왕의 잔재",
+          "aliases": [
+            "왕의잔재"
+          ],
+          "icon": "icons/왕의 잔재.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_90322f63",
+      "pack_name": "4호선 - 제 4 구간",
+      "aliases": [
+        "4호선제4구간"
+      ],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "gifts": [
+        {
+          "id": "gift_17ed37c5",
+          "name": "대양전 접지 플러그",
+          "aliases": [
+            "대양전접지플러그"
+          ],
+          "icon": "icons/대양전 접지 플러그.png"
+        },
+        {
+          "id": "gift_04b4fc72",
+          "name": "왕의 잔재",
+          "aliases": [
+            "왕의잔재"
+          ],
+          "icon": "icons/왕의 잔재.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_d54aabe2",
+      "pack_name": "20번구의 기적 BokGak",
+      "aliases": [
+        "20번구의기적BokGak",
+        "20번구의 기적 복각"
+      ],
+      "floors": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_3649cb57",
+          "name": "털방울 모자",
+          "aliases": [
+            "털방울모자"
+          ],
+          "icon": "icons/털방울 모자.png"
+        },
+        {
+          "id": "gift_67384852",
+          "name": "거대한 선물 보따리",
+          "aliases": [
+            "거대한선물보따리"
+          ],
+          "icon": "icons/거대한 선물 보따리.png"
+        },
+        {
+          "id": "gift_af8c799b",
+          "name": "슬픈 봉제인형",
+          "aliases": [
+            "슬픈봉제인형"
+          ],
+          "icon": "icons/슬픈 봉제인형.png"
+        },
+        {
+          "id": "gift_569d8912",
+          "name": "불 꺼진 랜턴",
+          "aliases": [
+            "불꺼진랜턴"
+          ],
+          "icon": "icons/불 꺼진 랜턴.png"
+        },
+        {
+          "id": "gift_92f16942",
+          "name": "불 꺼진 촛대",
+          "aliases": [
+            "불꺼진촛대"
+          ],
+          "icon": "icons/불 꺼진 촛대.png"
+        },
+        {
+          "id": "gift_41b7d6f6",
+          "name": "포장용 상자",
+          "aliases": [
+            "포장용상자"
+          ],
+          "icon": "icons/포장용 상자.png"
+        },
+        {
+          "id": "gift_ea4ca427",
+          "name": "포장용 끈",
+          "aliases": [
+            "포장용끈"
+          ],
+          "icon": "icons/포장용 끈.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_c6bcc276",
+      "pack_name": "탄환이 찍은 마침표",
+      "aliases": [
+        "탄환이찍은마침표"
+      ],
+      "floors": [
+        3,
+        4
+      ],
+      "gifts": [
+        {
+          "id": "gift_de0ec436",
+          "name": "묵시적 계약 갱신",
+          "aliases": [
+            "묵시적계약갱신"
+          ],
+          "icon": "icons/묵시적 계약 갱신.png"
+        },
+        {
+          "id": "gift_fce0e714",
+          "name": "흑염 파이프",
+          "aliases": [
+            "흑염파이프"
+          ],
+          "icon": "icons/흑염 파이프.png"
+        },
+        {
+          "id": "gift_0a182175",
+          "name": "평등",
+          "aliases": [],
+          "icon": "icons/평등.png"
+        },
+        {
+          "id": "gift_3ddbd1db",
+          "name": "신속한 지휘",
+          "aliases": [
+            "신속한지휘"
+          ],
+          "icon": "icons/신속한 지휘.png"
+        },
+        {
+          "id": "gift_569e0e58",
+          "name": "톱니 파편",
+          "aliases": [
+            "톱니파편"
+          ],
+          "icon": "icons/톱니 파편.png"
+        },
+        {
+          "id": "gift_21ba3076",
+          "name": "근접 전술 교본",
+          "aliases": [
+            "근접전술교본"
+          ],
+          "icon": "icons/근접 전술 교본.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_ef240518",
+      "pack_name": "LCB 정기검진",
+      "aliases": [
+        "LCB정기검진"
+      ],
+      "floors": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_6b2f720b",
+          "name": "점화 장갑",
+          "aliases": [
+            "점화장갑"
+          ],
+          "icon": "icons/점화 장갑.png"
+        },
+        {
+          "id": "gift_116bb550",
+          "name": "가시 전투화",
+          "aliases": [
+            "가시전투화"
+          ],
+          "icon": "icons/가시 전투화.png"
+        },
+        {
+          "id": "gift_0db11b3c",
+          "name": "재점화 플러그",
+          "aliases": [
+            "재점화플러그"
+          ],
+          "icon": "icons/재점화 플러그.png"
+        },
+        {
+          "id": "gift_9b3bb950",
+          "name": "강화제 Mk.4",
+          "aliases": [
+            "강화제Mk4"
+          ],
+          "icon": "icons/강화제 Mk.4.png"
+        },
+        {
+          "id": "gift_253f4fe1",
+          "name": "잔불",
+          "aliases": [],
+          "icon": "icons/잔불.png"
+        },
+        {
+          "id": "gift_f58497dd",
+          "name": "잔가지",
+          "aliases": [],
+          "icon": "icons/잔가지.png"
+        },
+        {
+          "id": "gift_e4af2e90",
+          "name": "통상 작전용 장비",
+          "aliases": [
+            "통상작전용장비"
+          ],
+          "icon": "icons/통상 작전용 장비.png"
+        },
+        {
+          "id": "gift_f5889be8",
+          "name": "작전 승인 카드",
+          "aliases": [
+            "작전승인카드"
+          ],
+          "icon": "icons/작전 승인 카드.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_c0d4bc19",
+      "pack_name": "육참골단 BokGak",
+      "aliases": [
+        "육참골단BokGak",
+        "육참골단 복각"
+      ],
+      "floors": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_bd42f052",
+          "name": "검은 장부",
+          "aliases": [
+            "검은장부"
+          ],
+          "icon": "icons/검은 장부.png"
+        },
+        {
+          "id": "gift_70bc44a5",
+          "name": "녹슨 칼자루",
+          "aliases": [
+            "녹슨칼자루"
+          ],
+          "icon": "icons/녹슨 칼자루.png"
+        },
+        {
+          "id": "gift_4bb007b7",
+          "name": "조각난 칼날",
+          "aliases": [
+            "조각난칼날"
+          ],
+          "icon": "icons/조각난 칼날.png"
+        },
+        {
+          "id": "gift_bb90e632",
+          "name": "부서진 칼날",
+          "aliases": [
+            "부서진칼날"
+          ],
+          "icon": "icons/부서진 칼날.png"
+        },
+        {
+          "id": "gift_9afa22f7",
+          "name": "붉은 색술",
+          "aliases": [
+            "붉은색술"
+          ],
+          "icon": "icons/붉은 색술.png"
+        },
+        {
+          "id": "gift_8e9a7ad9",
+          "name": "해진 삿갓",
+          "aliases": [
+            "해진삿갓"
+          ],
+          "icon": "icons/해진 삿갓.png"
+        },
+        {
+          "id": "gift_6b6f444d",
+          "name": "낡은 도포",
+          "aliases": [
+            "낡은도포"
+          ],
+          "icon": "icons/낡은 도포.png"
+        },
+        {
+          "id": "gift_56e62351",
+          "name": "원목 술잔",
+          "aliases": [
+            "원목술잔"
+          ],
+          "icon": "icons/원목 술잔.png"
+        },
+        {
+          "id": "gift_54aee95b",
+          "name": "낡은 칼자루",
+          "aliases": [
+            "낡은칼자루"
+          ],
+          "icon": "icons/낡은 칼자루.png"
+        },
+        {
+          "id": "gift_2cb890f8",
+          "name": "떼구름",
+          "aliases": [],
+          "icon": "icons/떼구름.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_fd2a0df3",
+      "pack_name": "심야청소",
+      "aliases": [],
+      "floors": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_d90100fc",
+          "name": "강화 문신 - 중지",
+          "aliases": [
+            "강화문신중지"
+          ],
+          "icon": "icons/강화 문신 - 중지.png"
+        },
+        {
+          "id": "gift_19c2be8e",
+          "name": "괴문자 부적",
+          "aliases": [
+            "괴문자부적"
+          ],
+          "icon": "icons/괴문자 부적.png"
+        },
+        {
+          "id": "gift_76774258",
+          "name": "묘각",
+          "aliases": [],
+          "icon": "icons/묘각.png"
+        },
+        {
+          "id": "gift_9dfc2f63",
+          "name": "의리 사슬",
+          "aliases": [
+            "의리사슬"
+          ],
+          "icon": "icons/의리 사슬.png"
+        },
+        {
+          "id": "gift_00aadab4",
+          "name": "새겨넣어진 괴문자",
+          "aliases": [
+            "새겨넣어진괴문자"
+          ],
+          "icon": "icons/새겨넣어진 괴문자.png"
+        },
+        {
+          "id": "gift_bd249893",
+          "name": "그림자 삿갓",
+          "aliases": [
+            "그림자삿갓"
+          ],
+          "icon": "icons/그림자 삿갓.png"
+        },
+        {
+          "id": "gift_749547ad",
+          "name": "찰랑이는 연료통",
+          "aliases": [
+            "찰랑이는연료통"
+          ],
+          "icon": "icons/찰랑이는 연료통.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_8bc2f17a",
+      "pack_name": "5호선",
+      "aliases": [],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "gifts": [
+        {
+          "id": "gift_3997b31a",
+          "name": "애달픈 날숨",
+          "aliases": [
+            "애달픈날숨"
+          ],
+          "icon": "icons/애달픈 날숨.png"
+        },
+        {
+          "id": "gift_702c3602",
+          "name": "깨어질 화포",
+          "aliases": [
+            "깨어질화포"
+          ],
+          "icon": "icons/깨어질 화포.png"
+        },
+        {
+          "id": "gift_2b0bd9d9",
+          "name": "탐하는 가시",
+          "aliases": [
+            "탐하는가시"
+          ],
+          "icon": "icons/탐하는 가시.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_1a3fd694",
+      "pack_name": "증오와 절망",
+      "aliases": [
+        "증오와절망"
+      ],
+      "floors": [
+        3,
+        4
+      ],
+      "gifts": [
+        {
+          "id": "gift_f709fc57",
+          "name": "잿빛 별자리의 가호",
+          "aliases": [
+            "잿빛별자리의가호"
+          ],
+          "icon": "icons/잿빛 별자리의 가호.png"
+        },
+        {
+          "id": "gift_0a4d98f4",
+          "name": "선택 받지 못한 자",
+          "aliases": [
+            "선택받지못한자"
+          ],
+          "icon": "icons/선택 받지 못한 자.png"
+        },
+        {
+          "id": "gift_b6f8cfe3",
+          "name": "눈물로 벼려낸 검",
+          "aliases": [
+            "눈물로벼려낸검"
+          ],
+          "icon": "icons/눈물로 벼려낸 검.png"
+        },
+        {
+          "id": "gift_3c438efb",
+          "name": "마법소녀의 애정 어린 선물",
+          "aliases": [
+            "마법소녀의애정어린선물"
+          ],
+          "icon": "icons/마법소녀의 애정 어린 선물.png"
+        },
+        {
+          "id": "gift_a7e745a5",
+          "name": "다한 쓸모, 맺힌 증오",
+          "aliases": [
+            "다한쓸모맺힌증오"
+          ],
+          "icon": "icons/다한 쓸모, 맺힌 증오.png"
+        },
+        {
+          "id": "gift_8db4cc86",
+          "name": "트라우마 방지장",
+          "aliases": [
+            "트라우마방지장"
+          ],
+          "icon": "icons/트라우마 방지장.png"
+        },
+        {
+          "id": "gift_3f7e569d",
+          "name": "가치처분",
+          "aliases": [],
+          "icon": "icons/가치처분.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_3d224115",
+      "pack_name": "시간살인시간 BokGak",
+      "aliases": [
+        "시간살인시간BokGak",
+        "시간살인시간 복각"
+      ],
+      "floors": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_ff2e87a3",
+          "name": "은빛 시계 케이스",
+          "aliases": [
+            "은빛시계케이스"
+          ],
+          "icon": "icons/은빛 시계 케이스.png"
+        },
+        {
+          "id": "gift_470ada0c",
+          "name": "빛바랜 시계 케이스",
+          "aliases": [
+            "빛바랜시계케이스"
+          ],
+          "icon": "icons/빛바랜 시계 케이스.png"
+        },
+        {
+          "id": "gift_5790a037",
+          "name": "경고장",
+          "aliases": [],
+          "icon": "icons/경고장.png"
+        },
+        {
+          "id": "gift_1bd67188",
+          "name": "에칭 시계침",
+          "aliases": [
+            "에칭시계침"
+          ],
+          "icon": "icons/에칭 시계침.png"
+        },
+        {
+          "id": "gift_729e9ee3",
+          "name": "녹슨 시계침",
+          "aliases": [
+            "녹슨시계침"
+          ],
+          "icon": "icons/녹슨 시계침.png"
+        },
+        {
+          "id": "gift_5706130b",
+          "name": "낙수의 잔",
+          "aliases": [
+            "낙수의잔"
+          ],
+          "icon": "icons/낙수의 잔.png"
+        },
+        {
+          "id": "gift_c2beb02c",
+          "name": "선불 시간 영수증",
+          "aliases": [
+            "선불시간영수증"
+          ],
+          "icon": "icons/선불 시간 영수증.png"
+        },
+        {
+          "id": "gift_834ba115",
+          "name": "엇낀 시간",
+          "aliases": [
+            "엇낀시간"
+          ],
+          "icon": "icons/엇낀 시간.png"
+        },
+        {
+          "id": "gift_b237854f",
+          "name": "긴급 부여형 수사관 배지",
+          "aliases": [
+            "긴급부여형수사관배지"
+          ],
+          "icon": "icons/긴급 부여형 수사관 배지.png"
+        },
+        {
+          "id": "gift_c9930965",
+          "name": "강제 얽힘 시퀀스 장치",
+          "aliases": [
+            "강제얽힘시퀀스장치"
+          ],
+          "icon": "icons/강제 얽힘 시퀀스 장치.png"
+        },
+        {
+          "id": "gift_ff4c955e",
+          "name": "초정밀 시간 가속 장치",
+          "aliases": [
+            "초정밀시간가속장치"
+          ],
+          "icon": "icons/초정밀 시간 가속 장치.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_44884a33",
+      "pack_name": "절차탁춘",
+      "aliases": [],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_8633c5f8",
+          "name": "혈염도",
+          "aliases": [],
+          "icon": "icons/혈염도.png"
+        },
+        {
+          "id": "gift_d66ae987",
+          "name": "흑철마갑",
+          "aliases": [],
+          "icon": "icons/흑철마갑.png"
+        },
+        {
+          "id": "gift_a739c96c",
+          "name": "마음을 닫는 붉은 천",
+          "aliases": [
+            "마음을닫는붉은천"
+          ],
+          "icon": "icons/마음을 닫는 붉은 천.png"
+        },
+        {
+          "id": "gift_6407bae1",
+          "name": "덕목 - 지(智)",
+          "aliases": [
+            "덕목지智"
+          ],
+          "icon": "icons/덕목 - 지(智).png"
+        },
+        {
+          "id": "gift_a584f93a",
+          "name": "덕목 - 용(勇)",
+          "aliases": [
+            "덕목용勇"
+          ],
+          "icon": "icons/덕목 - 용(勇).png"
+        },
+        {
+          "id": "gift_b5de7ab9",
+          "name": "덕목 - 인(仁)",
+          "aliases": [
+            "덕목인仁"
+          ],
+          "icon": "icons/덕목 - 인(仁).png"
+        },
+        {
+          "id": "gift_8d71dcc1",
+          "name": "소흥주",
+          "aliases": [],
+          "icon": "icons/소흥주.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_c45c929b",
+      "pack_name": "워프특급 살인사건 BokGak",
+      "aliases": [
+        "워프특급살인사건BokGak",
+        "워프특급 살인사건 복각"
+      ],
+      "floors": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_0a8ee5d4",
+          "name": "일반석 할인 바우처",
+          "aliases": [
+            "일반석할인바우처"
+          ],
+          "icon": "icons/일반석 할인 바우처.png"
+        },
+        {
+          "id": "gift_59b7b6ea",
+          "name": "아이스크림 통조림",
+          "aliases": [
+            "아이스크림통조림"
+          ],
+          "icon": "icons/아이스크림 통조림.png"
+        },
+        {
+          "id": "gift_7d352775",
+          "name": "E식 차원 단검",
+          "aliases": [
+            "E식차원단검"
+          ],
+          "icon": "icons/E식 차원 단검.png"
+        },
+        {
+          "id": "gift_30c7a790",
+          "name": "휴대용 역장 배터리",
+          "aliases": [
+            "휴대용역장배터리"
+          ],
+          "icon": "icons/휴대용 역장 배터리.png"
+        },
+        {
+          "id": "gift_15c6ccf1",
+          "name": "생체 발전형 배터리",
+          "aliases": [
+            "생체발전형배터리"
+          ],
+          "icon": "icons/생체 발전형 배터리.png"
+        },
+        {
+          "id": "gift_5e81754d",
+          "name": "심장 리액트 모듈",
+          "aliases": [
+            "심장리액트모듈"
+          ],
+          "icon": "icons/심장 리액트 모듈.png"
+        },
+        {
+          "id": "gift_7eb529b6",
+          "name": "의체관절 서보모터",
+          "aliases": [
+            "의체관절서보모터"
+          ],
+          "icon": "icons/의체관절 서보모터.png"
+        },
+        {
+          "id": "gift_8a793013",
+          "name": "결정화된 혈액",
+          "aliases": [
+            "결정화된혈액"
+          ],
+          "icon": "icons/결정화된 혈액.png"
+        },
+        {
+          "id": "gift_bcabe13a",
+          "name": "남겨진 차원 건틀릿",
+          "aliases": [
+            "남겨진차원건틀릿"
+          ],
+          "icon": "icons/남겨진 차원 건틀릿.png"
+        },
+        {
+          "id": "gift_dd364eb1",
+          "name": "W사 보급 모자",
+          "aliases": [
+            "W사보급모자"
+          ],
+          "icon": "icons/W사 보급 모자.png"
+        },
+        {
+          "id": "gift_0fc63b00",
+          "name": "피로 된 살점, 살점으로 된 피",
+          "aliases": [
+            "피로된살점살점으로된피"
+          ],
+          "icon": "icons/피로 된 살점, 살점으로 된 피.png"
+        },
+        {
+          "id": "gift_51e845ef",
+          "name": "경혈식 글레이브",
+          "aliases": [
+            "경혈식글레이브"
+          ],
+          "icon": "icons/경혈식 글레이브.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_3d29e187",
+      "pack_name": "호박색 어스름의 시련",
+      "aliases": [
+        "호박색어스름의시련"
+      ],
+      "floors": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_61bf7007",
+          "name": "노이즈 섞인 무전기",
+          "aliases": [
+            "노이즈섞인무전기"
+          ],
+          "icon": "icons/노이즈 섞인 무전기.png"
+        },
+        {
+          "id": "gift_bafa4924",
+          "name": "부리 모양 목걸이",
+          "aliases": [
+            "부리모양목걸이"
+          ],
+          "icon": "icons/부리 모양 목걸이.png"
+        },
+        {
+          "id": "gift_5427720d",
+          "name": "하모닉스",
+          "aliases": [],
+          "icon": "icons/하모닉스.png"
+        },
+        {
+          "id": "gift_7efd8885",
+          "name": "워킹 베이스",
+          "aliases": [
+            "워킹베이스"
+          ],
+          "icon": "icons/워킹 베이스.png"
+        },
+        {
+          "id": "gift_3f5c90f4",
+          "name": "분홍 꽃잎",
+          "aliases": [
+            "분홍꽃잎"
+          ],
+          "icon": "icons/분홍 꽃잎.png"
+        },
+        {
+          "id": "gift_518615f9",
+          "name": "로열 젤리 퍼퓸",
+          "aliases": [
+            "로열젤리퍼퓸"
+          ],
+          "icon": "icons/로열 젤리 퍼퓸.png"
+        },
+        {
+          "id": "gift_3d288971",
+          "name": "아직 따뜻한 커피",
+          "aliases": [
+            "아직따뜻한커피"
+          ],
+          "icon": "icons/아직 따뜻한 커피.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_2fde2abd",
+      "pack_name": "LCB 정기검진 BokGak",
+      "aliases": [
+        "LCB정기검진BokGak",
+        "LCB 정기검진 복각"
+      ],
+      "floors": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_f7ebcbae",
+          "name": "시험 추출 : 홍염살",
+          "aliases": [
+            "시험추출홍염살"
+          ],
+          "icon": "icons/시험 추출 : 홍염살.png"
+        },
+        {
+          "id": "gift_f53791c6",
+          "name": "시험 추출 : 초롱",
+          "aliases": [
+            "시험추출초롱"
+          ],
+          "icon": "icons/시험 추출 : 초롱.png"
+        },
+        {
+          "id": "gift_09985eee",
+          "name": "변형 추출 : AEDD",
+          "aliases": [
+            "변형추출AEDD"
+          ],
+          "icon": "icons/변형 추출 : AEDD.png"
+        },
+        {
+          "id": "gift_fc8f6d5a",
+          "name": "누군가 놓쳐버린 사원증",
+          "aliases": [
+            "누군가놓쳐버린사원증"
+          ],
+          "icon": "icons/누군가 놓쳐버린 사원증.png"
+        },
+        {
+          "id": "gift_6b2f720b",
+          "name": "점화 장갑",
+          "aliases": [
+            "점화장갑"
+          ],
+          "icon": "icons/점화 장갑.png"
+        },
+        {
+          "id": "gift_116bb550",
+          "name": "가시 전투화",
+          "aliases": [
+            "가시전투화"
+          ],
+          "icon": "icons/가시 전투화.png"
+        },
+        {
+          "id": "gift_0db11b3c",
+          "name": "재점화 플러그",
+          "aliases": [
+            "재점화플러그"
+          ],
+          "icon": "icons/재점화 플러그.png"
+        },
+        {
+          "id": "gift_9b3bb950",
+          "name": "강화제 Mk.4",
+          "aliases": [
+            "강화제Mk4"
+          ],
+          "icon": "icons/강화제 Mk.4.png"
+        },
+        {
+          "id": "gift_253f4fe1",
+          "name": "잔불",
+          "aliases": [],
+          "icon": "icons/잔불.png"
+        },
+        {
+          "id": "gift_f58497dd",
+          "name": "잔가지",
+          "aliases": [],
+          "icon": "icons/잔가지.png"
+        },
+        {
+          "id": "gift_e4af2e90",
+          "name": "통상 작전용 장비",
+          "aliases": [
+            "통상작전용장비"
+          ],
+          "icon": "icons/통상 작전용 장비.png"
+        },
+        {
+          "id": "gift_f5889be8",
+          "name": "작전 승인 카드",
+          "aliases": [
+            "작전승인카드"
+          ],
+          "icon": "icons/작전 승인 카드.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_a0aca3ba",
+      "pack_name": "타래 엮기",
+      "aliases": [
+        "타래엮기"
+      ],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_d0454101",
+          "name": "작품 : 약동",
+          "aliases": [
+            "작품약동"
+          ],
+          "icon": "icons/작품 : 약동.png"
+        },
+        {
+          "id": "gift_a0fbfbde",
+          "name": "작품 : 야성",
+          "aliases": [
+            "작품야성"
+          ],
+          "icon": "icons/작품 : 야성.png"
+        },
+        {
+          "id": "gift_d1040d1c",
+          "name": "모든 것의 뼈대",
+          "aliases": [
+            "모든것의뼈대"
+          ],
+          "icon": "icons/모든 것의 뼈대.png"
+        },
+        {
+          "id": "gift_12d98e6c",
+          "name": "중지식 너클",
+          "aliases": [
+            "중지식너클"
+          ],
+          "icon": "icons/중지식 너클.png"
+        },
+        {
+          "id": "gift_e1918c17",
+          "name": "텅 빈 새장",
+          "aliases": [
+            "텅빈새장"
+          ],
+          "icon": "icons/텅 빈 새장.png"
+        },
+        {
+          "id": "gift_14c46951",
+          "name": "모든 것의 본능",
+          "aliases": [
+            "모든것의본능"
+          ],
+          "icon": "icons/모든 것의 본능.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_d6a48417",
+      "pack_name": "심야청소 BokGak",
+      "aliases": [
+        "심야청소BokGak",
+        "심야청소 복각"
+      ],
+      "floors": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_be890ff7",
+          "name": "등장 전용 붐박스",
+          "aliases": [
+            "등장전용붐박스"
+          ],
+          "icon": "icons/등장 전용 붐박스.png"
+        },
+        {
+          "id": "gift_216d94b1",
+          "name": "흑수환 - 묘",
+          "aliases": [
+            "흑수환묘"
+          ],
+          "icon": "icons/흑수환 - 묘.png"
+        },
+        {
+          "id": "gift_d90100fc",
+          "name": "강화 문신 - 중지",
+          "aliases": [
+            "강화문신중지"
+          ],
+          "icon": "icons/강화 문신 - 중지.png"
+        },
+        {
+          "id": "gift_19c2be8e",
+          "name": "괴문자 부적",
+          "aliases": [
+            "괴문자부적"
+          ],
+          "icon": "icons/괴문자 부적.png"
+        },
+        {
+          "id": "gift_76774258",
+          "name": "묘각",
+          "aliases": [],
+          "icon": "icons/묘각.png"
+        },
+        {
+          "id": "gift_9dfc2f63",
+          "name": "의리 사슬",
+          "aliases": [
+            "의리사슬"
+          ],
+          "icon": "icons/의리 사슬.png"
+        },
+        {
+          "id": "gift_00aadab4",
+          "name": "새겨넣어진 괴문자",
+          "aliases": [
+            "새겨넣어진괴문자"
+          ],
+          "icon": "icons/새겨넣어진 괴문자.png"
+        },
+        {
+          "id": "gift_bd249893",
+          "name": "그림자 삿갓",
+          "aliases": [
+            "그림자삿갓"
+          ],
+          "icon": "icons/그림자 삿갓.png"
+        },
+        {
+          "id": "gift_749547ad",
+          "name": "찰랑이는 연료통",
+          "aliases": [
+            "찰랑이는연료통"
+          ],
+          "icon": "icons/찰랑이는 연료통.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_f0515bbe",
+      "pack_name": "경험기억",
+      "aliases": [],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_b18c27e5",
+          "name": "오랏줄",
+          "aliases": [],
+          "icon": "icons/오랏줄.png"
+        },
+        {
+          "id": "gift_a97f9b3e",
+          "name": "N사 고정팀 가방",
+          "aliases": [
+            "N사고정팀가방"
+          ],
+          "icon": "icons/N사 고정팀 가방.png"
+        },
+        {
+          "id": "gift_120548ea",
+          "name": "백자연적",
+          "aliases": [],
+          "icon": "icons/백자연적.png"
+        },
+        {
+          "id": "gift_1b7ff348",
+          "name": "창포검",
+          "aliases": [],
+          "icon": "icons/창포검.png"
+        },
+        {
+          "id": "gift_1973d274",
+          "name": "바스라진 목제 형구",
+          "aliases": [
+            "바스라진목제형구"
+          ],
+          "icon": "icons/바스라진 목제 형구.png"
+        },
+        {
+          "id": "gift_4e5cec92",
+          "name": "민무늬 코등이",
+          "aliases": [
+            "민무늬코등이"
+          ],
+          "icon": "icons/민무늬 코등이.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_d64c6cc0",
+      "pack_name": "새벽 뒤 꿰뚫어 오는 쐐기",
+      "aliases": [
+        "새벽뒤꿰뚫어오는쐐기"
+      ],
+      "floors": [
+        5
+      ],
+      "gifts": [
+        {
+          "id": "gift_3c99ba5c",
+          "name": "롤모델",
+          "aliases": [],
+          "icon": "icons/롤모델.png"
+        },
+        {
+          "id": "gift_22169556",
+          "name": "정성껏 나눈 약재",
+          "aliases": [
+            "정성껏나눈약재"
+          ],
+          "icon": "icons/정성껏 나눈 약재.png"
+        },
+        {
+          "id": "gift_3a4b7cb2",
+          "name": "볼품없는 긍지",
+          "aliases": [
+            "볼품없는긍지"
+          ],
+          "icon": "icons/볼품없는 긍지.png"
+        },
+        {
+          "id": "gift_fed78bdd",
+          "name": "기사의 긍지",
+          "aliases": [
+            "기사의긍지"
+          ],
+          "icon": "icons/기사의 긍지.png"
+        },
+        {
+          "id": "gift_eba00a33",
+          "name": "비통이 맺힌 검",
+          "aliases": [
+            "비통이맺힌검"
+          ],
+          "icon": "icons/비통이 맺힌 검.png"
+        },
+        {
+          "id": "gift_d2a65b22",
+          "name": "하얀색 크라바트",
+          "aliases": [
+            "하얀색크라바트"
+          ],
+          "icon": "icons/하얀색 크라바트.png"
+        },
+        {
+          "id": "gift_c9deb040",
+          "name": "검은색 트리코른",
+          "aliases": [
+            "검은색트리코른"
+          ],
+          "icon": "icons/검은색 트리코른.png"
+        },
+        {
+          "id": "gift_fc81576b",
+          "name": "신체 적응용 장치",
+          "aliases": [
+            "신체적응용장치"
+          ],
+          "icon": "icons/신체 적응용 장치.png"
+        },
+        {
+          "id": "gift_e79da6a9",
+          "name": "부러진 창날",
+          "aliases": [
+            "부러진창날"
+          ],
+          "icon": "icons/부러진 창날.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_ee0e0355",
+      "pack_name": "해방된 분노",
+      "aliases": [
+        "해방된분노"
+      ],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_97edaf1d",
+          "name": "인연 얽힘",
+          "aliases": [
+            "인연얽힘"
+          ],
+          "icon": "icons/인연 얽힘.png"
+        },
+        {
+          "id": "gift_6105718b",
+          "name": "달궈진 놋쇠",
+          "aliases": [
+            "달궈진놋쇠"
+          ],
+          "icon": "icons/달궈진 놋쇠.png"
+        },
+        {
+          "id": "gift_bebee46f",
+          "name": "날개 모양 양초",
+          "aliases": [
+            "날개모양양초"
+          ],
+          "icon": "icons/날개 모양 양초.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_72dbf4c6",
+      "pack_name": "옭아매는 색욕",
+      "aliases": [
+        "옭아매는색욕"
+      ],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_97edaf1d",
+          "name": "인연 얽힘",
+          "aliases": [
+            "인연얽힘"
+          ],
+          "icon": "icons/인연 얽힘.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_a6eb8c5c",
+      "pack_name": "멎어버린 나태",
+      "aliases": [
+        "멎어버린나태"
+      ],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_97edaf1d",
+          "name": "인연 얽힘",
+          "aliases": [
+            "인연얽힘"
+          ],
+          "icon": "icons/인연 얽힘.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_e0349ad1",
+      "pack_name": "넘쳐흐른 탐식",
+      "aliases": [
+        "넘쳐흐른탐식"
+      ],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_97edaf1d",
+          "name": "인연 얽힘",
+          "aliases": [
+            "인연얽힘"
+          ],
+          "icon": "icons/인연 얽힘.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_0ec6401d",
+      "pack_name": "가라앉은 우울",
+      "aliases": [
+        "가라앉은우울"
+      ],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_97edaf1d",
+          "name": "인연 얽힘",
+          "aliases": [
+            "인연얽힘"
+          ],
+          "icon": "icons/인연 얽힘.png"
+        },
+        {
+          "id": "gift_e058212d",
+          "name": "먹장구름",
+          "aliases": [],
+          "icon": "icons/먹장구름.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_b6138892",
+      "pack_name": "허세짙은 오만",
+      "aliases": [
+        "허세짙은오만"
+      ],
+      "floors": [
+        3,
+        4,
+        5
+      ],
+      "gifts": [
+        {
+          "id": "gift_692a69ae",
+          "name": "도시를 사랑하는 당신을 위한",
+          "aliases": [
+            "도시를사랑하는당신을위한"
+          ],
+          "icon": "icons/도시를 사랑하는 당신을 위한.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_162fd0e0",
+      "pack_name": "독선적인 오만",
+      "aliases": [
+        "독선적인오만"
+      ],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_97edaf1d",
+          "name": "인연 얽힘",
+          "aliases": [
+            "인연얽힘"
+          ],
+          "icon": "icons/인연 얽힘.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_f6072751",
+      "pack_name": "처량한 질투",
+      "aliases": [
+        "처량한질투"
+      ],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_97edaf1d",
+          "name": "인연 얽힘",
+          "aliases": [
+            "인연얽힘"
+          ],
+          "icon": "icons/인연 얽힘.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_f350376d",
+      "pack_name": "화왕지절",
+      "aliases": [],
+      "floors": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_6105718b",
+          "name": "달궈진 놋쇠",
+          "aliases": [
+            "달궈진놋쇠"
+          ],
+          "icon": "icons/달궈진 놋쇠.png"
+        },
+        {
+          "id": "gift_bebee46f",
+          "name": "날개 모양 양초",
+          "aliases": [
+            "날개모양양초"
+          ],
+          "icon": "icons/날개 모양 양초.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_9ec807d9",
+      "pack_name": "침잠쇄도",
+      "aliases": [],
+      "floors": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_e058212d",
+          "name": "먹장구름",
+          "aliases": [],
+          "icon": "icons/먹장구름.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_d4b9ab3c",
+      "pack_name": "영겁의 굴레",
+      "aliases": [
+        "영겁의굴레"
+      ],
+      "floors": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "gifts": [
+        {
+          "id": "gift_692a69ae",
+          "name": "도시를 사랑하는 당신을 위한",
+          "aliases": [
+            "도시를사랑하는당신을위한"
+          ],
+          "icon": "icons/도시를 사랑하는 당신을 위한.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_43b00b44",
+      "pack_name": "우.미.다 게.판",
+      "aliases": [
+        "우미다게판"
+      ],
+      "floors": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "gifts": []
+    },
+    {
+      "pack_id": "pack_3050922d",
+      "pack_name": "코드 퍼플",
+      "aliases": [
+        "코드퍼플"
+      ],
+      "floors": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "gifts": [
+        {
+          "id": "gift_b2706f1e",
+          "name": "보급형 K사 앰플",
+          "aliases": [
+            "보급형K사앰플"
+          ],
+          "icon": "icons/보급형 K사 앰플.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_81c8dd29",
+      "pack_name": "무게를 진 자들",
+      "aliases": [
+        "무게를진자들"
+      ],
+      "floors": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "gifts": [
+        {
+          "id": "gift_f7337738",
+          "name": "불타는 운명",
+          "aliases": [
+            "불타는운명"
+          ],
+          "icon": "icons/불타는 운명.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_2238ae1d",
+      "pack_name": "1호선 : 광기",
+      "aliases": [
+        "1호선광기"
+      ],
+      "floors": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "gifts": [
+        {
+          "id": "gift_deb6652b",
+          "name": "못과 망치",
+          "aliases": [
+            "못과망치"
+          ],
+          "icon": "icons/못과 망치.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_2cc80a76",
+      "pack_name": "축복의 카니발",
+      "aliases": [
+        "축복의카니발"
+      ],
+      "floors": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "gifts": [
+        {
+          "id": "gift_95c323f3",
+          "name": "회전 목마 모형",
+          "aliases": [
+            "회전목마모형"
+          ],
+          "icon": "icons/회전 목마 모형.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_283af526",
+      "pack_name": "페어리테일",
+      "aliases": [],
+      "floors": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "gifts": [
+        {
+          "id": "gift_5c82419d",
+          "name": "한 잔 더!",
+          "aliases": [
+            "한잔더"
+          ],
+          "icon": "icons/한 잔 더!.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_3348dfd3",
+      "pack_name": "핏물진 비린내",
+      "aliases": [
+        "핏물진비린내"
+      ],
+      "floors": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "gifts": [
+        {
+          "id": "gift_82824c00",
+          "name": "박수 짝짝!",
+          "aliases": [
+            "박수짝짝"
+          ],
+          "icon": "icons/박수 짝짝!.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_8969a6fa",
+      "pack_name": "즉결처형의 시간",
+      "aliases": [
+        "즉결처형의시간"
+      ],
+      "floors": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "gifts": [
+        {
+          "id": "gift_43550b8a",
+          "name": "중지의 규율",
+          "aliases": [
+            "중지의규율"
+          ],
+          "icon": "icons/중지의 규율.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_a1f870e9",
+      "pack_name": "라만차랜드의 주인",
+      "aliases": [
+        "라만차랜드의주인"
+      ],
+      "floors": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "gifts": [
+        {
+          "id": "gift_49041274",
+          "name": "가족의 원망",
+          "aliases": [
+            "가족의원망"
+          ],
+          "icon": "icons/가족의 원망.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_4d548ce2",
+      "pack_name": "삽시호",
+      "aliases": [],
+      "floors": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "gifts": [
+        {
+          "id": "gift_ff18c689",
+          "name": "카포를 위하여",
+          "aliases": [
+            "카포를위하여"
+          ],
+          "icon": "icons/카포를 위하여.png"
+        }
+      ]
+    },
+    {
+      "pack_id": "pack_d3d93462",
+      "pack_name": "한 봄 밤의 꿈 2",
+      "aliases": [
+        "한봄밤의꿈2"
+      ],
+      "floors": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "gifts": [
+        {
+          "id": "gift_cffda4b8",
+          "name": "꼬미의 작은 선물",
+          "aliases": [
+            "꼬미의작은선물"
+          ],
+          "icon": "icons/꼬미의 작은 선물.png"
+        }
+      ]
+    }
+  ]
+}
