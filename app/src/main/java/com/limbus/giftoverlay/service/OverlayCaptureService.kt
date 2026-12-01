@@ -67,6 +67,7 @@ class OverlayCaptureService : Service() {
     private var mediaProjection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
     private var imageReader: ImageReader? = null
+    private val captureLock = Any()
 
     private var runState = RunState()
 
@@ -156,7 +157,7 @@ class OverlayCaptureService : Service() {
         // 기기 회전(좌/우 가로 전환) 시 S26 울트라 펀치홀 방향에 맞춰 오버레이·캡처 해상도 재계산
         overlayManager.refreshLayoutForOrientationChange()
         if (mediaProjection != null) {
-            recreateVirtualDisplay()
+            createOrResizeVirtualDisplay()
         }
     }
 
@@ -170,7 +171,7 @@ class OverlayCaptureService : Service() {
         // Android 14+(API 34+)에서는 createVirtualDisplay 호출 전에 반드시 콜백을 등록해야 크래시가 나지 않음
         projection.registerCallback(projectionCallback, mainHandler)
         mediaProjection = projection
-        recreateVirtualDisplay()
+        createOrResizeVirtualDisplay()
 
         captureLoopJob?.cancel()
         captureLoopJob = serviceScope.launch {
@@ -181,10 +182,8 @@ class OverlayCaptureService : Service() {
         }
     }
 
-    private fun recreateVirtualDisplay() {
-        virtualDisplay?.release()
-        imageReader?.close()
-
+    private fun createOrResizeVirtualDisplay() {
+        val projection = mediaProjection ?: return
         val metrics = ScreenLayoutCalculator.getSafeMetrics(this)
         // 고해상도(S26 Ultra QHD+)에서도 메모리·배터리 절약을 위해 가로 최대 1280px 기준으로 다운스케일 캡처
         val scale = if (metrics.widthPx > 1280) 1280f / metrics.widthPx else 1f
@@ -192,22 +191,46 @@ class OverlayCaptureService : Service() {
         val capH = (metrics.heightPx * scale).toInt().coerceAtLeast(180)
         val dpi = resources.displayMetrics.densityDpi
 
-        imageReader = ImageReader.newInstance(capW, capH, PixelFormat.RGBA_8888, 2)
-        virtualDisplay = mediaProjection?.createVirtualDisplay(
-            "LimbusOverlayCapture",
-            capW,
-            capH,
-            dpi,
-            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-            imageReader?.surface,
-            null,
-            mainHandler
-        )
+        synchronized(captureLock) {
+            val oldReader = imageReader
+            val newReader = ImageReader.newInstance(capW, capH, PixelFormat.RGBA_8888, 2)
+            imageReader = newReader
+
+            val existingDisplay = virtualDisplay
+            if (existingDisplay != null) {
+                // Android 14+(API 34+)에서는 같은 MediaProjection으로 createVirtualDisplay를 재호출할 수 없으므로 resize + setSurface 사용
+                runCatching {
+                    existingDisplay.resize(capW, capH, dpi)
+                    existingDisplay.setSurface(newReader.surface)
+                }.onFailure {
+                    stopProjectionResources()
+                    stopSelf()
+                }
+            } else {
+                try {
+                    virtualDisplay = projection.createVirtualDisplay(
+                        "LimbusOverlayCapture",
+                        capW,
+                        capH,
+                        dpi,
+                        DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                        newReader.surface,
+                        null,
+                        mainHandler
+                    )
+                } catch (_: SecurityException) {
+                    stopProjectionResources()
+                    stopSelf()
+                }
+            }
+            runCatching { oldReader?.close() }
+        }
     }
 
     private suspend fun processLatestFrame() {
-        val reader = imageReader ?: return
-        val image = runCatching { reader.acquireLatestImage() }.getOrNull() ?: return
+        val image = synchronized(captureLock) {
+            runCatching { imageReader?.acquireLatestImage() }.getOrNull()
+        } ?: return
         val bitmap = try {
             val plane = image.planes[0]
             val buffer = plane.buffer
