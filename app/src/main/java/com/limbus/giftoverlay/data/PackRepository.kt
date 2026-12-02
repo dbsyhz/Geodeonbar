@@ -42,14 +42,21 @@ class PackRepository(private val context: Context) {
         val tagName: String,
         val title: String,
         val body: String,
-        val htmlUrl: String
+        val htmlUrl: String,
+        val apkDownloadUrl: String? = null
+    )
+
+    private data class GitHubAsset(
+        val name: String? = null,
+        val browser_download_url: String? = null
     )
 
     private data class GitHubReleaseResponse(
         val tag_name: String? = null,
         val name: String? = null,
         val body: String? = null,
-        val html_url: String? = null
+        val html_url: String? = null,
+        val assets: List<GitHubAsset>? = null
     )
 
     private val gson = Gson()
@@ -174,12 +181,21 @@ class PackRepository(private val context: Context) {
         val url = parsed.html_url?.trim().orEmpty()
         if (tag.isBlank() || url.isBlank()) return null
 
+        val apkUrl = parsed.assets
+            ?.firstOrNull { asset ->
+                val n = asset.name.orEmpty().lowercase()
+                n.endsWith(".apk") && !asset.browser_download_url.isNullOrBlank()
+            }
+            ?.browser_download_url
+            ?.trim()
+
         return if (isNewerVersion(tag, currentVersionName)) {
             ReleaseInfo(
                 tagName = tag,
                 title = parsed.name?.ifBlank { tag } ?: tag,
                 body = parsed.body?.trim().orEmpty(),
-                htmlUrl = url
+                htmlUrl = url,
+                apkDownloadUrl = apkUrl
             )
         } else {
             null
@@ -239,6 +255,45 @@ class PackRepository(private val context: Context) {
                     outFile.outputStream().use { output -> input.copyTo(output) }
                 }
                 outFile.length() > 100
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrDefault(false)
+    }
+
+    fun downloadApk(urlStr: String, outFile: File, onProgress: (Int) -> Unit): Boolean {
+        return runCatching {
+            val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 10000
+                readTimeout = 30000
+                instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "Geodeonbar-Android")
+            }
+            try {
+                if (conn.responseCode != HttpURLConnection.HTTP_OK) return false
+                val total = conn.contentLengthLong
+                outFile.parentFile?.mkdirs()
+                var downloaded = 0L
+                var lastPct = -1
+                conn.inputStream.use { input ->
+                    outFile.outputStream().use { output ->
+                        val buf = ByteArray(16384)
+                        while (true) {
+                            val read = input.read(buf)
+                            if (read <= 0) break
+                            output.write(buf, 0, read)
+                            downloaded += read
+                            if (total > 0) {
+                                val pct = ((downloaded * 100) / total).toInt().coerceIn(0, 100)
+                                if (pct != lastPct) {
+                                    lastPct = pct
+                                    onProgress(pct)
+                                }
+                            }
+                        }
+                    }
+                }
+                outFile.length() > 100_000
             } finally {
                 conn.disconnect()
             }

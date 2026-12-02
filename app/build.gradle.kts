@@ -11,13 +11,26 @@ android {
         applicationId = "com.limbus.giftoverlay"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
+    }
+
+    signingConfigs {
+        create("geodeonbar") {
+            storeFile = file("geodeonbar-signing.jks")
+            storePassword = "geodeonbar2026"
+            keyAlias = "geodeonbar"
+            keyPassword = "geodeonbar2026"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("geodeonbar")
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("geodeonbar")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
