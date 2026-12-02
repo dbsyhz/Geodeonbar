@@ -29,6 +29,8 @@ class PackRepository(private val context: Context) {
             "https://raw.githubusercontent.com/dbsyhz/Geodeonbar/master/app/src/main/assets/LimbusOverlay"
         private const val GITHUB_LATEST_RELEASE_API =
             "https://api.github.com/repos/dbsyhz/Geodeonbar/releases/latest"
+        private const val ALLOWED_APK_PREFIX =
+            "https://github.com/dbsyhz/Geodeonbar/releases/download/"
     }
 
     data class SyncResult(
@@ -184,7 +186,8 @@ class PackRepository(private val context: Context) {
         val apkUrl = parsed.assets
             ?.firstOrNull { asset ->
                 val n = asset.name.orEmpty().lowercase()
-                n.endsWith(".apk") && !asset.browser_download_url.isNullOrBlank()
+                val dl = asset.browser_download_url.orEmpty().trim()
+                n.endsWith(".apk") && dl.startsWith(ALLOWED_APK_PREFIX)
             }
             ?.browser_download_url
             ?.trim()
@@ -262,6 +265,7 @@ class PackRepository(private val context: Context) {
     }
 
     fun downloadApk(urlStr: String, outFile: File, onProgress: (Int) -> Unit): Boolean {
+        if (!urlStr.startsWith(ALLOWED_APK_PREFIX)) return false
         return runCatching {
             val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 10000

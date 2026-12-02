@@ -15,22 +15,32 @@ android {
         versionName = "1.0.1"
     }
 
+    val keystorePath = System.getenv("SIGNING_KEYSTORE_PATH")
+    val keystoreFile = if (!keystorePath.isNullOrBlank()) file(keystorePath) else null
+    val hasCustomSigning = keystoreFile != null && keystoreFile.exists()
+
     signingConfigs {
-        create("geodeonbar") {
-            storeFile = file("geodeonbar-signing.jks")
-            storePassword = "geodeonbar2026"
-            keyAlias = "geodeonbar"
-            keyPassword = "geodeonbar2026"
+        if (hasCustomSigning) {
+            create("geodeonbar") {
+                storeFile = keystoreFile
+                storePassword = System.getenv("SIGNING_STORE_PASSWORD") ?: ""
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS") ?: "geodeonbar"
+                keyPassword = System.getenv("SIGNING_KEY_PASSWORD") ?: ""
+            }
         }
     }
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("geodeonbar")
+            if (hasCustomSigning) {
+                signingConfig = signingConfigs.getByName("geodeonbar")
+            }
         }
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("geodeonbar")
+            if (hasCustomSigning) {
+                signingConfig = signingConfigs.getByName("geodeonbar")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
