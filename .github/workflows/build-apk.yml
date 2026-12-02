@@ -23,20 +23,18 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Decode signing keystore from GitHub Secrets
-        if: ${{ secrets.SIGNING_KEYSTORE_BASE64 != '' }}
+      - name: Decode signing keystore and build APK
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
-        run: |
-          echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > app/geodeonbar-ci.jks
-
-      - name: Build Debug APK
-        env:
-          SIGNING_KEYSTORE_PATH: ${{ secrets.SIGNING_KEYSTORE_BASE64 != '' && 'geodeonbar-ci.jks' || '' }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: gradle assembleDebug --no-daemon
+        run: |
+          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
+            echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > app/geodeonbar-ci.jks
+            export SIGNING_KEYSTORE_PATH="geodeonbar-ci.jks"
+          fi
+          gradle assembleDebug --no-daemon
 
       - name: Remove temporary keystore
         if: always()
