@@ -56,9 +56,9 @@
                     android:letterSpacing="0.08"
                     android:text="거던바"
                     android:fontFamily="@font/limbus_title"
+                    app:fontFamily="@font/limbus_title"
                     android:textColor="#F4DAA2"
-                    android:textSize="25sp"
-                    android:textStyle="bold" />
+                    android:textSize="30sp" />
 
                 <View
                     android:layout_width="match_parent"
@@ -93,7 +93,7 @@
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnStopService"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="match_parent"
                         android:layout_marginEnd="5dp"
                         android:layout_weight="1"
                         android:insetTop="0dp"
@@ -111,7 +111,7 @@
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnResetRun"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="match_parent"
                         android:layout_marginStart="5dp"
                         android:layout_weight="1"
                         android:insetTop="0dp"

@@ -50,6 +50,7 @@
                     <TextView
                         android:id="@+id/tvSummaryTitle"
                     android:fontFamily="@font/limbus_title"
+                    app:fontFamily="@font/limbus_title"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
