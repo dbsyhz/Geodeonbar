@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Geodeonbar" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:fontFamily">@font/limbus_body</item>
+        <item name="fontFamily">@font/limbus_body</item>
+        <item name="android:statusBarColor">#0D0A09</item>
+        <item name="android:navigationBarColor">#0D0A09</item>
+    </style>
+</resources>

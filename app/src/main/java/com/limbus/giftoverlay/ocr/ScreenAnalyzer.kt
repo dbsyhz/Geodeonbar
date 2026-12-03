@@ -1,8 +1,8 @@
 package com.limbus.giftoverlay.ocr
 
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
@@ -12,6 +12,8 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.util.ScreenLayoutCalculator
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
@@ -22,6 +24,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val detectedPackId: String? = null,
         val isDungeonMapVisible: Boolean = false,
         val isShopOrRestVisible: Boolean = false,
+        val isPackSelectVisible: Boolean = false,
+        val isNodeEnterVisible: Boolean = false,
         val newlyAcquiredGiftIds: Set<String> = emptySet(),
         val debugSummary: String = ""
     )
@@ -35,8 +39,9 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     suspend fun analyzeFrame(
         frame: Bitmap,
         safeLeft: Int,
-        safeRight: Int
-    ): DetectionResult {
+        safeRight: Int,
+        skipObsCheck: Boolean = false
+    ): DetectionResult = coroutineScope {
         val rois = ScreenLayoutCalculator.computeOcrRois(
             width = frame.width,
             height = frame.height,
@@ -44,41 +49,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             safeRight = safeRight
         )
 
-        // 1) 기프트 획득 팝업 우선 체크 ('E.G.O 기프트를 획득했습니다.')
-        val acqHeaderText = recognizeRect(frame, rois.acquireHeader)
-        if (acqHeaderText.contains("획득") && acqHeaderText.contains("기프트")) {
-            val giftNameText = recognizeRect(frame, rois.acquireName)
-            val matchedGift = repository.matchGiftFromOcr(giftNameText)
-            if (matchedGift != null) {
-                return DetectionResult(
-                    newlyAcquiredGiftIds = setOf(matchedGift.id),
-                    debugSummary = "획득 감지: ${matchedGift.name}"
-                )
-            }
-        }
-
-        // 2) 시작 기프트 관측 화면 체크 ('선택한 E.G.O 기프트' 3슬롯)
-        val obsHeaderText = recognizeRect(frame, rois.obsHeader)
-        if (obsHeaderText.contains("선택한") && obsHeaderText.contains("기프트")) {
-            val foundIds = mutableSetOf<String>()
-            for (slotRect in rois.obsSlots) {
-                val slotText = recognizeRect(frame, slotRect)
-                val firstLine = slotText.lines().firstOrNull().orEmpty()
-                val matched = repository.matchGiftFromOcr(firstLine)
-                    ?: repository.matchGiftFromOcr(slotText)
-                if (matched != null) {
-                    foundIds.add(matched.id)
-                }
-            }
-            if (foundIds.isNotEmpty()) {
-                return DetectionResult(
-                    newlyAcquiredGiftIds = foundIds,
-                    debugSummary = "시작 관측 기프트 ${foundIds.size}개 등록"
-                )
-            }
-        }
-
-        // 3) 보유 E.G.O 기프트 목록 모달 우선 체크 (뒤쪽 맵 텍스트가 남아 있어도 모달을 먼저 처리)
+        // 0) 보유 E.G.O 기프트 목록 모달 우선 체크 (초고속 픽셀 검사로 주황 테두리가 있을 때만 OCR 실행)
         if (isOwnedTabActive(frame, rois.ownedTabBox)) {
             val listHeaderText = recognizeRect(frame, rois.giftListHeader)
             if (listHeaderText.contains("기프트") || listHeaderText.contains("보유")) {
@@ -108,7 +79,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 }
 
                 if (foundIds.isNotEmpty()) {
-                    return DetectionResult(
+                    return@coroutineScope DetectionResult(
                         newlyAcquiredGiftIds = foundIds,
                         isShopOrRestVisible = true,
                         debugSummary = "보유 기프트 ${foundIds.size}개 자동 동기화"
@@ -117,26 +88,86 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             }
         }
 
-        // 4) 던전 맵/상점 좌측 상단 체크 ('N층 탐사 중' + '테마팩 이름')
-        val mapText = recognizeRect(frame, rois.mapFloorPack, boostContrast = true)
-        if (mapText.contains("탐사") || floorRegex.containsMatchIn(mapText)) {
-            val floor = floorRegex.find(mapText)?.groupValues?.getOrNull(1)?.toIntOrNull()?.takeIf { it in 1..15 }
-            val pack = repository.matchPackFromOcr(mapText)
-            return DetectionResult(
-                detectedFloor = floor,
-                detectedPackId = pack?.packId,
-                isDungeonMapVisible = true,
-                debugSummary = "${floor ?: "?"}층 · ${pack?.packName ?: "고유에깊 없음"}"
+        // 핵심 3~4개 영역을 코루틴으로 병렬 OCR 실행 (1층 입장 후에는 시작 관측 OCR 자동 생략)
+        val acqDeferred = async { recognizeRect(frame, rois.acquireHeader) }
+        val packHeaderDeferred = async { recognizeRect(frame, rois.packSelectHeader, boostContrast = true) }
+        val mapDeferred = async { recognizeRect(frame, rois.mapFloorPack, boostContrast = true) }
+        val shopDeferred = if (skipObsCheck) async { recognizeRect(frame, rois.shopHeader) } else null
+        val enterDeferred = if (skipObsCheck) async { recognizeRect(frame, rois.enterButton) } else null
+        val obsDeferred = if (!skipObsCheck) async { recognizeRect(frame, rois.obsHeader) } else null
+
+        // 1) 기프트 획득 팝업 우선 체크 ('E.G.O 기프트를 획득했습니다.')
+        val acqHeaderText = acqDeferred.await()
+        if (acqHeaderText.contains("획득") && acqHeaderText.contains("기프트")) {
+            val giftNameText = recognizeRect(frame, rois.acquireName)
+            val matchedGift = repository.matchGiftFromOcr(giftNameText)
+            if (matchedGift != null) {
+                return@coroutineScope DetectionResult(
+                    newlyAcquiredGiftIds = setOf(matchedGift.id),
+                    debugSummary = "획득 감지: ${matchedGift.name}"
+                )
+            }
+        }
+
+        // 2) 시작 기프트 관측 화면 체크 (1층 진입 전에만 수행)
+        if (obsDeferred != null) {
+            val obsHeaderText = obsDeferred.await()
+            if (obsHeaderText.contains("선택한") && obsHeaderText.contains("기프트")) {
+                val foundIds = mutableSetOf<String>()
+                for (slotRect in rois.obsSlots) {
+                    val slotText = recognizeRect(frame, slotRect)
+                    val firstLine = slotText.lines().firstOrNull().orEmpty()
+                    val matched = repository.matchGiftFromOcr(firstLine)
+                        ?: repository.matchGiftFromOcr(slotText)
+                    if (matched != null) {
+                        foundIds.add(matched.id)
+                    }
+                }
+                if (foundIds.isNotEmpty()) {
+                    return@coroutineScope DetectionResult(
+                        newlyAcquiredGiftIds = foundIds,
+                        debugSummary = "시작 관측 기프트 ${foundIds.size}개 등록"
+                    )
+                }
+            }
+        }
+
+        // 3) 테마팩 선택 화면 체크 ('N층 테마팩 선택') -> 반드시 층수(1~15층)가 함께 인식될 때만 활성화
+        val packHeaderText = packHeaderDeferred.await()
+        val packSelectFloor = floorRegex.find(packHeaderText)?.groupValues?.getOrNull(1)?.toIntOrNull()?.takeIf { it in 1..15 }
+        if (packSelectFloor != null && (packHeaderText.contains("테마팩") || packHeaderText.contains("선택"))) {
+            return@coroutineScope DetectionResult(
+                detectedFloor = packSelectFloor,
+                isPackSelectVisible = true,
+                debugSummary = "${packSelectFloor}층 테마팩 선택 화면"
             )
         }
-        if (mapText.contains("상점") || mapText.contains("쉼터") || mapText.contains("합성")) {
-            return DetectionResult(
+
+        // 4) 던전 맵/노드 입장 직전('입장' 버튼) 체크
+        val mapText = mapDeferred.await()
+        val enterText = enterDeferred?.await().orEmpty()
+        val isNodeEnter = enterText.contains("입장")
+        val parsedFloor = floorRegex.find(mapText)?.groupValues?.getOrNull(1)?.toIntOrNull()?.takeIf { it in 1..15 }
+        val parsedPack = repository.matchPackFromOcr(mapText)
+        if (mapText.contains("탐사") || (parsedFloor != null && parsedPack != null) || isNodeEnter) {
+            return@coroutineScope DetectionResult(
+                detectedFloor = parsedFloor,
+                detectedPackId = parsedPack?.packId,
+                isDungeonMapVisible = true,
+                isNodeEnterVisible = isNodeEnter,
+                debugSummary = "${parsedFloor ?: "?"}층 · ${parsedPack?.packName ?: "고유에깊 없음"}"
+            )
+        }
+        val shopText = (shopDeferred?.await().orEmpty() + " " + packHeaderText + " " + mapText)
+        val shopKeywords = listOf("상점", "쉼터", "합성", "강화", "판매", "휴식", "회복", "새로고침", "인격 교체")
+        if (shopKeywords.any { shopText.contains(it) }) {
+            return@coroutineScope DetectionResult(
                 isShopOrRestVisible = true,
                 debugSummary = "상점/쉼터 화면"
             )
         }
 
-        return DetectionResult()
+        DetectionResult()
     }
 
     private suspend fun recognizeRect(source: Bitmap, rect: Rect, boostContrast: Boolean = false): String {

@@ -51,7 +51,10 @@ object ScreenLayoutCalculator {
         val giftListHeader: Rect,
         val giftListBody: Rect,
         val themeGiftSlots: List<Rect>,
-        val ownedTabBox: Rect
+        val ownedTabBox: Rect,
+        val packSelectHeader: Rect,
+        val shopHeader: Rect,
+        val enterButton: Rect
     )
 
     fun getSafeMetrics(context: Context): SafeMetrics {
@@ -95,17 +98,31 @@ object ScreenLayoutCalculator {
      * 어떤 기기·해상도에서도 화면을 과도하게 가리지 않도록 높이 비율로 아이콘 크기를 자동 계산하고,
      * 펀치홀(DisplayCutout)과 게임 좌측 상단 UI('1층 탐사 중 / 팩 이름') 바로 아래에 배치합니다.
      */
-    fun computeOverlayLayout(metrics: SafeMetrics): OverlayLayoutSpec {
+    /**
+     * 오버레이 크기 슬라이더(0~100, 기준점 30 = 1.0배)를 배율로 변환합니다.
+     * 0 -> 0.65배, 30 -> 1.00배(기본), 100 -> 1.90배
+     */
+    fun sizeProgressToScale(progress: Int): Float {
+        val p = progress.coerceIn(0, 100)
+        return if (p <= 30) {
+            0.65f + (p / 30f) * 0.35f
+        } else {
+            1.0f + ((p - 30f) / 70f) * 0.90f
+        }
+    }
+
+    fun computeOverlayLayout(metrics: SafeMetrics, sizeScale: Float = 1.0f): OverlayLayoutSpec {
         val h = metrics.heightPx.toFloat()
         val d = metrics.density
+        val clampedScale = sizeScale.coerceIn(0.55f, 2.1f)
 
         fun dp(value: Float): Int = (value * d).roundToInt()
 
-        // 화면 높이의 약 5.4%를 기본 아이콘 크기로 잡고, 소형폰/초대형 태블릿 모두 안정 범위로 제한
-        val iconSize = (h * 0.060f).roundToInt().coerceIn(dp(24f), dp(40f))
-        val iconGap = (iconSize * 0.12f).roundToInt().coerceIn(dp(2f), dp(6f))
-        val padding = (iconSize * 0.16f).roundToInt().coerceIn(dp(3f), dp(8f))
-        val borderWidth = dp(1.5f).coerceAtLeast(2)
+        val baseIconSize = (h * 0.060f).roundToInt().coerceIn(dp(24f), dp(40f))
+        val iconSize = (baseIconSize * clampedScale).roundToInt().coerceIn(dp(16f), dp(84f))
+        val iconGap = (iconSize * 0.12f).roundToInt().coerceIn(dp(2f), dp(10f))
+        val padding = (iconSize * 0.16f).roundToInt().coerceIn(dp(3f), dp(14f))
+        val borderWidth = (dp(1.5f) * clampedScale.coerceIn(0.85f, 1.5f)).roundToInt().coerceAtLeast(2)
 
         // 왼쪽 벽에 딱 붙여 세로 1열로 나열 (중앙 맵 노드와 겹침 최소화)
         val maxColumns = 1
@@ -147,9 +164,9 @@ object ScreenLayoutCalculator {
         val leftAnchor = safeLeft.toFloat()
         val mapFloorPack = clampRect(
             0f,
-            h * 0.02f,
+            h * 0.10f,
             leftAnchor + h * 0.65f,
-            h * 0.46f
+            h * 0.36f
         )
 
         // 2) 기프트 획득 팝업 헤더 ('E.G.O 기프트를 획득했습니다.') - 중앙 기준
@@ -228,7 +245,10 @@ object ScreenLayoutCalculator {
             giftListHeader = giftListHeader,
             giftListBody = giftListBody,
             themeGiftSlots = themeGiftSlots,
-            ownedTabBox = ownedTabBox
+            ownedTabBox = ownedTabBox,
+            packSelectHeader = clampRect(cx - refW * 0.24f, h * 0.01f, cx + refW * 0.24f, h * 0.145f),
+            shopHeader = clampRect(0f, h * 0.01f, leftAnchor + h * 0.65f, h * 0.135f),
+            enterButton = clampRect(rightAnchor - h * 0.46f, h * 0.72f, rightAnchor, h * 0.90f)
         )
     }
 }

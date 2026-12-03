@@ -1,0 +1,605 @@
+package com.limbus.giftoverlay
+
+import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.os.Bundle
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.animation.OvershootInterpolator
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.button.MaterialButton
+import com.limbus.giftoverlay.data.PackRepository
+import com.limbus.giftoverlay.data.RoutePresetRepository
+import com.limbus.giftoverlay.databinding.ActivityRouteListBinding
+import com.limbus.giftoverlay.model.RoutePreset
+import com.limbus.giftoverlay.util.LimbusButtonEffects
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Collections
+
+class RouteListActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityRouteListBinding
+    private lateinit var packRepository: PackRepository
+    private lateinit var routeRepository: RoutePresetRepository
+    private lateinit var adapter: RouteSlotAdapter
+    private lateinit var itemTouchHelper: ItemTouchHelper
+    private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    private var pendingFileSlotIndex: Int = 0
+    private var currentSelectedSlot: Int = 0
+    private var summaryGeneration: Int = 0
+    private val slotItems = mutableListOf<RoutePreset>()
+
+    private val exportFileLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri: Uri? ->
+        if (uri == null) return@registerForActivityResult
+        val preset = routeRepository.getSlot(pendingFileSlotIndex)
+        val ok = runCatching {
+            contentResolver.openOutputStream(uri)?.use { os ->
+                os.write(routeRepository.encodeJson(preset, packRepository).toByteArray(Charsets.UTF_8))
+            }
+            true
+        }.getOrDefault(false)
+        Toast.makeText(this, if (ok) "내보내기 완료" else "내보내기 실패", Toast.LENGTH_SHORT).show()
+    }
+
+    private val importFileLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri == null) return@registerForActivityResult
+        val raw = runCatching {
+            contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+        }.getOrNull()
+        if (raw.isNullOrBlank()) {
+            Toast.makeText(this, "가져오기 실패", Toast.LENGTH_SHORT).show()
+            return@registerForActivityResult
+        }
+        applyImportedData(pendingFileSlotIndex, raw)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityRouteListBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        packRepository = PackRepository(this).also { it.ensureDefaultFilesAndLoad() }
+        routeRepository = RoutePresetRepository(this)
+
+        setupRecyclerView()
+        setupBottomActions()
+        LimbusButtonEffects.applyToAllButtons(binding.root)
+        reloadSlots()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        reloadSlots()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        uiScope.cancel()
+    }
+
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    private fun setupBottomActions() {
+        binding.btnCloseRouteList.setOnClickListener { finish() }
+
+        binding.btnEditRoute.setOnClickListener {
+            val slot = slotItems.getOrNull(currentSelectedSlot) ?: return@setOnClickListener
+            showSlotSetupDialog(slot)
+        }
+
+        binding.btnImportRoute.setOnClickListener {
+            showImportDialog(currentSelectedSlot)
+        }
+
+        binding.btnExportRoute.setOnClickListener {
+            val slot = slotItems.getOrNull(currentSelectedSlot) ?: return@setOnClickListener
+            showExportDialog(slot)
+        }
+    }
+
+    private fun setupRecyclerView() {
+        adapter = RouteSlotAdapter()
+        binding.rvRouteList.layoutManager = LinearLayoutManager(this)
+        binding.rvRouteList.adapter = adapter
+
+        val callback = object : ItemTouchHelper.SimpleCallback(
+            ItemTouchHelper.UP or ItemTouchHelper.DOWN,
+            0
+        ) {
+            override fun isLongPressDragEnabled(): Boolean = true
+
+            override fun onMove(
+                recyclerView: RecyclerView,
+                viewHolder: RecyclerView.ViewHolder,
+                target: RecyclerView.ViewHolder
+            ): Boolean {
+                val from = viewHolder.bindingAdapterPosition
+                val to = target.bindingAdapterPosition
+                if (from == RecyclerView.NO_POSITION || to == RecyclerView.NO_POSITION) return false
+
+                Collections.swap(slotItems, from, to)
+                currentSelectedSlot = when (currentSelectedSlot) {
+                    from -> to
+                    to -> from
+                    else -> currentSelectedSlot
+                }
+                adapter.notifyItemMoved(from, to)
+                recyclerView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                return true
+            }
+
+            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) = Unit
+
+            override fun onSelectedChanged(viewHolder: RecyclerView.ViewHolder?, actionState: Int) {
+                super.onSelectedChanged(viewHolder, actionState)
+                if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && viewHolder != null) {
+                    viewHolder.itemView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    viewHolder.itemView.animate().scaleX(1.03f).scaleY(1.03f).setDuration(120L).start()
+                    viewHolder.itemView.elevation = dp(8).toFloat()
+                }
+            }
+
+            override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
+                super.clearView(recyclerView, viewHolder)
+                viewHolder.itemView.animate().scaleX(1f).scaleY(1f).setDuration(140L).start()
+                viewHolder.itemView.elevation = 0f
+                // 드래그 종료 시 새 순서를 영구 저장
+                val normalized = slotItems.mapIndexed { idx, preset -> preset.copy(slotIndex = idx) }
+                slotItems.clear()
+                slotItems.addAll(normalized)
+                routeRepository.saveReorderedSlots(slotItems, currentSelectedSlot)
+                renderSummaryCard()
+            }
+        }
+
+        itemTouchHelper = ItemTouchHelper(callback)
+        itemTouchHelper.attachToRecyclerView(binding.rvRouteList)
+    }
+
+    @SuppressLint("NotifyDataSetChanged")
+    private fun reloadSlots() {
+        val store = routeRepository.loadStore()
+        currentSelectedSlot = store.selectedSlotIndex
+        slotItems.clear()
+        slotItems.addAll(store.slots)
+        adapter.notifyDataSetChanged()
+        renderSummaryCard()
+    }
+
+    private fun makeRowBackground(isSelected: Boolean): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(if (isSelected) Color.parseColor("#CC311717") else Color.parseColor("#CC1B1513"))
+            setStroke(
+                dp(1),
+                if (isSelected) Color.parseColor("#E6C07B") else Color.parseColor("#558C6B3B")
+            )
+            cornerRadius = dp(5).toFloat()
+        }
+
+    private fun renderSummaryCard() {
+        summaryGeneration++
+        val gen = summaryGeneration
+        val slot = slotItems.getOrNull(currentSelectedSlot) ?: RoutePreset(slotIndex = currentSelectedSlot)
+        val displayName = slot.name.ifBlank { "슬롯 ${slot.slotIndex + 1}" }
+        val packCount = slot.floors.size
+
+        binding.tvSummaryTitle.text = displayName
+        binding.tvSummaryMeta.text = if (packCount > 0) "${packCount}팩 설정됨" else "비어 있음"
+        binding.btnEditRoute.text = if (packCount > 0) "수정" else "루트 설정"
+
+        // 빈 슬롯이면 내보내기 버튼 흐리게 표시
+        binding.btnExportRoute.alpha = if (packCount > 0) 1.0f else 0.45f
+
+        val thumbsContainer = binding.layoutSummaryThumbs
+        thumbsContainer.removeAllViews()
+
+        val previewPlans = slot.floors.sortedBy { it.floor }.take(5)
+        if (previewPlans.isEmpty()) {
+            val emptyTv = TextView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.MATCH_PARENT
+                )
+                gravity = Gravity.CENTER
+                text = "하단 '루트 설정' 또는 가져오기로 프리셋을 구성해 보세요"
+                textSize = 11.5f
+                setTextColor(Color.parseColor("#8F7B5E"))
+            }
+            thumbsContainer.addView(emptyTv)
+            return
+        }
+
+        val thumbW = dp(54)
+        val thumbH = dp(72)
+        for ((idx, fp) in previewPlans.withIndex()) {
+            val pack = packRepository.getPackById(fp.packId) ?: continue
+            val cell = FrameLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams(thumbW, thumbH).apply {
+                    if (idx < previewPlans.size - 1) marginEnd = dp(7)
+                }
+                clipToOutline = true
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor("#241B17"))
+                    setStroke(dp(1), Color.parseColor("#9A7B47"))
+                    cornerRadius = dp(4).toFloat()
+                }
+            }
+
+            val iv = ImageView(this).apply {
+                layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+                scaleType = ImageView.ScaleType.CENTER_CROP
+            }
+            cell.addView(iv)
+
+            val floorBadge = TextView(this).apply {
+                layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    Gravity.TOP or Gravity.START
+                ).apply {
+                    setMargins(dp(2), dp(2), 0, 0)
+                }
+                text = if (fp.floor <= 4) "${fp.floor}F" else "5+"
+                textSize = 8.5f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor("#FFF3DC"))
+                setPadding(dp(3), dp(1), dp(3), dp(1))
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor("#CC140E0C"))
+                    cornerRadius = dp(3).toFloat()
+                }
+            }
+            cell.addView(floorBadge)
+
+            val cached = packRepository.loadPackImage(pack)
+            if (cached != null) {
+                iv.setImageBitmap(cached)
+            } else {
+                uiScope.launch {
+                    val remote = withContext(Dispatchers.IO) { packRepository.loadPackImageRemoteOrCache(pack) }
+                    if (gen == summaryGeneration && remote != null) {
+                        iv.setImageBitmap(remote)
+                    }
+                }
+            }
+
+            thumbsContainer.addView(cell)
+        }
+    }
+
+    private inner class SlotViewHolder(
+        val row: LinearLayout,
+        val selectIcon: ImageView,
+        val tvTitle: TextView,
+        val tvMeta: TextView,
+        val dragHandle: ImageView
+    ) : RecyclerView.ViewHolder(row)
+
+    private inner class RouteSlotAdapter : RecyclerView.Adapter<SlotViewHolder>() {
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SlotViewHolder {
+            val circleSize = dp(24)
+
+            val row = LinearLayout(parent.context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = RecyclerView.LayoutParams(
+                    RecyclerView.LayoutParams.MATCH_PARENT,
+                    RecyclerView.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    bottomMargin = dp(7)
+                }
+                setPadding(dp(12), dp(11), dp(10), dp(11))
+            }
+
+            val selectIcon = ImageView(parent.context).apply {
+                layoutParams = LinearLayout.LayoutParams(circleSize, circleSize).apply {
+                    marginEnd = dp(11)
+                }
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }
+            row.addView(selectIcon)
+
+            val middle = LinearLayout(parent.context).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = dp(8)
+                }
+            }
+            val tvTitle = TextView(parent.context).apply {
+                textSize = 14f
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            }
+            val tvMeta = TextView(parent.context).apply {
+                textSize = 11f
+                setTextColor(Color.parseColor("#A68E68"))
+            }
+            middle.addView(tvTitle)
+            middle.addView(tvMeta)
+            row.addView(middle)
+
+            // 우측 끝: 볼드체 삼선(≡) 드래그 핸들
+            val dragHandle = ImageView(parent.context).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
+                setPadding(dp(6), dp(6), dp(6), dp(6))
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setImageResource(R.drawable.ic_drag_handle)
+                contentDescription = "순서 변경"
+            }
+            row.addView(dragHandle)
+
+            return SlotViewHolder(row, selectIcon, tvTitle, tvMeta, dragHandle)
+        }
+
+        override fun getItemCount(): Int = slotItems.size
+
+        @SuppressLint("ClickableViewAccessibility")
+        override fun onBindViewHolder(holder: SlotViewHolder, position: Int) {
+            val slot = slotItems[position]
+            val isSelected = position == currentSelectedSlot
+            val isEmpty = slot.floors.isEmpty()
+            val displayName = slot.name.ifBlank { "슬롯 ${position + 1}" }
+
+            holder.row.background = makeRowBackground(isSelected)
+            holder.selectIcon.setImageResource(
+                if (isSelected) R.drawable.ic_dante_clock else R.drawable.bg_slot_circle_idle
+            )
+            // 번호 제거: 루트 이름만 깔끔하게 표시
+            holder.tvTitle.text = displayName
+            holder.tvTitle.setTextColor(
+                when {
+                    isSelected -> Color.parseColor("#FFF3DC")
+                    isEmpty -> Color.parseColor("#8F7F6A")
+                    else -> Color.parseColor("#EEDBB8")
+                }
+            )
+            holder.tvTitle.setTypeface(null, if (isSelected) Typeface.BOLD else Typeface.NORMAL)
+            holder.tvMeta.text = if (!isEmpty) "${slot.floors.size}팩" else "-"
+            holder.dragHandle.alpha = if (isSelected) 0.95f else 0.55f
+
+            holder.row.setOnClickListener { v ->
+                val pos = holder.bindingAdapterPosition
+                if (pos == RecyclerView.NO_POSITION) return@setOnClickListener
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                selectSlot(pos, holder.selectIcon)
+            }
+
+            // 삼선 핸들을 터치해 움직이면 바로 드래그 시작 (행 전체 꾹 누르기도 ItemTouchHelper로 동시 지원)
+            holder.dragHandle.setOnTouchListener { _, event ->
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                    itemTouchHelper.startDrag(holder)
+                }
+                false
+            }
+        }
+    }
+
+    private fun selectSlot(newPos: Int, clickedIcon: ImageView) {
+        val prevPos = currentSelectedSlot
+        if (prevPos == newPos) {
+            clickedIcon.animate().cancel()
+            clickedIcon.scaleX = 0.86f
+            clickedIcon.scaleY = 0.86f
+            clickedIcon.rotation = -20f
+            clickedIcon.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .rotation(0f)
+                .setDuration(220L)
+                .setInterpolator(OvershootInterpolator(2.0f))
+                .start()
+            return
+        }
+
+        currentSelectedSlot = newPos
+        routeRepository.setSelectedSlotIndex(newPos)
+        adapter.notifyItemChanged(prevPos)
+        adapter.notifyItemChanged(newPos)
+        renderSummaryCard()
+
+        binding.rvRouteList.post {
+            val vh = binding.rvRouteList.findViewHolderForAdapterPosition(newPos) as? SlotViewHolder
+            vh?.selectIcon?.let { iv ->
+                iv.animate().cancel()
+                iv.scaleX = 0.42f
+                iv.scaleY = 0.42f
+                iv.rotation = -60f
+                iv.alpha = 0.55f
+                iv.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .rotation(0f)
+                    .alpha(1f)
+                    .setDuration(280L)
+                    .setInterpolator(OvershootInterpolator(2.2f))
+                    .start()
+            }
+        }
+    }
+
+    private fun showSlotSetupDialog(slot: RoutePreset) {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(18), dp(20), dp(18))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#181311"))
+                setStroke(dp(1), Color.parseColor("#A68246"))
+                cornerRadius = dp(5).toFloat()
+            }
+        }
+
+        val etName = EditText(this).apply {
+            hint = "이름"
+            setHintTextColor(Color.parseColor("#7D6B52"))
+            setText(slot.name.ifBlank { "루트 ${slot.slotIndex + 1}" })
+            setTextColor(Color.parseColor("#F4E3C2"))
+            textSize = 15f
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#0E0B0A"))
+                setStroke(dp(1), Color.parseColor("#8C6B3B"))
+                cornerRadius = dp(4).toFloat()
+            }
+        }
+        box.addView(etName)
+
+        val btnRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(14)
+            }
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(box)
+            .create()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        val btnCancel = MaterialButton(this).apply {
+            text = "취소"
+            textSize = 13.5f
+            setTextColor(Color.parseColor("#D8C29F"))
+            insetTop = 0
+            insetBottom = 0
+            cornerRadius = dp(4)
+            setBackgroundColor(Color.parseColor("#1B1412"))
+            strokeWidth = dp(1)
+            strokeColor = android.content.res.ColorStateList.valueOf(Color.parseColor("#6E5431"))
+            layoutParams = LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+                marginEnd = dp(6)
+            }
+            setOnClickListener { dialog.dismiss() }
+        }
+
+        val btnConfirm = MaterialButton(this).apply {
+            text = "다음"
+            textSize = 13.5f
+            setTextColor(Color.parseColor("#FFF6E5"))
+            insetTop = 0
+            insetBottom = 0
+            cornerRadius = dp(4)
+            setBackgroundColor(Color.parseColor("#8A1C21"))
+            strokeWidth = dp(1)
+            strokeColor = android.content.res.ColorStateList.valueOf(Color.parseColor("#D9AD62"))
+            layoutParams = LinearLayout.LayoutParams(0, dp(42), 1f)
+            setOnClickListener {
+                val chosenName = etName.text?.toString()?.trim().orEmpty().ifBlank { "루트 ${slot.slotIndex + 1}" }
+                dialog.dismiss()
+                val intent = Intent(this@RouteListActivity, RouteWizardActivity::class.java).apply {
+                    putExtra(RouteWizardActivity.EXTRA_SLOT_INDEX, slot.slotIndex)
+                    putExtra(RouteWizardActivity.EXTRA_ROUTE_NAME, chosenName)
+                    putExtra(RouteWizardActivity.EXTRA_MAX_FLOOR, 15)
+                }
+                startActivity(intent)
+            }
+        }
+        LimbusButtonEffects.attachFlameEffect(btnCancel)
+        LimbusButtonEffects.attachFlameEffect(btnConfirm)
+        btnRow.addView(btnCancel)
+        btnRow.addView(btnConfirm)
+        box.addView(btnRow)
+        dialog.show()
+    }
+
+    private fun showExportDialog(slot: RoutePreset) {
+        if (slot.floors.isEmpty()) {
+            Toast.makeText(this, "비어 있는 슬롯입니다.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("내보내기")
+            .setItems(arrayOf("공유코드 복사", "파일로 저장")) { _, which ->
+                if (which == 0) {
+                    val code = routeRepository.encodeShareCode(slot, packRepository)
+                    val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText("geodeonbar_route", code))
+                    Toast.makeText(this, "공유코드 복사 완료", Toast.LENGTH_SHORT).show()
+                } else {
+                    pendingFileSlotIndex = slot.slotIndex
+                    val safeName = slot.name.replace(Regex("[^A-Za-z0-9가-힣._-]"), "_").ifBlank { "route_${slot.slotIndex + 1}" }
+                    exportFileLauncher.launch("$safeName.json")
+                }
+            }
+            .show()
+    }
+
+    private fun showImportDialog(slotIndex: Int) {
+        AlertDialog.Builder(this)
+            .setTitle("가져오기")
+            .setItems(arrayOf("공유코드 붙여넣기", "파일 불러오기")) { _, which ->
+                if (which == 0) {
+                    val et = EditText(this).apply {
+                        hint = "GDB1:..."
+                        setPadding(dp(14), dp(12), dp(14), dp(12))
+                    }
+                    AlertDialog.Builder(this)
+                        .setTitle("공유코드 입력")
+                        .setView(et)
+                        .setPositiveButton("적용") { _, _ ->
+                            applyImportedData(slotIndex, et.text?.toString().orEmpty())
+                        }
+                        .setNegativeButton("취소", null)
+                        .show()
+                } else {
+                    pendingFileSlotIndex = slotIndex
+                    importFileLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                }
+            }
+            .show()
+    }
+
+    private fun applyImportedData(slotIndex: Int, raw: String) {
+        val res = routeRepository.decodeShareCode(raw, packRepository)
+        val decoded = res.preset
+        if (decoded == null) {
+            val msg = res.error?.userMessage ?: "올바르지 않은 코드입니다."
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val finalName = decoded.name.ifBlank { "루트 ${slotIndex + 1}" }
+        routeRepository.saveSlot(slotIndex, decoded.copy(slotIndex = slotIndex, name = finalName))
+        routeRepository.setSelectedSlotIndex(slotIndex)
+        reloadSlots()
+        Toast.makeText(this, "가져오기 완료", Toast.LENGTH_SHORT).show()
+    }
+}

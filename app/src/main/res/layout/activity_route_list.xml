@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0D0A09">
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        android:src="@drawable/bg_limbus_ui" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#550A0807" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fitsSystemWindows="true"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_limbus_panel"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <!-- 상단 요약 카드: 현재 선택된 루트 이름 + 1~4층 팩 썸네일 미리보기 (시선 안정 & 중앙 조작 구역 확보) -->
+            <LinearLayout
+                android:id="@+id/layoutSummaryCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_limbus_status"
+                android:orientation="vertical"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvSummaryTitle"
+                    android:fontFamily="@font/limbus_title"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="슬롯 1"
+                        android:textColor="#F4DAA2"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvSummaryMeta"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="비어 있음"
+                        android:textColor="#B89B6D"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/layoutSummaryThumbs"
+                    android:layout_width="match_parent"
+                    android:layout_height="76dp"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginVertical="10dp"
+                android:background="#55C89B54" />
+
+            <!-- 중앙~하단 프리셋 목록 (드래그 순서 변경 지원) -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvRouteList"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:overScrollMode="ifContentScrolls" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="10dp"
+                android:background="#55C89B54" />
+
+            <!-- 하단 엄지 고정 액션 바: 닫기 / 수정 / 가져오기(↓) / 내보내기(↑) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCloseRouteList"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="6dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="14dp"
+                    android:text="닫기"
+                    android:textColor="#D8C29F"
+                    android:textSize="13sp"
+                    app:backgroundTint="#1E1714"
+                    app:cornerRadius="5dp"
+                    app:strokeColor="#6E5431"
+                    app:strokeWidth="1dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnEditRoute"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="수정"
+                    android:textColor="#FFF3DC"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="#6E1A20"
+                    app:cornerRadius="5dp"
+                    app:strokeColor="#D9A052"
+                    app:strokeWidth="1.2dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnImportRoute"
+                    android:layout_width="52dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="6dp"
+                    android:contentDescription="가져오기"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:padding="0dp"
+                    app:backgroundTint="#1B3147"
+                    app:cornerRadius="5dp"
+                    app:icon="@drawable/ic_import_tray"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp"
+                    app:iconSize="20dp"
+                    app:iconTint="#DCF0FF"
+                    app:strokeColor="#5C95C4"
+                    app:strokeWidth="1.1dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnExportRoute"
+                    android:layout_width="52dp"
+                    android:layout_height="44dp"
+                    android:contentDescription="내보내기"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:padding="0dp"
+                    app:backgroundTint="#2F2614"
+                    app:cornerRadius="5dp"
+                    app:icon="@drawable/ic_export_tray"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp"
+                    app:iconSize="20dp"
+                    app:iconTint="#F7E2A8"
+                    app:strokeColor="#C29B44"
+                    app:strokeWidth="1.1dp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

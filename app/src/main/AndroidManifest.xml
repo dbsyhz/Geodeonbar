@@ -14,7 +14,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="거던바"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Material3.DayNight.NoActionBar">
+        android:theme="@style/Theme.Geodeonbar">
 
         <activity
             android:name=".MainActivity"
@@ -26,6 +26,16 @@
             </intent-filter>
         </activity>
 
+
+        <activity
+            android:name=".RouteListActivity"
+            android:exported="false"
+            android:screenOrientation="unspecified" />
+
+        <activity
+            android:name=".RouteWizardActivity"
+            android:exported="false"
+            android:screenOrientation="unspecified" />
 
         <service
             android:name=".service.OverlayCaptureService"
