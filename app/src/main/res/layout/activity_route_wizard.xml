@@ -108,7 +108,7 @@
                 android:layout_marginBottom="10dp"
                 android:background="#44C89B54" />
 
-            <!-- 우측 하단 버튼 4종 (취소 / 이전층 / 스킵 / 다음 층 or 완료) -->
+            <!-- 우측 하단 버튼 3종 (취소 / 이전층 / 다음 층 or 완료) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -119,7 +119,7 @@
                     android:id="@+id/btnWizardCancel"
                     android:layout_width="wrap_content"
                     android:layout_height="40dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_marginEnd="24dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
@@ -128,15 +128,15 @@
                     android:textColor="#D8C29F"
                     android:textSize="15.5sp"
                     app:backgroundTint="#1B1412"
-                    app:cornerRadius="4dp"
-                    app:strokeColor="#6E5431"
-                    app:strokeWidth="1dp" />
+                    app:cornerRadius="2dp"
+                    app:strokeColor="#8F7343"
+                    app:strokeWidth="1.5dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnWizardPrev"
                     android:layout_width="wrap_content"
                     android:layout_height="40dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_marginEnd="24dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
@@ -145,26 +145,9 @@
                     android:textColor="#EED8B4"
                     android:textSize="15.5sp"
                     app:backgroundTint="#241B17"
-                    app:cornerRadius="4dp"
-                    app:strokeColor="#8C6B3B"
-                    app:strokeWidth="1dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnWizardSkip"
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:layout_marginEnd="6dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="12dp"
-                    android:text="스킵"
-                    android:textColor="#EED8B4"
-                    android:textSize="15.5sp"
-                    app:backgroundTint="#241B17"
-                    app:cornerRadius="4dp"
-                    app:strokeColor="#8C6B3B"
-                    app:strokeWidth="1dp" />
+                    app:cornerRadius="2dp"
+                    app:strokeColor="#9C7E49"
+                    app:strokeWidth="1.5dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnWizardNext"
@@ -179,9 +162,9 @@
                     android:textSize="15.5sp"
                     android:textStyle="bold"
                     app:backgroundTint="#8A1C21"
-                    app:cornerRadius="4dp"
-                    app:strokeColor="#D9AD62"
-                    app:strokeWidth="1.2dp" />
+                    app:cornerRadius="2dp"
+                    app:strokeColor="#C4A466"
+                    app:strokeWidth="1.6dp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

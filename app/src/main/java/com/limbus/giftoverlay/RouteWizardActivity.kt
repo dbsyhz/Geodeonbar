@@ -267,20 +267,6 @@ class RouteWizardActivity : AppCompatActivity() {
             }
         }
 
-        binding.btnWizardSkip.setOnClickListener {
-            when (currentStep) {
-                in 1..4 -> {
-                    earlyPlans.remove(currentStep)
-                    loadStep(currentStep + 1)
-                }
-                STEP_MID_POOL -> {
-                    midSelections.clear()
-                    focusedMidPackId = null
-                    loadStep(STEP_EXTREME_POOL)
-                }
-            }
-        }
-
         binding.btnWizardNext.setOnClickListener {
             saveCurrentStep()
             if (currentStep < STEP_EXTREME_POOL) {
@@ -398,7 +384,6 @@ class RouteWizardActivity : AppCompatActivity() {
         val isFirst = currentStep == 1
         val isLast = currentStep == STEP_EXTREME_POOL
         binding.btnWizardPrev.visibility = if (isFirst) View.GONE else View.VISIBLE
-        binding.btnWizardSkip.visibility = if (isLast) View.GONE else View.VISIBLE
         binding.btnWizardNext.text = if (isLast) "완료" else "다음 층"
 
         renderPackGrid()

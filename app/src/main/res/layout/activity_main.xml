@@ -51,7 +51,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="14dp"
                     android:gravity="center"
                     android:letterSpacing="0.08"
                     android:text="거던바"
@@ -79,14 +79,14 @@
                     android:textSize="18sp"
                     android:textStyle="bold"
                     app:backgroundTint="#8A1C21"
-                    app:cornerRadius="4dp"
-                    app:strokeColor="#D9AD62"
-                    app:strokeWidth="1.4dp" />
+                    app:cornerRadius="2dp"
+                    app:strokeColor="#C4A466"
+                    app:strokeWidth="1.6dp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="14dp"
                     android:gravity="center"
                     android:orientation="horizontal">
 
@@ -94,7 +94,7 @@
                         android:id="@+id/btnStopService"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_marginEnd="5dp"
+                        android:layout_marginEnd="10dp"
                         android:layout_weight="1"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
@@ -104,15 +104,15 @@
                         android:textSize="16.5sp"
                         android:textStyle="bold"
                         app:backgroundTint="#241B17"
-                        app:cornerRadius="4dp"
-                        app:strokeColor="#8C6B3B"
-                        app:strokeWidth="1.1dp" />
+                        app:cornerRadius="2dp"
+                        app:strokeColor="#9C7E49"
+                        app:strokeWidth="1.5dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnResetRun"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_marginStart="5dp"
+                        android:layout_marginStart="10dp"
                         android:layout_weight="1"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
@@ -122,16 +122,16 @@
                         android:textSize="16.5sp"
                         android:textStyle="bold"
                         app:backgroundTint="#241B17"
-                        app:cornerRadius="4dp"
-                        app:strokeColor="#8C6B3B"
-                        app:strokeWidth="1.1dp" />
+                        app:cornerRadius="2dp"
+                        app:strokeColor="#9C7E49"
+                        app:strokeWidth="1.5dp" />
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnRouteList"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="14dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minHeight="44dp"
@@ -140,9 +140,9 @@
                     android:textSize="16.5sp"
                     android:textStyle="bold"
                     app:backgroundTint="#1E1613"
-                    app:cornerRadius="4dp"
-                    app:strokeColor="#B88E4A"
-                    app:strokeWidth="1.2dp" />
+                    app:cornerRadius="2dp"
+                    app:strokeColor="#A68750"
+                    app:strokeWidth="1.5dp" />
 
                 <TextView
                     android:id="@+id/tvAlphaLabel"

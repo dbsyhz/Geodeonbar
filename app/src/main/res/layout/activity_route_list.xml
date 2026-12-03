@@ -113,7 +113,7 @@
                     android:id="@+id/btnCloseRouteList"
                     android:layout_width="wrap_content"
                     android:layout_height="44dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_marginEnd="14dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
@@ -122,15 +122,15 @@
                     android:textColor="#D8C29F"
                     android:textSize="16sp"
                     app:backgroundTint="#1E1714"
-                    app:cornerRadius="5dp"
-                    app:strokeColor="#6E5431"
-                    app:strokeWidth="1dp" />
+                    app:cornerRadius="2dp"
+                    app:strokeColor="#8F7343"
+                    app:strokeWidth="1.5dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnEditRoute"
                     android:layout_width="0dp"
                     android:layout_height="44dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_marginEnd="14dp"
                     android:layout_weight="1"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
@@ -139,29 +139,29 @@
                     android:textSize="16.5sp"
                     android:textStyle="bold"
                     app:backgroundTint="#6E1A20"
-                    app:cornerRadius="5dp"
-                    app:strokeColor="#D9A052"
-                    app:strokeWidth="1.2dp" />
+                    app:cornerRadius="2dp"
+                    app:strokeColor="#C4A466"
+                    app:strokeWidth="1.6dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnImportRoute"
                     android:layout_width="52dp"
                     android:layout_height="44dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_marginEnd="14dp"
                     android:contentDescription="가져오기"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
                     android:padding="0dp"
                     app:backgroundTint="#1B3147"
-                    app:cornerRadius="5dp"
+                    app:cornerRadius="2dp"
                     app:icon="@drawable/ic_import_tray"
                     app:iconGravity="textStart"
                     app:iconPadding="0dp"
                     app:iconSize="20dp"
                     app:iconTint="#DCF0FF"
                     app:strokeColor="#5C95C4"
-                    app:strokeWidth="1.1dp" />
+                    app:strokeWidth="1.5dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnExportRoute"
@@ -173,14 +173,14 @@
                     android:minWidth="0dp"
                     android:padding="0dp"
                     app:backgroundTint="#2F2614"
-                    app:cornerRadius="5dp"
+                    app:cornerRadius="2dp"
                     app:icon="@drawable/ic_export_tray"
                     app:iconGravity="textStart"
                     app:iconPadding="0dp"
                     app:iconSize="20dp"
                     app:iconTint="#F7E2A8"
                     app:strokeColor="#C29B44"
-                    app:strokeWidth="1.1dp" />
+                    app:strokeWidth="1.5dp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
