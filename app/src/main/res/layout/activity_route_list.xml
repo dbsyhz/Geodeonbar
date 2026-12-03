@@ -69,6 +69,25 @@
                         android:text="비어 있음"
                         android:textColor="#B89B6D"
                         android:textSize="15sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnResetRoute"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_limbus_btn_dark"
+                        android:contentDescription="루트 초기화"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:padding="0dp"
+                        app:backgroundTint="@null"
+                        app:icon="@drawable/ic_reset_route"
+                        app:iconGravity="textStart"
+                        app:iconPadding="0dp"
+                        app:iconSize="17dp"
+                        app:iconTint="#E07A70" />
                 </LinearLayout>
 
                 <LinearLayout

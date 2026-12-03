@@ -348,7 +348,7 @@ class RouteWizardActivity : AppCompatActivity() {
 
     private fun updateStepHeader() {
         binding.tvWizardFloor.text = when (currentStep) {
-            in 1..4 -> "${currentStep}층 / ${maxFloor}층"
+            in 1..4 -> "${currentStep}층"
             STEP_MID_POOL -> "5~10층 (${midSelections.size} / $MAX_MID_PACKS)"
             else -> "11~15층 (${extremeSelections.size} / $MAX_EXTREME_PACKS)"
         }

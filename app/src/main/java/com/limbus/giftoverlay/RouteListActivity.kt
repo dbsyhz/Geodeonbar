@@ -127,6 +127,34 @@ class RouteListActivity : AppCompatActivity() {
             val slot = slotItems.getOrNull(currentSelectedSlot) ?: return@setOnClickListener
             showExportDialog(slot)
         }
+
+        binding.btnResetRoute.setOnClickListener {
+            val slot = slotItems.getOrNull(currentSelectedSlot) ?: return@setOnClickListener
+            val hasData = slot.name.isNotBlank() || slot.floors.isNotEmpty()
+            if (!hasData) {
+                Toast.makeText(this, "이미 비어 있는 루트입니다.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val displayName = slot.name.ifBlank { "슬롯 ${slot.slotIndex + 1}" }
+            AlertDialog.Builder(this)
+                .setTitle("루트 초기화")
+                .setMessage("'$displayName' 루트를 초기화할까요?\n저장된 층별 테마팩과 에고기프트 설정이 모두 지워집니다.")
+                .setPositiveButton("초기화") { _, _ ->
+                    routeRepository.saveSlot(
+                        slot.slotIndex,
+                        RoutePreset(
+                            slotIndex = slot.slotIndex,
+                            name = "",
+                            maxFloor = 15,
+                            floors = emptyList()
+                        )
+                    )
+                    loadSlots()
+                    Toast.makeText(this, "'$displayName' 루트를 초기화했습니다.", Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton("취소", null)
+                .show()
+        }
     }
 
     private fun setupRecyclerView() {
@@ -220,7 +248,9 @@ class RouteListActivity : AppCompatActivity() {
         binding.btnEditRoute.text = if (packCount > 0) "수정" else "루트 설정"
 
         // 빈 슬롯이면 내보내기 버튼 흐리게 표시
+        val hasData = slot.name.isNotBlank() || packCount > 0
         binding.btnExportRoute.alpha = if (packCount > 0) 1.0f else 0.45f
+        binding.btnResetRoute.alpha = if (hasData) 1.0f else 0.4f
 
         val thumbsContainer = binding.layoutSummaryThumbs
         thumbsContainer.removeAllViews()

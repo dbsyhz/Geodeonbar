@@ -45,9 +45,9 @@
                     app:fontFamily="@font/limbus_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="1층 / 15층"
+                    android:text="1층"
                     android:textColor="#F4DAA2"
-                    android:textSize="22sp" />
+                    android:textSize="32sp" />
 
                 <TextView
                     android:id="@+id/tvWizardName"
