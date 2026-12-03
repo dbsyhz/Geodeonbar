@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.animation.OvershootInterpolator
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -903,30 +904,19 @@ class RouteWizardActivity : AppCompatActivity() {
 
         for (gift in pack.gifts) {
             val isBlue = activeGiftSet.contains(gift.id)
+            val cellBg = GradientDrawable().apply {
+                setColor(if (isBlue) Color.parseColor("#AA133B7C") else Color.parseColor("#881E1E26"))
+                setStroke(
+                    dp(2),
+                    if (isBlue) Color.parseColor("#FF3B82F6") else Color.parseColor("#66C9A96E")
+                )
+                cornerRadius = dp(6).toFloat()
+            }
             val cell = FrameLayout(this).apply {
                 layoutParams = LinearLayout.LayoutParams(size, size).apply {
                     marginEnd = dp(8)
                 }
-                background = GradientDrawable().apply {
-                    setColor(if (isBlue) Color.parseColor("#AA133B7C") else Color.parseColor("#881E1E26"))
-                    setStroke(
-                        dp(2),
-                        if (isBlue) Color.parseColor("#FF3B82F6") else Color.parseColor("#66C9A96E")
-                    )
-                    cornerRadius = dp(6).toFloat()
-                }
-                setOnClickListener {
-                    val nowSelected = if (activeGiftSet.contains(gift.id)) {
-                        activeGiftSet.remove(gift.id)
-                        false
-                    } else {
-                        activeGiftSet.add(gift.id)
-                        true
-                    }
-                    syncSharedGiftAcrossSelectedPacks(gift.id, nowSelected, activePackId)
-                    refreshPackSelectionVisuals()
-                    renderGiftIcons()
-                }
+                background = cellBg
             }
 
             val tv = TextView(this).apply {
@@ -957,6 +947,45 @@ class RouteWizardActivity : AppCompatActivity() {
             }
             cell.addView(tv)
             cell.addView(iv)
+
+            LimbusButtonEffects.attachFlameEffectToView(cell, dp(6).toFloat())
+            cell.setOnClickListener {
+                val nowSelected = if (activeGiftSet.contains(gift.id)) {
+                    activeGiftSet.remove(gift.id)
+                    false
+                } else {
+                    activeGiftSet.add(gift.id)
+                    true
+                }
+                cellBg.setColor(if (nowSelected) Color.parseColor("#AA133B7C") else Color.parseColor("#881E1E26"))
+                cellBg.setStroke(
+                    dp(2),
+                    if (nowSelected) Color.parseColor("#FF3B82F6") else Color.parseColor("#66C9A96E")
+                )
+                tv.setTextColor(if (nowSelected) Color.WHITE else Color.parseColor("#F0E6D2"))
+                if (nowSelected) {
+                    iv.setColorFilter(Color.parseColor("#882563EB"), PorterDuff.Mode.SRC_ATOP)
+                } else {
+                    iv.clearColorFilter()
+                }
+                val peak = if (nowSelected) 1.13f else 0.90f
+                cell.animate().cancel()
+                cell.animate()
+                    .scaleX(peak)
+                    .scaleY(peak)
+                    .setDuration(90L)
+                    .withEndAction {
+                        cell.animate()
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .setDuration(220L)
+                            .setInterpolator(OvershootInterpolator(2.6f))
+                            .start()
+                    }
+                    .start()
+                syncSharedGiftAcrossSelectedPacks(gift.id, nowSelected, activePackId)
+                refreshPackSelectionVisuals()
+            }
 
             val cachedBmp = packRepository.loadGiftIcon(gift)
             if (cachedBmp != null) {

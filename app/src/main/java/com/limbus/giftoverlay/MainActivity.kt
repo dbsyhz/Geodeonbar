@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
@@ -43,6 +44,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var routeRepository: RoutePresetRepository
     private var currentAlpha: Float = 1.0f
     private var currentSizeProgress: Int = 30
+    private var stopwatchEnabled: Boolean = false
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private val notificationPermissionLauncher = registerForActivityResult(
@@ -61,6 +63,7 @@ class MainActivity : AppCompatActivity() {
                 putExtra(OverlayCaptureService.EXTRA_RESULT_DATA, result.data)
                 putExtra(OverlayCaptureService.EXTRA_ALPHA, currentAlpha)
                 putExtra(OverlayCaptureService.EXTRA_SIZE_PROGRESS, currentSizeProgress)
+                putExtra(OverlayCaptureService.EXTRA_STOPWATCH_ENABLED, stopwatchEnabled)
             }
             ContextCompat.startForegroundService(this, intent)
             binding.tvStatus.text = "실행 중"
@@ -78,8 +81,11 @@ class MainActivity : AppCompatActivity() {
         routeRepository = RoutePresetRepository(this)
         val prefs = getSharedPreferences("geodeonbar_prefs", Context.MODE_PRIVATE)
         currentSizeProgress = prefs.getInt("overlay_size_progress", 30).coerceIn(0, 100)
+        stopwatchEnabled = prefs.getBoolean("stopwatch_enabled", false)
         binding.seekOverlaySize.progress = currentSizeProgress
         binding.tvSizeLabel.text = "오버레이 크기 $currentSizeProgress"
+        binding.switchStopwatch.isChecked = stopwatchEnabled
+        updateStopwatchStateLabel(stopwatchEnabled)
         setupListeners()
         LimbusButtonEffects.applyToAllButtons(binding.root)
         updateRouteButtonLabel()
@@ -97,6 +103,13 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         updateRouteButtonLabel()
+    }
+
+    private fun updateStopwatchStateLabel(enabled: Boolean) {
+        binding.tvStopwatchState.text = if (enabled) "켜짐" else "꺼짐"
+        binding.tvStopwatchState.setTextColor(
+            Color.parseColor(if (enabled) "#F4DAA2" else "#8C7E6D")
+        )
     }
 
     private fun updateRouteButtonLabel() {
@@ -156,11 +169,33 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, RouteListActivity::class.java))
         }
 
+        binding.rowStopwatchToggle.setOnClickListener {
+            binding.switchStopwatch.isChecked = !binding.switchStopwatch.isChecked
+        }
+
+        binding.switchStopwatch.setOnCheckedChangeListener { _, isChecked ->
+            stopwatchEnabled = isChecked
+            updateStopwatchStateLabel(isChecked)
+            getSharedPreferences("geodeonbar_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean("stopwatch_enabled", isChecked)
+                .apply()
+            if (OverlayCaptureService.isServiceRunning) {
+                runCatching {
+                    startService(
+                        Intent(this@MainActivity, OverlayCaptureService::class.java)
+                            .setAction(OverlayCaptureService.ACTION_SET_STOPWATCH_ENABLED)
+                            .putExtra(OverlayCaptureService.EXTRA_STOPWATCH_ENABLED, isChecked)
+                    )
+                }
+            }
+        }
+
         binding.seekAlpha.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 currentAlpha = (30 + progress) / 100f
                 binding.tvAlphaLabel.text = "투명도 ${(currentAlpha * 100).toInt()}%"
-                if (fromUser) {
+                if (fromUser && OverlayCaptureService.isServiceRunning) {
                     runCatching {
                         startService(
                             Intent(this@MainActivity, OverlayCaptureService::class.java)
@@ -188,6 +223,7 @@ class MainActivity : AppCompatActivity() {
                             Intent(this@MainActivity, OverlayCaptureService::class.java)
                                 .setAction(OverlayCaptureService.ACTION_SET_SIZE)
                                 .putExtra(OverlayCaptureService.EXTRA_SIZE_PROGRESS, currentSizeProgress)
+                putExtra(OverlayCaptureService.EXTRA_STOPWATCH_ENABLED, stopwatchEnabled)
                         )
                     }
                 }
