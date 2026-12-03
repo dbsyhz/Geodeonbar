@@ -232,7 +232,7 @@ class PackRepository(private val context: Context) {
         val parsed = runCatching { gson.fromJson(raw, GitHubReleaseResponse::class.java) }.getOrNull() ?: return null
         val tag = parsed.tag_name?.trim().orEmpty()
         val url = parsed.html_url?.trim().orEmpty()
-        if (tag.isBlank() || url.isBlank()) return null
+        if (tag.isBlank() || !url.startsWith("https://github.com/$REPO/")) return null
 
         val apkUrl = parsed.assets
             ?.firstOrNull { asset ->

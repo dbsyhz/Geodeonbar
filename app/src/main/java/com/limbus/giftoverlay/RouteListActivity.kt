@@ -76,7 +76,20 @@ class RouteListActivity : AppCompatActivity() {
     ) { uri: Uri? ->
         if (uri == null) return@registerForActivityResult
         val raw = runCatching {
-            contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+            contentResolver.openInputStream(uri)?.use { input ->
+                val maxBytes = 65_536
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(4096)
+                var total = 0
+                while (true) {
+                    val n = input.read(buf)
+                    if (n <= 0) break
+                    total += n
+                    if (total > maxBytes) return@use null
+                    out.write(buf, 0, n)
+                }
+                out.toString(Charsets.UTF_8.name())
+            }
         }.getOrNull()
         if (raw.isNullOrBlank()) {
             Toast.makeText(this, "가져오기 실패", Toast.LENGTH_SHORT).show()
@@ -149,7 +162,7 @@ class RouteListActivity : AppCompatActivity() {
                             floors = emptyList()
                         )
                     )
-                    loadSlots()
+                    reloadSlots()
                     Toast.makeText(this, "'$displayName' 루트를 초기화했습니다.", Toast.LENGTH_SHORT).show()
                 }
                 .setNegativeButton("취소", null)
