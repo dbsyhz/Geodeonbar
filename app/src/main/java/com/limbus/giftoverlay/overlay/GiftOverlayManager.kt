@@ -12,7 +12,6 @@ import android.view.WindowManager
 import androidx.core.content.res.ResourcesCompat
 import com.limbus.giftoverlay.R
 import android.widget.FrameLayout
-import android.widget.GridLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -28,7 +27,7 @@ class GiftOverlayManager(
 ) {
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private var rootView: FrameLayout? = null
-    private var gridLayout: GridLayout? = null
+    private var columnsLayout: LinearLayout? = null
     private var layoutParams: WindowManager.LayoutParams? = null
 
     private var routeOverlayView: LinearLayout? = null
@@ -93,6 +92,7 @@ class GiftOverlayManager(
         }
 
         renderGifts(gifts, acquiredGiftIds, targetGiftIds, spec)
+        updateWindowPosition(spec)
     }
 
     fun showPackSelectRoute(preset: RoutePreset?, currentFloor: Int?) {
@@ -202,7 +202,7 @@ class GiftOverlayManager(
             runCatching { windowManager.removeView(view) }
         }
         rootView = null
-        gridLayout = null
+        columnsLayout = null
         layoutParams = null
     }
 
@@ -212,18 +212,24 @@ class GiftOverlayManager(
     }
 
     private fun createOverlayWindow(spec: ScreenLayoutCalculator.OverlayLayoutSpec) {
-        val dockPadH = (spec.paddingPx * 1.6f).toInt().coerceAtLeast(8)
-        val dockPadV = (spec.paddingPx * 2.0f).toInt().coerceAtLeast(10)
+        val dockPadH = (spec.paddingPx * 1.3f).toInt().coerceAtLeast(6)
+        val dockPadV = (spec.paddingPx * 1.3f).toInt().coerceAtLeast(6)
         val container = FrameLayout(context).apply {
             alpha = currentAlpha
-            setPadding(dockPadH, dockPadV, dockPadH, dockPadV)
+            minimumWidth = 0
+            minimumHeight = 0
             setBackgroundResource(R.drawable.bg_limbus_gift_dock)
+            setPadding(dockPadH, dockPadV, dockPadH, dockPadV)
         }
 
-        val grid = GridLayout(context).apply {
-            columnCount = spec.maxColumns
+        val columns = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT
+            )
         }
-        container.addView(grid)
+        container.addView(columns)
 
         val typeFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -253,31 +259,22 @@ class GiftOverlayManager(
 
         windowManager.addView(container, params)
         rootView = container
-        gridLayout = grid
+        columnsLayout = columns
         layoutParams = params
     }
 
     private fun updateWindowPosition(spec: ScreenLayoutCalculator.OverlayLayoutSpec) {
         val params = layoutParams ?: return
         val container = rootView ?: return
+        val dockPadH = (spec.paddingPx * 1.3f).toInt().coerceAtLeast(6)
+        val dockPadV = (spec.paddingPx * 1.3f).toInt().coerceAtLeast(6)
+        container.setPadding(dockPadH, dockPadV, dockPadH, dockPadV)
+        params.width = WindowManager.LayoutParams.WRAP_CONTENT
+        params.height = WindowManager.LayoutParams.WRAP_CONTENT
         params.x = spec.x
         params.y = spec.y
-        gridLayout?.columnCount = spec.maxColumns
+        container.requestLayout()
         runCatching { windowManager.updateViewLayout(container, params) }
-    }
-
-    private fun renderEmptyState(spec: ScreenLayoutCalculator.OverlayLayoutSpec) {
-        val grid = gridLayout ?: return
-        grid.removeAllViews()
-        grid.columnCount = 1
-
-        val tv = TextView(context).apply {
-            text = "고유에깊 없음"
-            textSize = (11f * currentSizeScale()).coerceIn(8f, 20f)
-            setTextColor(Color.parseColor("#E6DDD0"))
-            setPadding(spec.paddingPx, spec.paddingPx / 2, spec.paddingPx, spec.paddingPx / 2)
-        }
-        grid.addView(tv)
     }
 
     private fun renderGifts(
@@ -286,16 +283,26 @@ class GiftOverlayManager(
         targetGiftIds: Set<String>,
         spec: ScreenLayoutCalculator.OverlayLayoutSpec
     ) {
-        val grid = gridLayout ?: return
-        grid.removeAllViews()
+        val columns = columnsLayout ?: return
+        columns.removeAllViews()
         val maxRowsPerCol = 8
-        val cols = if (gifts.size > maxRowsPerCol) 2 else 1
-        grid.columnCount = cols
-        grid.rowCount = minOf(gifts.size, maxRowsPerCol).coerceAtLeast(1)
+        val colCount = if (gifts.size > maxRowsPerCol) 2 else 1
+
+        val colViews = List(colCount) { colIdx ->
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    if (colIdx > 0) marginStart = spec.iconGapPx
+                }
+            }.also { columns.addView(it) }
+        }
 
         gifts.forEachIndexed { idx, gift ->
+            val col = (idx / maxRowsPerCol).coerceAtMost(colCount - 1)
             val row = idx % maxRowsPerCol
-            val col = idx / maxRowsPerCol
             val isAcquired = acquiredGiftIds.contains(gift.id)
             val isTarget = !isAcquired && targetGiftIds.contains(gift.id)
 
@@ -311,15 +318,9 @@ class GiftOverlayManager(
             }
 
             val cell = FrameLayout(context).apply {
-                val lp = GridLayout.LayoutParams(
-                    GridLayout.spec(row),
-                    GridLayout.spec(col)
-                ).apply {
-                    width = spec.iconSizePx
-                    height = spec.iconSizePx
-                    setMargins(spec.iconGapPx / 2, spec.iconGapPx / 2, spec.iconGapPx / 2, spec.iconGapPx / 2)
+                layoutParams = LinearLayout.LayoutParams(spec.iconSizePx, spec.iconSizePx).apply {
+                    if (row > 0) topMargin = spec.iconGapPx
                 }
-                layoutParams = lp
                 background = GradientDrawable().apply {
                     setColor(bgColor)
                     setStroke(spec.borderWidthPx, borderColor)
@@ -362,7 +363,7 @@ class GiftOverlayManager(
                 cell.addView(tv)
             }
 
-            grid.addView(cell)
+            colViews[col].addView(cell)
         }
     }
 }

@@ -93,7 +93,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val packHeaderDeferred = async { recognizeRect(frame, rois.packSelectHeader, boostContrast = true) }
         val mapDeferred = async { recognizeRect(frame, rois.mapFloorPack, boostContrast = true) }
         val shopDeferred = if (skipObsCheck) async { recognizeRect(frame, rois.shopHeader) } else null
-        val enterDeferred = if (skipObsCheck) async { recognizeRect(frame, rois.enterButton) } else null
+        val enterDeferred = if (skipObsCheck) async { recognizeRect(frame, rois.enterButton, boostContrast = true) } else null
         val obsDeferred = if (!skipObsCheck) async { recognizeRect(frame, rois.obsHeader) } else null
 
         // 1) 기프트 획득 팝업 우선 체크 ('E.G.O 기프트를 획득했습니다.')

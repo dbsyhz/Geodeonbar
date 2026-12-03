@@ -440,15 +440,22 @@ class OverlayCaptureService : Service() {
                 return
             }
 
+            if (result.isNodeEnterVisible) {
+                nonMapFrameCount = 0
+                wasOnNodeEnterScreen = true
+                withContext(Dispatchers.Main) {
+                    overlayManager.hideAll()
+                }
+                return
+            }
+
             val keepOverlayVisible = result.isDungeonMapVisible || result.isShopOrRestVisible
             if (keepOverlayVisible) {
                 nonMapFrameCount = 0
-                if (result.isNodeEnterVisible) {
-                    wasOnNodeEnterScreen = true
-                } else if (result.isShopOrRestVisible) {
+                if (result.isShopOrRestVisible) {
                     wasOnNodeEnterScreen = false
                 }
-                val newPackId = result.detectedPackId ?: if (result.isNodeEnterVisible) runState.currentPackId else null
+                val newPackId = result.detectedPackId
                 if (result.isDungeonMapVisible &&
                     (newPackId != runState.currentPackId ||
                         (result.detectedFloor != null && result.detectedFloor != runState.currentFloor))
