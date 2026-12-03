@@ -44,7 +44,7 @@
                     android:layout_height="wrap_content"
                     android:text="1층 / 15층"
                     android:textColor="#F4DAA2"
-                    android:textSize="19sp"
+                    android:textSize="22sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -57,7 +57,7 @@
                     android:gravity="end"
                     android:maxLines="1"
                     android:textColor="#B89B6D"
-                    android:textSize="13sp" />
+                    android:textSize="16sp" />
             </LinearLayout>
 
             <View
@@ -125,7 +125,7 @@
                     android:paddingHorizontal="12dp"
                     android:text="취소"
                     android:textColor="#D8C29F"
-                    android:textSize="12.5sp"
+                    android:textSize="15.5sp"
                     app:backgroundTint="#1B1412"
                     app:cornerRadius="4dp"
                     app:strokeColor="#6E5431"
@@ -142,7 +142,7 @@
                     android:paddingHorizontal="12dp"
                     android:text="이전층"
                     android:textColor="#EED8B4"
-                    android:textSize="12.5sp"
+                    android:textSize="15.5sp"
                     app:backgroundTint="#241B17"
                     app:cornerRadius="4dp"
                     app:strokeColor="#8C6B3B"
@@ -159,7 +159,7 @@
                     android:paddingHorizontal="12dp"
                     android:text="스킵"
                     android:textColor="#EED8B4"
-                    android:textSize="12.5sp"
+                    android:textSize="15.5sp"
                     app:backgroundTint="#241B17"
                     app:cornerRadius="4dp"
                     app:strokeColor="#8C6B3B"
@@ -175,7 +175,7 @@
                     android:paddingHorizontal="14dp"
                     android:text="다음 층"
                     android:textColor="#FFF6E5"
-                    android:textSize="12.5sp"
+                    android:textSize="15.5sp"
                     android:textStyle="bold"
                     app:backgroundTint="#8A1C21"
                     app:cornerRadius="4dp"

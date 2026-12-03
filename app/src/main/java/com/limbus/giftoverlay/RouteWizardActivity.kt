@@ -498,7 +498,7 @@ class RouteWizardActivity : AppCompatActivity() {
 
             val headerTv = TextView(this).apply {
                 text = sectionTitle
-                textSize = 13f
+                textSize = 16f
                 typeface = runCatching { ResourcesCompat.getFont(this@RouteWizardActivity, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT_BOLD
                 setTextColor(Color.parseColor("#E6C07B"))
                 layoutParams = LinearLayout.LayoutParams(
@@ -583,7 +583,7 @@ class RouteWizardActivity : AppCompatActivity() {
                 val m = dp(3)
                 setMargins(m, m, m, m)
             }
-            textSize = 9.5f
+            textSize = 12.5f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#FFF6E5"))
             setPadding(dp(4), dp(1), dp(4), dp(1))
@@ -607,7 +607,7 @@ class RouteWizardActivity : AppCompatActivity() {
 
         val labelView = TextView(this).apply {
             text = pack.packName
-            textSize = 9.5f
+            textSize = 12.5f
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             gravity = Gravity.CENTER
@@ -796,7 +796,7 @@ class RouteWizardActivity : AppCompatActivity() {
             val minF = pack.floors.minOrNull() ?: currentStep
             val maxF = pack.floors.maxOrNull() ?: currentStep
             text = if (minF == maxF) "${minF}F" else "${minF}-${maxF}F"
-            textSize = 12f
+            textSize = 15f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#88D4AF6A"))
             setPadding(dp(7), dp(3), dp(7), dp(3))
@@ -926,7 +926,7 @@ class RouteWizardActivity : AppCompatActivity() {
                 )
                 gravity = Gravity.CENTER
                 text = gift.name.take(3)
-                textSize = 10f
+                textSize = 13f
                 setTextColor(if (isBlue) Color.WHITE else Color.parseColor("#F0E6D2"))
             }
             val iv = ImageView(this).apply {

@@ -127,7 +127,7 @@ class GiftOverlayManager(
 
         val tv = TextView(context).apply {
             text = packName
-            textSize = (12.2f * scale).coerceIn(8.5f, 24f)
+            textSize = (15.2f * scale).coerceIn(11.5f, 27f)
             typeface = runCatching { ResourcesCompat.getFont(context, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT_BOLD
             setTextColor(Color.parseColor("#F7DFA8"))
             setShadowLayer(3f, 0f, 1.5f, Color.BLACK)
@@ -354,7 +354,7 @@ class GiftOverlayManager(
                     )
                     gravity = Gravity.CENTER
                     text = gift.name.take(3)
-                    textSize = 9f
+                    textSize = 12f
                     typeface = runCatching { ResourcesCompat.getFont(context, R.font.limbus_body) }.getOrNull() ?: Typeface.DEFAULT
                     setTextColor(if (isAcquired || isTarget) Color.WHITE else Color.parseColor("#F0E6D2"))
                     maxLines = 2

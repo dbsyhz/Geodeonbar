@@ -234,7 +234,7 @@ class RouteListActivity : AppCompatActivity() {
                 )
                 gravity = Gravity.CENTER
                 text = "하단 '루트 설정' 또는 가져오기로 프리셋을 구성해 보세요"
-                textSize = 11.5f
+                textSize = 14.5f
                 setTextColor(Color.parseColor("#8F7B5E"))
             }
             thumbsContainer.addView(emptyTv)
@@ -275,7 +275,7 @@ class RouteListActivity : AppCompatActivity() {
                     setMargins(dp(2), dp(2), 0, 0)
                 }
                 text = if (fp.floor <= 4) "${fp.floor}F" else "5+"
-                textSize = 8.5f
+                textSize = 11.5f
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(Color.parseColor("#FFF3DC"))
                 setPadding(dp(3), dp(1), dp(3), dp(1))
@@ -342,12 +342,12 @@ class RouteListActivity : AppCompatActivity() {
                 }
             }
             val tvTitle = TextView(parent.context).apply {
-                textSize = 14f
+                textSize = 17f
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
             }
             val tvMeta = TextView(parent.context).apply {
-                textSize = 11f
+                textSize = 14f
                 setTextColor(Color.parseColor("#A68E68"))
             }
             middle.addView(tvTitle)
@@ -469,7 +469,7 @@ class RouteListActivity : AppCompatActivity() {
             setHintTextColor(Color.parseColor("#7D6B52"))
             setText(slot.name.ifBlank { "루트 ${slot.slotIndex + 1}" })
             setTextColor(Color.parseColor("#F4E3C2"))
-            textSize = 15f
+            textSize = 18f
             setPadding(dp(12), dp(10), dp(12), dp(10))
             background = GradientDrawable().apply {
                 setColor(Color.parseColor("#0E0B0A"))
@@ -497,7 +497,7 @@ class RouteListActivity : AppCompatActivity() {
 
         val btnCancel = MaterialButton(this).apply {
             text = "취소"
-            textSize = 13.5f
+            textSize = 16.5f
             setTextColor(Color.parseColor("#D8C29F"))
             insetTop = 0
             insetBottom = 0
@@ -513,7 +513,7 @@ class RouteListActivity : AppCompatActivity() {
 
         val btnConfirm = MaterialButton(this).apply {
             text = "다음"
-            textSize = 13.5f
+            textSize = 16.5f
             setTextColor(Color.parseColor("#FFF6E5"))
             insetTop = 0
             insetBottom = 0

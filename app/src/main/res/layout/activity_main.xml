@@ -57,7 +57,7 @@
                     android:text="거던바"
                     android:fontFamily="@font/limbus_title"
                     android:textColor="#F4DAA2"
-                    android:textSize="22sp"
+                    android:textSize="25sp"
                     android:textStyle="bold" />
 
                 <View
@@ -66,45 +66,6 @@
                     android:layout_marginTop="16dp"
                     android:layout_marginBottom="18dp"
                     android:background="#55C89B54" />
-
-                <LinearLayout
-                    android:id="@+id/rowStopwatchToggle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    android:background="@drawable/bg_limbus_status"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="6dp">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="스탑워치 오버레이"
-                        android:textColor="#E8D4AE"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvStopwatchState"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="8dp"
-                        android:text="꺼짐"
-                        android:textColor="#8C7E6D"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:id="@+id/switchStopwatch"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:checked="false"
-                        app:thumbTint="@color/sw_thumb_tint"
-                        app:trackTint="@color/sw_track_tint" />
-                </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnStartService"
@@ -115,7 +76,7 @@
                     android:minHeight="48dp"
                     android:text="시작"
                     android:textColor="#FFF6E5"
-                    android:textSize="15sp"
+                    android:textSize="18sp"
                     android:textStyle="bold"
                     app:backgroundTint="#8A1C21"
                     app:cornerRadius="4dp"
@@ -140,7 +101,7 @@
                         android:minHeight="44dp"
                         android:text="중지"
                         android:textColor="#EED8B4"
-                        android:textSize="13.5sp"
+                        android:textSize="16.5sp"
                         android:textStyle="bold"
                         app:backgroundTint="#241B17"
                         app:cornerRadius="4dp"
@@ -158,7 +119,7 @@
                         android:minHeight="44dp"
                         android:text="새 판 초기화"
                         android:textColor="#EED8B4"
-                        android:textSize="13.5sp"
+                        android:textSize="16.5sp"
                         android:textStyle="bold"
                         app:backgroundTint="#241B17"
                         app:cornerRadius="4dp"
@@ -176,7 +137,7 @@
                     android:minHeight="44dp"
                     android:text="루트 목록"
                     android:textColor="#F4DAA2"
-                    android:textSize="13.5sp"
+                    android:textSize="16.5sp"
                     android:textStyle="bold"
                     app:backgroundTint="#1E1613"
                     app:cornerRadius="4dp"
@@ -191,7 +152,7 @@
                     android:gravity="center"
                     android:text="투명도 100%"
                     android:textColor="#E8D4AE"
-                    android:textSize="13sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <SeekBar
@@ -213,7 +174,7 @@
                     android:gravity="center"
                     android:text="오버레이 크기 30"
                     android:textColor="#E8D4AE"
-                    android:textSize="13sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <SeekBar
@@ -238,7 +199,7 @@
                     android:paddingVertical="9dp"
                     android:text="대기 중"
                     android:textColor="#D9C3A0"
-                    android:textSize="12sp" />
+                    android:textSize="15sp" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

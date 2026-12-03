@@ -29,7 +29,6 @@ import com.limbus.giftoverlay.model.RoutePreset
 import com.limbus.giftoverlay.model.RunState
 import com.limbus.giftoverlay.ocr.ScreenAnalyzer
 import com.limbus.giftoverlay.overlay.GiftOverlayManager
-import com.limbus.giftoverlay.overlay.StopwatchOverlayManager
 import com.limbus.giftoverlay.util.ScreenLayoutCalculator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -50,7 +49,6 @@ class OverlayCaptureService : Service() {
         const val ACTION_RELOAD_DATA = "com.limbus.giftoverlay.ACTION_RELOAD_DATA"
         const val ACTION_SET_ALPHA = "com.limbus.giftoverlay.ACTION_SET_ALPHA"
         const val ACTION_SET_SIZE = "com.limbus.giftoverlay.action.SET_SIZE"
-        const val ACTION_SET_STOPWATCH_ENABLED = "com.limbus.giftoverlay.ACTION_SET_STOPWATCH_ENABLED"
         const val ACTION_PREVIEW = "com.limbus.giftoverlay.ACTION_PREVIEW"
         const val ACTION_DISMISS_NOTIF = "com.limbus.giftoverlay.ACTION_DISMISS_NOTIF"
         const val EXTRA_AUTO_START = "auto_start"
@@ -59,7 +57,6 @@ class OverlayCaptureService : Service() {
         const val EXTRA_RESULT_DATA = "result_data"
         const val EXTRA_ALPHA = "alpha"
         const val EXTRA_SIZE_PROGRESS = "size_progress"
-        const val EXTRA_STOPWATCH_ENABLED = "stopwatch_enabled"
 
         @Volatile
         var isServiceRunning: Boolean = false
@@ -112,7 +109,6 @@ class OverlayCaptureService : Service() {
     private lateinit var routeRepository: RoutePresetRepository
     private var activePreset: RoutePreset = RoutePreset()
     private lateinit var overlayManager: GiftOverlayManager
-    private lateinit var stopwatchManager: StopwatchOverlayManager
     private lateinit var analyzer: ScreenAnalyzer
 
     private var mediaProjection: MediaProjection? = null
@@ -134,7 +130,6 @@ class OverlayCaptureService : Service() {
             mainHandler.post {
                 stopProjectionResources()
                 overlayManager.hideAll()
-                stopwatchManager.hide()
                 isServiceRunning = false
                 stopForegroundCompat()
                 if (keepStandbyNotification) {
@@ -151,7 +146,6 @@ class OverlayCaptureService : Service() {
         routeRepository = RoutePresetRepository(this)
         activePreset = routeRepository.getSelectedPreset()
         overlayManager = GiftOverlayManager(this, repository)
-        stopwatchManager = StopwatchOverlayManager(this)
         analyzer = ScreenAnalyzer(repository)
         createNotificationChannel()
     }
@@ -170,44 +164,30 @@ class OverlayCaptureService : Service() {
                 }
                 val prefs = getSharedPreferences("geodeonbar_prefs", Context.MODE_PRIVATE)
                 val savedSize = prefs.getInt("overlay_size_progress", 30)
-                val savedStopwatch = prefs.getBoolean("stopwatch_enabled", false)
                 val alpha = intent.getFloatExtra(EXTRA_ALPHA, 1.0f)
                 val sizeProgress = intent.getIntExtra(EXTRA_SIZE_PROGRESS, savedSize)
-                val stopwatchEnabled = intent.getBooleanExtra(EXTRA_STOPWATCH_ENABLED, savedStopwatch)
                 overlayManager.setAlpha(alpha)
                 overlayManager.setSizeProgress(sizeProgress)
                 overlayManager.hideAll()
-                stopwatchManager.setAlpha(alpha)
-                stopwatchManager.setSizeProgress(sizeProgress)
                 if (resultCode == Activity.RESULT_OK && data != null) {
                     isServiceRunning = true
-                    stopwatchManager.setEnabled(stopwatchEnabled)
                     startProjection(resultCode, data)
                 } else {
                     isServiceRunning = false
-                    stopwatchManager.hide()
-                    stopSelf()
+                        stopSelf()
                 }
             }
 
             ACTION_SET_ALPHA -> {
                 val alpha = intent.getFloatExtra(EXTRA_ALPHA, 1.0f)
                 overlayManager.setAlpha(alpha)
-                stopwatchManager.setAlpha(alpha)
             }
 
             ACTION_SET_SIZE -> {
                 val sizeProgress = intent.getIntExtra(EXTRA_SIZE_PROGRESS, 30)
                 overlayManager.setSizeProgress(sizeProgress)
-                stopwatchManager.setSizeProgress(sizeProgress)
             }
 
-            ACTION_SET_STOPWATCH_ENABLED -> {
-                val enabled = intent.getBooleanExtra(EXTRA_STOPWATCH_ENABLED, false)
-                if (isServiceRunning) {
-                    stopwatchManager.setEnabled(enabled)
-                }
-            }
 
             ACTION_RESET_RUN -> {
                 runState = RunState()
@@ -216,7 +196,6 @@ class OverlayCaptureService : Service() {
                 lastFrameSignature = 0L
                 unchangedFrameCount = 0
                 overlayManager.hideAll()
-                stopwatchManager.reset()
                 updateNotification("새 판 초기화 완료 · 1층 진입 대기 중")
             }
 
@@ -240,7 +219,6 @@ class OverlayCaptureService : Service() {
                 keepStandbyNotification = true
                 stopProjectionResources()
                 overlayManager.hideAll()
-                stopwatchManager.hide()
                 isServiceRunning = false
                 stopForegroundCompat()
                 showStandbyNotification(this)
@@ -251,7 +229,6 @@ class OverlayCaptureService : Service() {
                 keepStandbyNotification = false
                 stopProjectionResources()
                 overlayManager.hideAll()
-                stopwatchManager.hide()
                 isServiceRunning = false
                 stopForegroundCompat()
                 val nm = getSystemService(NotificationManager::class.java)
@@ -279,7 +256,6 @@ class OverlayCaptureService : Service() {
         super.onConfigurationChanged(newConfig)
         // 기기 회전(좌/우 가로 전환) 시 S26 울트라 펀치홀 방향에 맞춰 오버레이·캡처 해상도 재계산
         overlayManager.refreshLayoutForOrientationChange()
-        stopwatchManager.refreshLayoutForOrientationChange()
         if (mediaProjection != null) {
             createOrResizeVirtualDisplay()
         }
@@ -386,8 +362,7 @@ class OverlayCaptureService : Service() {
                 createOrResizeVirtualDisplay()
                 withContext(Dispatchers.Main) {
                     overlayManager.refreshLayoutForOrientationChange()
-                    stopwatchManager.refreshLayoutForOrientationChange()
-                }
+                            }
                 return
             }
             val scaleX = if (sameOrientation) {
@@ -428,9 +403,6 @@ class OverlayCaptureService : Service() {
                     runState = runState.copy(currentFloor = null, currentPackId = null)
                 }
                 withContext(Dispatchers.Main) {
-                    if (displayFloor == 1) {
-                        stopwatchManager.onFloorDetected(1)
-                    }
                     if (displayFloor != null && displayFloor >= 5) {
                         overlayManager.hideAll()
                     } else {
@@ -458,11 +430,6 @@ class OverlayCaptureService : Service() {
                         currentFloor = updatedFloor,
                         currentPackId = newPackId
                     )
-                    if (updatedFloor != null) {
-                        withContext(Dispatchers.Main) {
-                            stopwatchManager.onFloorDetected(updatedFloor)
-                        }
-                    }
                     stateChanged = true
                 }
             } else {
@@ -600,7 +567,6 @@ class OverlayCaptureService : Service() {
         serviceScope.cancel()
         runCatching { analyzer.close() }
         overlayManager.hideAll()
-        stopwatchManager.hide()
         stopProjectionResources()
         if (keepStandbyNotification) {
             showStandbyNotification(this)

@@ -57,7 +57,7 @@
                         android:maxLines="1"
                         android:text="슬롯 1"
                         android:textColor="#F4DAA2"
-                        android:textSize="18sp"
+                        android:textSize="21sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -67,7 +67,7 @@
                         android:layout_marginStart="8dp"
                         android:text="비어 있음"
                         android:textColor="#B89B6D"
-                        android:textSize="12sp" />
+                        android:textSize="15sp" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -119,7 +119,7 @@
                     android:paddingHorizontal="14dp"
                     android:text="닫기"
                     android:textColor="#D8C29F"
-                    android:textSize="13sp"
+                    android:textSize="16sp"
                     app:backgroundTint="#1E1714"
                     app:cornerRadius="5dp"
                     app:strokeColor="#6E5431"
@@ -135,7 +135,7 @@
                     android:insetBottom="0dp"
                     android:text="수정"
                     android:textColor="#FFF3DC"
-                    android:textSize="13.5sp"
+                    android:textSize="16.5sp"
                     android:textStyle="bold"
                     app:backgroundTint="#6E1A20"
                     app:cornerRadius="5dp"
