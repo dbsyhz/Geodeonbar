@@ -84,7 +84,8 @@ class MainActivity : AppCompatActivity() {
         LimbusButtonEffects.applyToAllButtons(binding.root)
         updateRouteButtonLabel()
         OverlayCaptureService.showStandbyNotification(this)
-        val isAutoStart = intent?.getBooleanExtra(OverlayCaptureService.EXTRA_AUTO_START, false) == true
+        val isAutoStart = intent?.getBooleanExtra(OverlayCaptureService.EXTRA_AUTO_START, false) == true &&
+            OverlayCaptureService.verifyAutoStartToken(this, intent?.getStringExtra(OverlayCaptureService.EXTRA_AUTO_START_TOKEN))
         if (!introPlayed && !isAutoStart) {
             introPlayed = true
             binding.trainIntroView.playIntro { }
@@ -112,8 +113,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleAutoStartIntent(targetIntent: Intent?) {
-        if (targetIntent?.getBooleanExtra(OverlayCaptureService.EXTRA_AUTO_START, false) == true) {
-            targetIntent.removeExtra(OverlayCaptureService.EXTRA_AUTO_START)
+        val wantsAutoStart = targetIntent?.getBooleanExtra(OverlayCaptureService.EXTRA_AUTO_START, false) == true
+        val token = targetIntent?.getStringExtra(OverlayCaptureService.EXTRA_AUTO_START_TOKEN)
+        targetIntent?.removeExtra(OverlayCaptureService.EXTRA_AUTO_START)
+        targetIntent?.removeExtra(OverlayCaptureService.EXTRA_AUTO_START_TOKEN)
+        if (wantsAutoStart && OverlayCaptureService.verifyAutoStartToken(this, token)) {
             startOverlayFlow()
         }
     }
@@ -260,7 +264,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val safeTag = tagName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-        val dlDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: cacheDir
+        val dlDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: File(cacheDir, "apk").apply { mkdirs() }
         val apkFile = File(dlDir, "Geodeonbar-$safeTag.apk")
         binding.tvStatus.text = "다운로드 중... 0%"
 

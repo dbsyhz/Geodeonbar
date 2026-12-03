@@ -30,7 +30,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:orientation="vertical"
-            android:paddingHorizontal="28dp"
+            android:paddingHorizontal="24dp"
             android:paddingVertical="24dp">
 
             <LinearLayout
@@ -39,8 +39,8 @@
                 android:background="@drawable/bg_limbus_panel"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingHorizontal="22dp"
-                android:paddingVertical="24dp">
+                android:paddingHorizontal="20dp"
+                android:paddingVertical="22dp">
 
                 <ImageView
                     android:layout_width="54dp"
@@ -51,19 +51,19 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginTop="10dp"
                     android:gravity="center"
                     android:letterSpacing="0.08"
                     android:text="거던바"
                     android:fontFamily="@font/limbus_title"
                     app:fontFamily="@font/limbus_title"
                     android:textColor="#F4DAA2"
-                    android:textSize="30sp" />
+                    android:textSize="40sp" />
 
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="14dp"
                     android:layout_marginBottom="18dp"
                     android:background="#55C89B54" />
 
@@ -71,6 +71,7 @@
                     android:id="@+id/btnStartService"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:background="@drawable/bg_limbus_btn_crimson"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minHeight="48dp"
@@ -78,10 +79,7 @@
                     android:textColor="#FFF6E5"
                     android:textSize="18sp"
                     android:textStyle="bold"
-                    app:backgroundTint="#8A1C21"
-                    app:cornerRadius="2dp"
-                    app:strokeColor="#C4A466"
-                    app:strokeWidth="1.6dp" />
+                    app:backgroundTint="@null" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -96,17 +94,15 @@
                         android:layout_height="match_parent"
                         android:layout_marginEnd="10dp"
                         android:layout_weight="1"
+                        android:background="@drawable/bg_limbus_btn_dark"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:minHeight="44dp"
+                        android:minHeight="46dp"
                         android:text="중지"
                         android:textColor="#EED8B4"
                         android:textSize="16.5sp"
                         android:textStyle="bold"
-                        app:backgroundTint="#241B17"
-                        app:cornerRadius="2dp"
-                        app:strokeColor="#9C7E49"
-                        app:strokeWidth="1.5dp" />
+                        app:backgroundTint="@null" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnResetRun"
@@ -114,17 +110,15 @@
                         android:layout_height="match_parent"
                         android:layout_marginStart="10dp"
                         android:layout_weight="1"
+                        android:background="@drawable/bg_limbus_btn_dark"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:minHeight="44dp"
+                        android:minHeight="46dp"
                         android:text="새 판 초기화"
                         android:textColor="#EED8B4"
                         android:textSize="16.5sp"
                         android:textStyle="bold"
-                        app:backgroundTint="#241B17"
-                        app:cornerRadius="2dp"
-                        app:strokeColor="#9C7E49"
-                        app:strokeWidth="1.5dp" />
+                        app:backgroundTint="@null" />
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
@@ -132,17 +126,15 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_limbus_btn_dark"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:minHeight="44dp"
+                    android:minHeight="46dp"
                     android:text="루트 목록"
                     android:textColor="#F4DAA2"
                     android:textSize="16.5sp"
                     android:textStyle="bold"
-                    app:backgroundTint="#1E1613"
-                    app:cornerRadius="2dp"
-                    app:strokeColor="#A68750"
-                    app:strokeWidth="1.5dp" />
+                    app:backgroundTint="@null" />
 
                 <TextView
                     android:id="@+id/tvAlphaLabel"

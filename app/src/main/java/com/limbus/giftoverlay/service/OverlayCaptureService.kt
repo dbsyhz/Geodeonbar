@@ -39,6 +39,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.security.MessageDigest
+import java.security.SecureRandom
 
 class OverlayCaptureService : Service() {
 
@@ -52,6 +54,7 @@ class OverlayCaptureService : Service() {
         const val ACTION_PREVIEW = "com.limbus.giftoverlay.ACTION_PREVIEW"
         const val ACTION_DISMISS_NOTIF = "com.limbus.giftoverlay.ACTION_DISMISS_NOTIF"
         const val EXTRA_AUTO_START = "auto_start"
+        const val EXTRA_AUTO_START_TOKEN = "auto_start_token"
 
         const val EXTRA_RESULT_CODE = "result_code"
         const val EXTRA_RESULT_DATA = "result_data"
@@ -64,6 +67,30 @@ class OverlayCaptureService : Service() {
         private const val CHANNEL_ID = "limbus_overlay_channel"
         private const val NOTIF_ID = 1001
         private const val CAPTURE_INTERVAL_MS = 400L
+
+
+        private const val SEC_PREFS = "geodeonbar_internal_sec"
+        private const val KEY_AUTO_START_TOKEN = "auto_start_token"
+
+        fun getOrCreateAutoStartToken(context: Context): String {
+            val prefs = context.getSharedPreferences(SEC_PREFS, Context.MODE_PRIVATE)
+            val existing = prefs.getString(KEY_AUTO_START_TOKEN, null)
+            if (!existing.isNullOrBlank()) return existing
+            val bytes = ByteArray(16).also { SecureRandom().nextBytes(it) }
+            val created = bytes.joinToString("") { "%02x".format(it) }
+            prefs.edit().putString(KEY_AUTO_START_TOKEN, created).apply()
+            return created
+        }
+
+        fun verifyAutoStartToken(context: Context, candidate: String?): Boolean {
+            if (candidate.isNullOrBlank()) return false
+            val expected = context.getSharedPreferences(SEC_PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_AUTO_START_TOKEN, null) ?: return false
+            return MessageDigest.isEqual(
+                expected.toByteArray(Charsets.UTF_8),
+                candidate.toByteArray(Charsets.UTF_8)
+            )
+        }
 
         fun showStandbyNotification(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java)
@@ -80,6 +107,7 @@ class OverlayCaptureService : Service() {
                 Intent(context, MainActivity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
                     putExtra(EXTRA_AUTO_START, true)
+                    putExtra(EXTRA_AUTO_START_TOKEN, getOrCreateAutoStartToken(context))
                 },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )

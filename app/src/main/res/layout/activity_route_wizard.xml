@@ -22,14 +22,16 @@
         android:layout_height="match_parent"
         android:fitsSystemWindows="true"
         android:orientation="vertical"
-        android:padding="14dp">
+        android:paddingHorizontal="14dp"
+        android:paddingTop="58dp"
+        android:paddingBottom="68dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:background="@drawable/bg_limbus_panel"
             android:orientation="vertical"
-            android:padding="14dp">
+            android:padding="12dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -45,8 +47,7 @@
                     android:layout_height="wrap_content"
                     android:text="1층 / 15층"
                     android:textColor="#F4DAA2"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
+                    android:textSize="22sp" />
 
                 <TextView
                     android:id="@+id/tvWizardName"
@@ -64,10 +65,9 @@
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginVertical="10dp"
+                android:layout_marginVertical="8dp"
                 android:background="#55C89B54" />
 
-            <!-- 현재 층 테마팩 격자 목록 -->
             <ScrollView
                 android:id="@+id/scrollPackList"
                 android:layout_width="match_parent"
@@ -82,12 +82,11 @@
                     android:orientation="vertical" />
             </ScrollView>
 
-            <!-- 선택된 팩의 고유 에고기프트 아이콘 영역 -->
             <HorizontalScrollView
                 android:id="@+id/scrollGiftIcons"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="8dp"
                 android:background="@drawable/bg_limbus_status"
                 android:padding="8dp"
                 android:scrollbars="none"
@@ -104,11 +103,10 @@
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginTop="10dp"
-                android:layout_marginBottom="10dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"
                 android:background="#44C89B54" />
 
-            <!-- 우측 하단 버튼 3종 (취소 / 이전층 / 다음 층 or 완료) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -118,53 +116,47 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnWizardCancel"
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
+                    android:layout_height="42dp"
                     android:layout_marginEnd="24dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="12dp"
-                    android:text="취소"
-                    android:textColor="#D8C29F"
-                    android:textSize="15.5sp"
-                    app:backgroundTint="#1B1412"
-                    app:cornerRadius="2dp"
-                    app:strokeColor="#8F7343"
-                    app:strokeWidth="1.5dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnWizardPrev"
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:layout_marginEnd="24dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="12dp"
-                    android:text="이전층"
-                    android:textColor="#EED8B4"
-                    android:textSize="15.5sp"
-                    app:backgroundTint="#241B17"
-                    app:cornerRadius="2dp"
-                    app:strokeColor="#9C7E49"
-                    app:strokeWidth="1.5dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnWizardNext"
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
+                    android:background="@drawable/bg_limbus_btn_dark"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
                     android:paddingHorizontal="14dp"
+                    android:text="취소"
+                    android:textColor="#D8C29F"
+                    android:textSize="15.5sp"
+                    app:backgroundTint="@null" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnWizardPrev"
+                    android:layout_width="wrap_content"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="24dp"
+                    android:background="@drawable/bg_limbus_btn_dark"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="14dp"
+                    android:text="이전층"
+                    android:textColor="#EED8B4"
+                    android:textSize="15.5sp"
+                    app:backgroundTint="@null" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnWizardNext"
+                    android:layout_width="wrap_content"
+                    android:layout_height="42dp"
+                    android:background="@drawable/bg_limbus_btn_crimson"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="16dp"
                     android:text="다음 층"
                     android:textColor="#FFF6E5"
                     android:textSize="15.5sp"
                     android:textStyle="bold"
-                    app:backgroundTint="#8A1C21"
-                    app:cornerRadius="2dp"
-                    app:strokeColor="#C4A466"
-                    app:strokeWidth="1.6dp" />
+                    app:backgroundTint="@null" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

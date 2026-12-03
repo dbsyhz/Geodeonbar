@@ -34,6 +34,9 @@ class PackRepository(private val context: Context) {
             "https://api.github.com/repos/$REPO/releases/latest"
         private val ALLOWED_APK_PREFIX =
             "https://github.com/$REPO/releases/download/"
+        private const val MAX_JSON_BYTES = 5L * 1024L * 1024L
+        private const val MAX_IMAGE_BYTES = 5L * 1024L * 1024L
+        private const val MAX_APK_BYTES = 100L * 1024L * 1024L
     }
 
     data class SyncResult(
@@ -219,7 +222,7 @@ class PackRepository(private val context: Context) {
             }
             try {
                 if (conn.responseCode == HttpURLConnection.HTTP_OK) {
-                    conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    readBoundedUtf8(conn, MAX_JSON_BYTES)
                 } else null
             } finally {
                 conn.disconnect()
@@ -271,6 +274,35 @@ class PackRepository(private val context: Context) {
         return false
     }
 
+    private fun isAllowedGitHubUrl(url: URL): Boolean {
+        if (!url.protocol.equals("https", ignoreCase = true)) return false
+        val host = url.host.lowercase()
+        return host == "github.com" ||
+            host == "api.github.com" ||
+            host == "raw.githubusercontent.com" ||
+            host.endsWith(".github.com") ||
+            host.endsWith(".githubusercontent.com")
+    }
+
+    private fun readBoundedUtf8(conn: HttpURLConnection, maxBytes: Long): String? {
+        if (!isAllowedGitHubUrl(conn.url)) return null
+        val contentLen = conn.contentLengthLong
+        if (contentLen > maxBytes) return null
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        var total = 0L
+        conn.inputStream.use { input ->
+            while (true) {
+                val read = input.read(buf)
+                if (read <= 0) break
+                total += read
+                if (total > maxBytes) return null
+                out.write(buf, 0, read)
+            }
+        }
+        return out.toString(Charsets.UTF_8.name())
+    }
+
     private fun fetchRemotePacksJson(): Pair<String, String>? {
         for (base in listOf(GITHUB_RAW_BASE_MAIN, GITHUB_RAW_BASE_MASTER)) {
             val raw = runCatching {
@@ -281,7 +313,7 @@ class PackRepository(private val context: Context) {
                 }
                 try {
                     if (conn.responseCode == HttpURLConnection.HTTP_OK) {
-                        conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                        readBoundedUtf8(conn, MAX_JSON_BYTES)
                     } else null
                 } finally {
                     conn.disconnect()
@@ -301,11 +333,26 @@ class PackRepository(private val context: Context) {
             }
             try {
                 if (conn.responseCode != HttpURLConnection.HTTP_OK) return false
+                if (!isAllowedGitHubUrl(conn.url)) return false
+                if (conn.contentLengthLong > MAX_IMAGE_BYTES) return false
                 outFile.parentFile?.mkdirs()
                 val tmp = File.createTempFile("dl_", ".tmp", outFile.parentFile)
                 try {
+                    var total = 0L
+                    val buf = ByteArray(8192)
                     conn.inputStream.use { input ->
-                        tmp.outputStream().use { output -> input.copyTo(output) }
+                        tmp.outputStream().use { output ->
+                            while (true) {
+                                val read = input.read(buf)
+                                if (read <= 0) break
+                                total += read
+                                if (total > MAX_IMAGE_BYTES) {
+                                    tmp.delete()
+                                    return false
+                                }
+                                output.write(buf, 0, read)
+                            }
+                        }
                     }
                     if (tmp.length() > 100) {
                         if (outFile.exists()) outFile.delete()
@@ -335,34 +382,47 @@ class PackRepository(private val context: Context) {
             }
             try {
                 if (conn.responseCode != HttpURLConnection.HTTP_OK) return false
-                val finalUrl = conn.url
-                val host = finalUrl.host.lowercase()
-                if (finalUrl.protocol != "https" || (!host.endsWith("github.com") && !host.endsWith("githubusercontent.com"))) {
-                    return false
-                }
+                if (!isAllowedGitHubUrl(conn.url)) return false
                 val total = conn.contentLengthLong
+                if (total > MAX_APK_BYTES) return false
                 outFile.parentFile?.mkdirs()
+                val tmp = File.createTempFile("apk_", ".tmp", outFile.parentFile)
                 var downloaded = 0L
                 var lastPct = -1
-                conn.inputStream.use { input ->
-                    outFile.outputStream().use { output ->
-                        val buf = ByteArray(16384)
-                        while (true) {
-                            val read = input.read(buf)
-                            if (read <= 0) break
-                            output.write(buf, 0, read)
-                            downloaded += read
-                            if (total > 0) {
-                                val pct = ((downloaded * 100) / total).toInt().coerceIn(0, 100)
-                                if (pct != lastPct) {
-                                    lastPct = pct
-                                    onProgress(pct)
+                try {
+                    conn.inputStream.use { input ->
+                        tmp.outputStream().use { output ->
+                            val buf = ByteArray(16384)
+                            while (true) {
+                                val read = input.read(buf)
+                                if (read <= 0) break
+                                downloaded += read
+                                if (downloaded > MAX_APK_BYTES) {
+                                    tmp.delete()
+                                    return false
+                                }
+                                output.write(buf, 0, read)
+                                if (total > 0) {
+                                    val pct = ((downloaded * 100) / total).toInt().coerceIn(0, 100)
+                                    if (pct != lastPct) {
+                                        lastPct = pct
+                                        onProgress(pct)
+                                    }
                                 }
                             }
                         }
                     }
+                    if (tmp.length() > 100_000) {
+                        if (outFile.exists()) outFile.delete()
+                        tmp.renameTo(outFile)
+                    } else {
+                        tmp.delete()
+                        false
+                    }
+                } catch (e: Exception) {
+                    tmp.delete()
+                    false
                 }
-                outFile.length() > 100_000
             } finally {
                 conn.disconnect()
             }
@@ -471,7 +531,7 @@ class PackRepository(private val context: Context) {
 
         for (fileName in candidateNames) {
             val encodedName = URLEncoder.encode(fileName, "UTF-8").replace("+", "%20")
-            val localFile = File(packIconsDir, fileName)
+            val localFile = safeDataFile("pack_icons/$fileName") ?: continue
             val bases = listOf(GITHUB_RAW_BASE_MAIN, GITHUB_RAW_BASE_MASTER)
             if (bases.any { base -> downloadBinary("$base/pack_icons/$encodedName", localFile) }) {
                 packImageCache.remove(pack.packId)
