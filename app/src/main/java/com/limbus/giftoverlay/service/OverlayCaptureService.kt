@@ -24,8 +24,6 @@ import android.os.Looper
 import androidx.core.app.NotificationCompat
 import com.limbus.giftoverlay.MainActivity
 import com.limbus.giftoverlay.data.PackRepository
-import com.limbus.giftoverlay.data.RoutePresetRepository
-import com.limbus.giftoverlay.model.RoutePreset
 import com.limbus.giftoverlay.model.RunState
 import com.limbus.giftoverlay.ocr.ScreenAnalyzer
 import com.limbus.giftoverlay.overlay.GiftOverlayManager
@@ -48,7 +46,6 @@ class OverlayCaptureService : Service() {
         const val ACTION_RESET_RUN = "com.limbus.giftoverlay.ACTION_RESET_RUN"
         const val ACTION_RELOAD_DATA = "com.limbus.giftoverlay.ACTION_RELOAD_DATA"
         const val ACTION_SET_ALPHA = "com.limbus.giftoverlay.ACTION_SET_ALPHA"
-        const val ACTION_SET_SIZE = "com.limbus.giftoverlay.action.SET_SIZE"
         const val ACTION_PREVIEW = "com.limbus.giftoverlay.ACTION_PREVIEW"
         const val ACTION_DISMISS_NOTIF = "com.limbus.giftoverlay.ACTION_DISMISS_NOTIF"
         const val EXTRA_AUTO_START = "auto_start"
@@ -56,11 +53,10 @@ class OverlayCaptureService : Service() {
         const val EXTRA_RESULT_CODE = "result_code"
         const val EXTRA_RESULT_DATA = "result_data"
         const val EXTRA_ALPHA = "alpha"
-        const val EXTRA_SIZE_PROGRESS = "size_progress"
 
         private const val CHANNEL_ID = "limbus_overlay_channel"
         private const val NOTIF_ID = 1001
-        private const val CAPTURE_INTERVAL_MS = 400L
+        private const val CAPTURE_INTERVAL_MS = 1200L
 
         fun showStandbyNotification(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java)
@@ -103,8 +99,6 @@ class OverlayCaptureService : Service() {
     private var captureLoopJob: Job? = null
 
     private lateinit var repository: PackRepository
-    private lateinit var routeRepository: RoutePresetRepository
-    private var activePreset: RoutePreset = RoutePreset()
     private lateinit var overlayManager: GiftOverlayManager
     private lateinit var analyzer: ScreenAnalyzer
 
@@ -115,8 +109,6 @@ class OverlayCaptureService : Service() {
 
     private var runState = RunState()
     private var nonMapFrameCount = 0
-    private var lastFrameSignature = 0L
-    private var unchangedFrameCount = 0
 
     private var keepStandbyNotification = true
 
@@ -124,7 +116,7 @@ class OverlayCaptureService : Service() {
         override fun onStop() {
             mainHandler.post {
                 stopProjectionResources()
-                overlayManager.hideAll()
+                overlayManager.hide()
                 stopForegroundCompat()
                 if (keepStandbyNotification) {
                     showStandbyNotification(this@OverlayCaptureService)
@@ -137,8 +129,6 @@ class OverlayCaptureService : Service() {
     override fun onCreate() {
         super.onCreate()
         repository = PackRepository(this).also { it.ensureDefaultFilesAndLoad() }
-        routeRepository = RoutePresetRepository(this)
-        activePreset = routeRepository.getSelectedPreset()
         overlayManager = GiftOverlayManager(this, repository)
         analyzer = ScreenAnalyzer(repository)
         createNotificationChannel()
@@ -147,7 +137,6 @@ class OverlayCaptureService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> {
-                activePreset = routeRepository.getSelectedPreset()
                 startForegroundWithType("거울 던전 화면 인식 대기 중")
                 val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, Activity.RESULT_CANCELED)
                 val data = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -156,13 +145,8 @@ class OverlayCaptureService : Service() {
                     @Suppress("DEPRECATION")
                     intent.getParcelableExtra(EXTRA_RESULT_DATA)
                 }
-                val prefs = getSharedPreferences("geodeonbar_prefs", Context.MODE_PRIVATE)
-                val savedSize = prefs.getInt("overlay_size_progress", 30)
-                val alpha = intent.getFloatExtra(EXTRA_ALPHA, 1.0f)
-                val sizeProgress = intent.getIntExtra(EXTRA_SIZE_PROGRESS, savedSize)
+                val alpha = intent.getFloatExtra(EXTRA_ALPHA, 0.65f)
                 overlayManager.setAlpha(alpha)
-                overlayManager.setSizeProgress(sizeProgress)
-                overlayManager.hideAll()
                 if (resultCode == Activity.RESULT_OK && data != null) {
                     startProjection(resultCode, data)
                 } else {
@@ -171,31 +155,20 @@ class OverlayCaptureService : Service() {
             }
 
             ACTION_SET_ALPHA -> {
-                val alpha = intent.getFloatExtra(EXTRA_ALPHA, 1.0f)
+                val alpha = intent.getFloatExtra(EXTRA_ALPHA, 0.65f)
                 overlayManager.setAlpha(alpha)
-            }
-
-            ACTION_SET_SIZE -> {
-                val sizeProgress = intent.getIntExtra(EXTRA_SIZE_PROGRESS, 30)
-                overlayManager.setSizeProgress(sizeProgress)
             }
 
             ACTION_RESET_RUN -> {
                 runState = RunState()
-                lastFrameSignature = 0L
-                unchangedFrameCount = 0
-                overlayManager.hideAll()
+                overlayManager.hide()
                 updateNotification("새 판 초기화 완료 · 1층 진입 대기 중")
             }
 
             ACTION_RELOAD_DATA -> {
                 repository.reload()
-                activePreset = routeRepository.getSelectedPreset()
-                if (overlayManager.isVisible() && (runState.currentFloor != null || runState.currentPackId != null)) {
-                    val pack = repository.getPackById(runState.currentPackId)
-                    val targets = routeRepository.getTargetGiftIdsForPack(activePreset, pack?.packId, runState.currentFloor)
-                    overlayManager.showOrUpdate(pack, runState.acquiredGiftIds, targets)
-                }
+                val pack = repository.getPackById(runState.currentPackId)
+                overlayManager.showOrUpdate(pack, runState.acquiredGiftIds)
             }
 
             ACTION_PREVIEW -> {
@@ -207,7 +180,7 @@ class OverlayCaptureService : Service() {
             ACTION_STOP -> {
                 keepStandbyNotification = true
                 stopProjectionResources()
-                overlayManager.hideAll()
+                overlayManager.hide()
                 stopForegroundCompat()
                 showStandbyNotification(this)
                 stopSelf()
@@ -216,7 +189,7 @@ class OverlayCaptureService : Service() {
             ACTION_DISMISS_NOTIF -> {
                 keepStandbyNotification = false
                 stopProjectionResources()
-                overlayManager.hideAll()
+                overlayManager.hide()
                 stopForegroundCompat()
                 val nm = getSystemService(NotificationManager::class.java)
                 nm.cancel(NOTIF_ID)
@@ -273,7 +246,7 @@ class OverlayCaptureService : Service() {
         val projection = mediaProjection ?: return
         val metrics = ScreenLayoutCalculator.getSafeMetrics(this)
         // 고해상도(S26 Ultra QHD+)에서도 메모리·배터리 절약을 위해 가로 최대 1280px 기준으로 다운스케일 캡처
-        val scale = if (metrics.widthPx > 1280) 1280f / metrics.widthPx else 1f
+        val scale = if (metrics.widthPx > 1920) 1920f / metrics.widthPx else 1f
         val capW = (metrics.widthPx * scale).toInt().coerceAtLeast(320)
         val capH = (metrics.heightPx * scale).toInt().coerceAtLeast(180)
         val dpi = resources.displayMetrics.densityDpi
@@ -344,14 +317,6 @@ class OverlayCaptureService : Service() {
         try {
             val metrics = ScreenLayoutCalculator.getSafeMetrics(this)
             val sameOrientation = (bitmap.width >= bitmap.height) == (metrics.widthPx >= metrics.heightPx)
-            if (!sameOrientation) {
-                // 세로(메인)에서 시작 후 가로(게임)로 전환됐는데 onConfigurationChanged가 누락된 경우 즉시 가상 디스플레이 리사이즈
-                createOrResizeVirtualDisplay()
-                withContext(Dispatchers.Main) {
-                    overlayManager.refreshLayoutForOrientationChange()
-                }
-                return
-            }
             val scaleX = if (sameOrientation) {
                 bitmap.width.toFloat() / metrics.widthPx.coerceAtLeast(1)
             } else {
@@ -360,17 +325,7 @@ class OverlayCaptureService : Service() {
             val scaledSafeLeft = if (sameOrientation) (metrics.safeLeft * scaleX).toInt() else 0
             val scaledSafeRight = if (sameOrientation) (metrics.safeRight * scaleX).toInt() else 0
 
-            // 초고속 픽셀 시그니처 비교: 화면 변화가 없으면 OCR 생략 (배터리 절감 + 빠른 폴링)
-            val sig = computeFrameSignature(bitmap)
-            if (sig == lastFrameSignature && unchangedFrameCount < 5) {
-                unchangedFrameCount++
-                return
-            }
-            lastFrameSignature = sig
-            unchangedFrameCount = 0
-
-            val alreadyInDungeon = runState.currentFloor != null || runState.currentPackId != null
-            val result = analyzer.analyzeFrame(bitmap, scaledSafeLeft, scaledSafeRight, skipObsCheck = alreadyInDungeon)
+            val result = analyzer.analyzeFrame(bitmap, scaledSafeLeft, scaledSafeRight)
             var stateChanged = false
 
             if (result.newlyAcquiredGiftIds.isNotEmpty()) {
@@ -379,22 +334,6 @@ class OverlayCaptureService : Service() {
                     runState = runState.copy(acquiredGiftIds = merged)
                     stateChanged = true
                 }
-            }
-
-            if (result.isPackSelectVisible) {
-                nonMapFrameCount = 0
-                val displayFloor = result.detectedFloor ?: runState.currentFloor?.let { (it + 1).coerceAtMost(15) }
-                if (displayFloor == 1) {
-                    runState = runState.copy(currentFloor = null, currentPackId = null)
-                }
-                withContext(Dispatchers.Main) {
-                    if (displayFloor != null && displayFloor >= 5) {
-                        overlayManager.hideAll()
-                    } else {
-                        overlayManager.showPackSelectRoute(activePreset, displayFloor)
-                    }
-                }
-                return
             }
 
             val keepOverlayVisible = result.isDungeonMapVisible || result.isShopOrRestVisible
@@ -415,30 +354,20 @@ class OverlayCaptureService : Service() {
             }
 
             val pack = repository.getPackById(runState.currentPackId)
-            if (pack != null && pack.gifts.isNotEmpty()) {
-                for (g in pack.gifts) {
-                    if (repository.loadGiftIcon(g) == null) {
-                        repository.loadGiftIconRemoteOrCache(g)
-                    }
-                }
-            }
-            val targetGiftIds = routeRepository.getTargetGiftIdsForPack(activePreset, pack?.packId, runState.currentFloor)
 
-            val hasEnteredFloor = runState.currentFloor != null || runState.currentPackId != null
-            if (keepOverlayVisible && hasEnteredFloor) {
+            if (keepOverlayVisible) {
                 if (stateChanged || !overlayManager.isVisible()) {
                     withContext(Dispatchers.Main) {
                         overlayManager.showOrUpdate(
                             pack,
                             runState.acquiredGiftIds,
-                            targetGiftIds = targetGiftIds,
                             showEmptyMessage = pack == null
                         )
                     }
                 }
-            } else if (!hasEnteredFloor || nonMapFrameCount >= 2) {
+            } else if (nonMapFrameCount >= 2 && overlayManager.isVisible()) {
                 withContext(Dispatchers.Main) {
-                    overlayManager.hideAll()
+                    overlayManager.hide()
                 }
             }
 
@@ -450,23 +379,6 @@ class OverlayCaptureService : Service() {
         } finally {
             bitmap.recycle()
         }
-    }
-
-    private fun computeFrameSignature(bmp: Bitmap): Long {
-        val w = bmp.width
-        val h = bmp.height
-        if (w < 8 || h < 8) return 0L
-        var hash = 1125899906842597L
-        for (ry in 1..4) {
-            val y = (h * ry) / 5
-            for (rx in 1..6) {
-                val x = (w * rx) / 7
-                // 미세한 1~2bit 노이즈를 무시하도록 상위 5비트만 양자화
-                val px = bmp.getPixel(x, y) and 0x00F8F8F8
-                hash = hash * 31L + px.toLong()
-            }
-        }
-        return hash
     }
 
     private fun stopProjectionResources() {
@@ -533,7 +445,7 @@ class OverlayCaptureService : Service() {
     override fun onDestroy() {
         serviceScope.cancel()
         runCatching { analyzer.close() }
-        overlayManager.hideAll()
+        overlayManager.hide()
         stopProjectionResources()
         if (keepStandbyNotification) {
             showStandbyNotification(this)

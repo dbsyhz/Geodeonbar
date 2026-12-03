@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import com.google.gson.Gson
-import com.limbus.giftoverlay.BuildConfig
 import com.limbus.giftoverlay.model.GiftData
 import com.limbus.giftoverlay.model.PackConfig
 import com.limbus.giftoverlay.model.PackData
@@ -13,7 +12,6 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.min
 import kotlin.math.sqrt
 
@@ -25,15 +23,14 @@ import kotlin.math.sqrt
 class PackRepository(private val context: Context) {
 
     companion object {
-        private val REPO: String = BuildConfig.GITHUB_REPO.ifBlank { "dbsyhz/Geodeonbar" }
-        private val GITHUB_RAW_BASE_MAIN =
-            "https://raw.githubusercontent.com/$REPO/main/app/src/main/assets/LimbusOverlay"
-        private val GITHUB_RAW_BASE_MASTER =
-            "https://raw.githubusercontent.com/$REPO/master/app/src/main/assets/LimbusOverlay"
-        private val GITHUB_LATEST_RELEASE_API =
-            "https://api.github.com/repos/$REPO/releases/latest"
-        private val ALLOWED_APK_PREFIX =
-            "https://github.com/$REPO/releases/download/"
+        private const val GITHUB_RAW_BASE_MAIN =
+            "https://raw.githubusercontent.com/dbsyhz/Geodeonbar/main/app/src/main/assets/LimbusOverlay"
+        private const val GITHUB_RAW_BASE_MASTER =
+            "https://raw.githubusercontent.com/dbsyhz/Geodeonbar/master/app/src/main/assets/LimbusOverlay"
+        private const val GITHUB_LATEST_RELEASE_API =
+            "https://api.github.com/repos/dbsyhz/Geodeonbar/releases/latest"
+        private const val ALLOWED_APK_PREFIX =
+            "https://github.com/dbsyhz/Geodeonbar/releases/download/"
     }
 
     data class SyncResult(
@@ -66,10 +63,7 @@ class PackRepository(private val context: Context) {
 
     private val gson = Gson()
     private var config: PackConfig = PackConfig()
-    private val iconCache = ConcurrentHashMap<String, Bitmap>()
-    private val packImageCache = ConcurrentHashMap<String, Bitmap>()
-    private val failedPackRemote: MutableSet<String> = ConcurrentHashMap.newKeySet()
-    private val failedGiftRemote: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val iconCache = mutableMapOf<String, Bitmap?>()
     private data class IconFeature(val spatial: FloatArray, val hist: FloatArray)
     private var iconVectorCache: List<Pair<GiftData, IconFeature>>? = null
 
@@ -79,28 +73,12 @@ class PackRepository(private val context: Context) {
     val iconsDir: File
         get() = File(dataDir, "icons")
 
-    val packIconsDir: File
-        get() = File(dataDir, "pack_icons")
-
     val jsonFile: File
         get() = File(dataDir, "packs.json")
-
-    /**
-     * 원격 packs.json의 상대 경로가 LimbusOverlay 폴더 바깥(../ 등)으로 벗어나지 않도록 검증합니다.
-     */
-    private fun safeDataFile(relPath: String): File? {
-        if (relPath.isBlank() || relPath.contains("..")) return null
-        return runCatching {
-            val baseCanon = dataDir.canonicalPath
-            val target = File(dataDir, relPath).canonicalFile
-            if (target.path.startsWith(baseCanon + File.separator)) target else null
-        }.getOrNull()
-    }
 
     fun ensureDefaultFilesAndLoad(): PackConfig {
         if (!dataDir.exists()) dataDir.mkdirs()
         if (!iconsDir.exists()) iconsDir.mkdirs()
-        if (!packIconsDir.exists()) packIconsDir.mkdirs()
 
         val assetRaw = runCatching {
             context.assets.open("LimbusOverlay/packs.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
@@ -119,9 +97,6 @@ class PackRepository(private val context: Context) {
 
     fun reload(): PackConfig {
         iconCache.clear()
-        packImageCache.clear()
-        failedPackRemote.clear()
-        failedGiftRemote.clear()
         iconVectorCache = null
         val raw = runCatching { jsonFile.readText(Charsets.UTF_8) }.getOrDefault("")
         config = runCatching { gson.fromJson(raw, PackConfig::class.java) }
@@ -154,7 +129,6 @@ class PackRepository(private val context: Context) {
 
         // 누락된 기프트 아이콘만 선택적으로 다운로드
         if (!iconsDir.exists()) iconsDir.mkdirs()
-        if (!packIconsDir.exists()) packIconsDir.mkdirs()
         var downloadedIcons = 0
         val bundledIcons = runCatching {
             context.assets.list("LimbusOverlay/icons")?.toSet().orEmpty()
@@ -163,38 +137,16 @@ class PackRepository(private val context: Context) {
         val seenIcons = mutableSetOf<String>()
         for (pack in remoteConfig.packs) {
             for (gift in pack.gifts) {
-                val rel = gift.icon.orEmpty()
+                val rel = gift.icon
                 if (rel.isBlank() || !seenIcons.add(rel)) continue
                 val fileName = File(rel).name
-                val localFile = safeDataFile(rel) ?: continue
+                val localFile = File(dataDir, rel)
                 if (localFile.exists() || bundledIcons.contains(fileName)) continue
                 val encodedName = URLEncoder.encode(fileName, "UTF-8").replace("+", "%20")
                 val iconUrl = "$baseUrl/icons/$encodedName"
                 if (downloadBinary(iconUrl, localFile)) {
                     downloadedIcons++
                 }
-            }
-        }
-
-
-        // 누락된 테마팩 커버 이미지도 선택적으로 다운로드 (저장소에 아직 폴더가 없으면 3회 연속 실패 시 빠르게 중단)
-        val bundledPackIcons = runCatching {
-            context.assets.list("LimbusOverlay/pack_icons")?.toSet().orEmpty()
-        }.getOrDefault(emptySet())
-        var consecutivePackMiss = 0
-        for (pack in remoteConfig.packs) {
-            if (consecutivePackMiss >= 3) break
-            val rel = pack.packImage.orEmpty().ifBlank { "pack_icons/${safeFileName(pack.packName)}.png" }
-            val fileName = File(rel).name
-            val localFile = safeDataFile(rel) ?: continue
-            if (localFile.exists() || bundledPackIcons.contains(fileName)) continue
-            val encodedName = URLEncoder.encode(fileName, "UTF-8").replace("+", "%20")
-            val packUrl = "$baseUrl/pack_icons/$encodedName"
-            if (downloadBinary(packUrl, localFile)) {
-                downloadedIcons++
-                consecutivePackMiss = 0
-            } else {
-                consecutivePackMiss++
             }
         }
 
@@ -302,22 +254,10 @@ class PackRepository(private val context: Context) {
             try {
                 if (conn.responseCode != HttpURLConnection.HTTP_OK) return false
                 outFile.parentFile?.mkdirs()
-                val tmp = File.createTempFile("dl_", ".tmp", outFile.parentFile)
-                try {
-                    conn.inputStream.use { input ->
-                        tmp.outputStream().use { output -> input.copyTo(output) }
-                    }
-                    if (tmp.length() > 100) {
-                        if (outFile.exists()) outFile.delete()
-                        tmp.renameTo(outFile)
-                    } else {
-                        tmp.delete()
-                        false
-                    }
-                } catch (e: Exception) {
-                    tmp.delete()
-                    false
+                conn.inputStream.use { input ->
+                    outFile.outputStream().use { output -> input.copyTo(output) }
                 }
+                outFile.length() > 100
             } finally {
                 conn.disconnect()
             }
@@ -335,11 +275,6 @@ class PackRepository(private val context: Context) {
             }
             try {
                 if (conn.responseCode != HttpURLConnection.HTTP_OK) return false
-                val finalUrl = conn.url
-                val host = finalUrl.host.lowercase()
-                if (finalUrl.protocol != "https" || (!host.endsWith("github.com") && !host.endsWith("githubusercontent.com"))) {
-                    return false
-                }
                 val total = conn.contentLengthLong
                 outFile.parentFile?.mkdirs()
                 var downloaded = 0L
@@ -385,138 +320,22 @@ class PackRepository(private val context: Context) {
         config.packs.firstOrNull { it.packId == packId }
 
     fun loadGiftIcon(gift: GiftData): Bitmap? {
-        val rel = gift.icon.orEmpty()
-        if (rel.isBlank()) return null
-        iconCache[rel]?.let { return it }
+        if (gift.icon.isBlank()) return null
+        if (iconCache.containsKey(gift.icon)) return iconCache[gift.icon]
 
-        val file = safeDataFile(rel)
-        val bmp = if (file != null && file.exists()) {
+        val file = File(dataDir, gift.icon)
+        val bmp = if (file.exists()) {
             BitmapFactory.decodeFile(file.absolutePath)
         } else {
             runCatching {
-                context.assets.open("LimbusOverlay/$rel").use {
+                context.assets.open("LimbusOverlay/${gift.icon}").use {
                     BitmapFactory.decodeStream(it)
                 }
             }.getOrNull()
         }
-        if (bmp != null) iconCache[rel] = bmp
+        iconCache[gift.icon] = bmp
         return bmp
     }
-
-    fun safeFileName(name: String): String =
-        name.replace(Regex("""[\\/:*?"<>|]"""), "_").trim()
-
-    fun loadPackImage(pack: PackData): Bitmap? {
-        packImageCache[pack.packId]?.let { return it }
-
-        val baseName = safeFileName(pack.packName)
-        val candidates = buildList {
-            val customImg = pack.packImage.orEmpty()
-            if (customImg.isNotBlank()) add(customImg)
-            add("pack_icons/$baseName.png")
-            add("pack_icons/$baseName.webp")
-            add("pack_icons/$baseName.jpg")
-        }.distinct()
-
-        var bmp: Bitmap? = null
-        for (rel in candidates) {
-            val file = safeDataFile(rel)
-            if (file != null && file.exists()) {
-                bmp = decodeSampledFile(file, 320, 440)
-                if (bmp != null) break
-            }
-            bmp = decodeSampledAsset("LimbusOverlay/$rel", 320, 440)
-            if (bmp != null) break
-        }
-        if (bmp != null) packImageCache[pack.packId] = bmp
-        return bmp
-    }
-
-    /**
-     * 로컬 캐시에 없으면 GitHub 저장소(dbsyhz/Geodeonbar)에서 즉시 받아 로컬에 캐싱한 뒤 반환합니다. (IO 스레드 전용)
-     */
-    fun loadGiftIconRemoteOrCache(gift: GiftData): Bitmap? {
-        loadGiftIcon(gift)?.let { return it }
-        val rel = gift.icon.orEmpty().ifBlank { "icons/${safeFileName(gift.name)}.png" }
-        if (failedGiftRemote.contains(rel)) return null
-
-        val fileName = File(rel).name
-        val localFile = safeDataFile(rel) ?: return null
-        val encodedName = URLEncoder.encode(fileName, "UTF-8").replace("+", "%20")
-        for (base in listOf(GITHUB_RAW_BASE_MAIN, GITHUB_RAW_BASE_MASTER)) {
-            if (downloadBinary("$base/icons/$encodedName", localFile)) {
-                iconCache.remove(rel)
-                return loadGiftIcon(gift)
-            }
-        }
-        failedGiftRemote.add(rel)
-        return null
-    }
-
-    /**
-     * 팩 커버 이미지를 로컬 캐시에서 찾고, 없으면 GitHub 저장소에서 직접 다운로드해 캐싱한 뒤 반환합니다. (IO 스레드 전용)
-     */
-    fun loadPackImageRemoteOrCache(pack: PackData): Bitmap? {
-        loadPackImage(pack)?.let { return it }
-        if (failedPackRemote.contains(pack.packId)) return null
-
-        val baseName = safeFileName(pack.packName)
-        val candidateNames = buildList {
-            val custom = pack.packImage.orEmpty()
-            if (custom.isNotBlank()) add(File(custom).name)
-            add("$baseName.png")
-            add("$baseName.webp")
-            add("$baseName.jpg")
-        }.distinct()
-
-        for (fileName in candidateNames) {
-            val encodedName = URLEncoder.encode(fileName, "UTF-8").replace("+", "%20")
-            val localFile = File(packIconsDir, fileName)
-            val bases = listOf(GITHUB_RAW_BASE_MAIN, GITHUB_RAW_BASE_MASTER)
-            if (bases.any { base -> downloadBinary("$base/pack_icons/$encodedName", localFile) }) {
-                packImageCache.remove(pack.packId)
-                return loadPackImage(pack)
-            }
-        }
-        failedPackRemote.add(pack.packId)
-        return null
-    }
-
-
-    private fun decodeSampledFile(file: File, reqW: Int, reqH: Int): Bitmap? {
-        return runCatching {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(file.absolutePath, bounds)
-            val opts = BitmapFactory.Options().apply {
-                inSampleSize = calcSampleSize(bounds.outWidth, bounds.outHeight, reqW, reqH)
-            }
-            BitmapFactory.decodeFile(file.absolutePath, opts)
-        }.getOrNull()
-    }
-
-    private fun decodeSampledAsset(assetPath: String, reqW: Int, reqH: Int): Bitmap? {
-        return runCatching {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            context.assets.open(assetPath).use { BitmapFactory.decodeStream(it, null, bounds) }
-            val opts = BitmapFactory.Options().apply {
-                inSampleSize = calcSampleSize(bounds.outWidth, bounds.outHeight, reqW, reqH)
-            }
-            context.assets.open(assetPath).use { BitmapFactory.decodeStream(it, null, opts) }
-        }.getOrNull()
-    }
-
-    private fun calcSampleSize(w: Int, h: Int, reqW: Int, reqH: Int): Int {
-        var inSample = 1
-        if (h > reqH || w > reqW) {
-            val halfH = h / 2
-            val halfW = w / 2
-            while ((halfH / inSample) >= reqH && (halfW / inSample) >= reqW) {
-                inSample *= 2
-            }
-        }
-        return inSample
-    }
-
 
     /**
      * OCR 결과 문자열에서 가장 유사한 테마팩을 찾습니다. (띄어쓰기·특수문자·미세 오타 허용)
@@ -529,9 +348,7 @@ class PackRepository(private val context: Context) {
             .distinct()
         if (lines.isEmpty()) return null
 
-        var bestExactPack: PackData? = null
-        var bestExactLen = 0
-        var bestFuzzyPack: PackData? = null
+        var bestPack: PackData? = null
         var bestScore = Int.MAX_VALUE
 
         for (pack in config.packs) {
@@ -539,22 +356,19 @@ class PackRepository(private val context: Context) {
             for (cand in candidates) {
                 if (cand.isEmpty()) continue
                 for (line in lines) {
-                    if (line.contains(cand) || (cand.contains(line) && line.length >= cand.length - 1)) {
-                        if (cand.length > bestExactLen) {
-                            bestExactLen = cand.length
-                            bestExactPack = pack
-                        }
+                    if (line.contains(cand) || cand.contains(line) && line.length >= cand.length - 1) {
+                        return pack
                     }
                     val dist = levenshtein(line, cand)
                     val maxAllowed = if (cand.length <= 4) 1 else 2
                     if (dist <= maxAllowed && dist < bestScore) {
                         bestScore = dist
-                        bestFuzzyPack = pack
+                        bestPack = pack
                     }
                 }
             }
         }
-        return bestExactPack ?: bestFuzzyPack
+        return bestPack
     }
 
     /**

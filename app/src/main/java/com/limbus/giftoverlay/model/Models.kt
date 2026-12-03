@@ -12,8 +12,7 @@ data class PackData(
     @SerializedName("pack_name") val packName: String,
     @SerializedName("aliases") val aliases: List<String> = emptyList(),
     @SerializedName("floors") val floors: List<Int> = emptyList(),
-    @SerializedName("gifts") val gifts: List<GiftData> = emptyList(),
-    @SerializedName("pack_image") val packImage: String? = null
+    @SerializedName("gifts") val gifts: List<GiftData> = emptyList()
 )
 
 data class GiftData(
@@ -24,24 +23,11 @@ data class GiftData(
     @SerializedName("icon") val icon: String = ""
 )
 
-data class FloorPlan(
-    @SerializedName("floor") val floor: Int,
-    @SerializedName("pack_id") val packId: String,
-    @SerializedName("gift_ids") val giftIds: List<String> = emptyList()
-)
-
-data class RoutePreset(
-    @SerializedName("slot_index") val slotIndex: Int = 0,
-    @SerializedName("name") val name: String = "",
-    @SerializedName("max_floor") val maxFloor: Int = 15,
-    @SerializedName("floors") val floors: List<FloorPlan> = emptyList()
-)
-
-data class RoutePresetStore(
-    @SerializedName("selected_slot_index") val selectedSlotIndex: Int = 0,
-    @SerializedName("slots") val slots: List<RoutePreset> = emptyList()
-)
-
+/**
+ * 한 판(1~15층) 전체의 상태를 유지합니다.
+ * 시작 기프트 3개나 이전 층에서 얻은 기프트도 acquiredGiftIds에 누적되며,
+ * 해당 팩에 진입하는 즉시 빨간색으로 표시됩니다.
+ */
 data class RunState(
     val currentFloor: Int? = null,
     val currentPackId: String? = null,

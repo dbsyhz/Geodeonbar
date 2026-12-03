@@ -27,16 +27,6 @@
         </activity>
 
 
-        <activity
-            android:name=".RouteListActivity"
-            android:exported="false"
-            android:screenOrientation="unspecified" />
-
-        <activity
-            android:name=".RouteWizardActivity"
-            android:exported="false"
-            android:screenOrientation="unspecified" />
-
         <service
             android:name=".service.OverlayCaptureService"
             android:enabled="true"

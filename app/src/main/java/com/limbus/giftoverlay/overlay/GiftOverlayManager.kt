@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.PorterDuff
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.view.Gravity
@@ -12,14 +11,16 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.GridLayout
 import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.TextView
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.model.GiftData
 import com.limbus.giftoverlay.model.PackData
-import com.limbus.giftoverlay.model.RoutePreset
 import com.limbus.giftoverlay.util.ScreenLayoutCalculator
 
+/**
+ * 클릭 투과(FLAG_NOT_TOUCHABLE) + 해상도/펀치홀 자동 대응 반투명 오버레이 렌더러.
+ * 미획득 기프트는 반투명 원본, 획득 기프트는 빨간 틴트 + 빨간 테두리로 표시합니다.
+ */
 class GiftOverlayManager(
     private val context: Context,
     private val repository: PackRepository
@@ -29,48 +30,21 @@ class GiftOverlayManager(
     private var gridLayout: GridLayout? = null
     private var layoutParams: WindowManager.LayoutParams? = null
 
-    private var routeOverlayView: LinearLayout? = null
-    private var routeOverlayParams: WindowManager.LayoutParams? = null
-
-    private var currentAlpha: Float = 1.0f
-    private var currentSizeProgress: Int = 30
+    private var currentAlpha: Float = 0.65f
     private var lastPack: PackData? = null
-    private var lastRoutePreset: RoutePreset? = null
-    private var lastRouteFloor: Int? = null
     private var lastAcquiredIds: Set<String> = emptySet()
-    private var lastTargetIds: Set<String> = emptySet()
     private var lastShowEmptyMessage: Boolean = false
 
     fun isVisible(): Boolean = rootView != null
 
     fun setAlpha(alpha: Float) {
-        currentAlpha = alpha.coerceIn(0.30f, 1.0f)
+        currentAlpha = alpha.coerceIn(0.25f, 0.95f)
         rootView?.alpha = currentAlpha
-        routeOverlayView?.alpha = currentAlpha
     }
 
-    fun setSizeProgress(progress: Int) {
-        currentSizeProgress = progress.coerceIn(0, 100)
-        if (rootView != null && (lastPack != null || lastShowEmptyMessage)) {
-            showOrUpdate(lastPack, lastAcquiredIds, lastTargetIds, lastShowEmptyMessage)
-        }
-        if (routeOverlayView != null && lastRoutePreset != null) {
-            showPackSelectRoute(lastRoutePreset, lastRouteFloor)
-        }
-    }
-
-    private fun currentSizeScale(): Float = ScreenLayoutCalculator.sizeProgressToScale(currentSizeProgress)
-
-    fun showOrUpdate(
-        pack: PackData?,
-        acquiredGiftIds: Set<String>,
-        targetGiftIds: Set<String> = emptySet(),
-        showEmptyMessage: Boolean = false
-    ) {
-        hidePackSelectRoute()
+    fun showOrUpdate(pack: PackData?, acquiredGiftIds: Set<String>, showEmptyMessage: Boolean = false) {
         lastPack = pack
         lastAcquiredIds = acquiredGiftIds
-        lastTargetIds = targetGiftIds
         lastShowEmptyMessage = showEmptyMessage
 
         val gifts = pack?.gifts.orEmpty()
@@ -81,7 +55,7 @@ class GiftOverlayManager(
         }
 
         val metrics = ScreenLayoutCalculator.getSafeMetrics(context)
-        val spec = ScreenLayoutCalculator.computeOverlayLayout(metrics, currentSizeScale())
+        val spec = ScreenLayoutCalculator.computeOverlayLayout(metrics)
 
         if (rootView == null) {
             createOverlayWindow(spec)
@@ -92,110 +66,13 @@ class GiftOverlayManager(
         if (shouldShowEmpty) {
             renderEmptyState(spec)
         } else {
-            renderGifts(gifts, acquiredGiftIds, targetGiftIds, spec)
+            renderGifts(gifts, acquiredGiftIds, spec)
         }
-    }
-
-    fun showPackSelectRoute(preset: RoutePreset?, currentFloor: Int?) {
-        hide()
-        if (currentFloor == null || currentFloor !in 1..4) {
-            hidePackSelectRoute()
-            return
-        }
-        val currentPlan = preset?.floors?.firstOrNull { it.floor == currentFloor }
-        lastRoutePreset = preset
-        lastRouteFloor = currentFloor
-        val packName = repository.getPackById(currentPlan?.packId)?.packName
-        if (packName.isNullOrBlank()) {
-            hidePackSelectRoute()
-            return
-        }
-
-        val metrics = ScreenLayoutCalculator.getSafeMetrics(context)
-        val h = metrics.heightPx.toFloat()
-        val scale = currentSizeScale()
-        val pad = (h * 0.014f * scale).toInt().coerceAtLeast(6)
-
-        val panel = routeOverlayView ?: LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            alpha = currentAlpha
-            setPadding(pad, pad, pad, pad)
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#D6161110"))
-                setStroke(2, Color.parseColor("#C89B54"))
-                cornerRadius = pad * 0.7f
-            }
-        }
-        panel.removeAllViews()
-
-        val tv = TextView(context).apply {
-            text = packName
-            textSize = (12.2f * scale).coerceIn(8.5f, 24f)
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#FFD97D"))
-            setPadding(2, 2, 2, 2)
-            maxLines = 1
-        }
-        panel.addView(tv)
-
-        if (panel.childCount == 0) {
-            hidePackSelectRoute()
-            return
-        }
-
-        val typeFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-        } else {
-            @Suppress("DEPRECATION")
-            WindowManager.LayoutParams.TYPE_PHONE
-        }
-
-        // 좌측 상단 '테마팩 관측' 버튼 바로 오른쪽 빈 공간에 배치
-        val xFromLeft = maxOf(metrics.safeLeft + (h * 0.39f).toInt(), (h * 0.45f).toInt())
-        val yFromTop = (h * 0.036f).toInt()
-
-        if (routeOverlayView == null) {
-            val params = WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                typeFlag,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                PixelFormat.TRANSLUCENT
-            ).apply {
-                gravity = Gravity.TOP or Gravity.START
-                x = xFromLeft
-                y = yFromTop
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    layoutInDisplayCutoutMode =
-                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                }
-            }
-            runCatching { windowManager.addView(panel, params) }
-            routeOverlayView = panel
-            routeOverlayParams = params
-        } else {
-            routeOverlayParams?.let { params ->
-                params.x = xFromLeft
-                params.y = yFromTop
-                runCatching { windowManager.updateViewLayout(panel, params) }
-            }
-        }
-    }
-
-    fun hidePackSelectRoute() {
-        routeOverlayView?.let { v ->
-            runCatching { windowManager.removeView(v) }
-        }
-        routeOverlayView = null
-        routeOverlayParams = null
     }
 
     fun refreshLayoutForOrientationChange() {
         if (rootView != null && (lastPack != null || lastShowEmptyMessage)) {
-            showOrUpdate(lastPack, lastAcquiredIds, lastTargetIds, lastShowEmptyMessage)
+            showOrUpdate(lastPack, lastAcquiredIds, lastShowEmptyMessage)
         }
     }
 
@@ -206,11 +83,6 @@ class GiftOverlayManager(
         rootView = null
         gridLayout = null
         layoutParams = null
-    }
-
-    fun hideAll() {
-        hide()
-        hidePackSelectRoute()
     }
 
     private fun createOverlayWindow(spec: ScreenLayoutCalculator.OverlayLayoutSpec) {
@@ -276,7 +148,7 @@ class GiftOverlayManager(
 
         val tv = TextView(context).apply {
             text = "고유에깊 없음"
-            textSize = (11f * currentSizeScale()).coerceIn(8f, 20f)
+            textSize = 11f
             setTextColor(Color.parseColor("#E6DDD0"))
             setPadding(spec.paddingPx, spec.paddingPx / 2, spec.paddingPx, spec.paddingPx / 2)
         }
@@ -286,7 +158,6 @@ class GiftOverlayManager(
     private fun renderGifts(
         gifts: List<GiftData>,
         acquiredGiftIds: Set<String>,
-        targetGiftIds: Set<String>,
         spec: ScreenLayoutCalculator.OverlayLayoutSpec
     ) {
         val grid = gridLayout ?: return
@@ -300,19 +171,6 @@ class GiftOverlayManager(
             val row = idx % maxRowsPerCol
             val col = idx / maxRowsPerCol
             val isAcquired = acquiredGiftIds.contains(gift.id)
-            val isTarget = !isAcquired && targetGiftIds.contains(gift.id)
-
-            val bgColor = when {
-                isAcquired -> Color.parseColor("#AA8B1111")
-                isTarget -> Color.parseColor("#AA133B7C")
-                else -> Color.parseColor("#881E1E26")
-            }
-            val borderColor = when {
-                isAcquired -> Color.parseColor("#FFFF3B30")
-                isTarget -> Color.parseColor("#FF3B82F6")
-                else -> Color.parseColor("#66C9A96E")
-            }
-
             val cell = FrameLayout(context).apply {
                 val lp = GridLayout.LayoutParams(
                     GridLayout.spec(row),
@@ -324,8 +182,11 @@ class GiftOverlayManager(
                 }
                 layoutParams = lp
                 background = GradientDrawable().apply {
-                    setColor(bgColor)
-                    setStroke(spec.borderWidthPx, borderColor)
+                    setColor(if (isAcquired) Color.parseColor("#AA8B1111") else Color.parseColor("#881E1E26"))
+                    setStroke(
+                        spec.borderWidthPx,
+                        if (isAcquired) Color.parseColor("#FFFF3B30") else Color.parseColor("#66C9A96E")
+                    )
                     cornerRadius = spec.iconSizePx * 0.14f
                 }
             }
@@ -342,14 +203,15 @@ class GiftOverlayManager(
                     }
                     scaleType = ImageView.ScaleType.CENTER_CROP
                     setImageBitmap(bmp)
-                    when {
-                        isAcquired -> setColorFilter(Color.parseColor("#88FF1E1E"), PorterDuff.Mode.SRC_ATOP)
-                        isTarget -> setColorFilter(Color.parseColor("#882563EB"), PorterDuff.Mode.SRC_ATOP)
-                        else -> clearColorFilter()
+                    if (isAcquired) {
+                        setColorFilter(Color.parseColor("#88FF1E1E"), PorterDuff.Mode.SRC_ATOP)
+                    } else {
+                        clearColorFilter()
                     }
                 }
                 cell.addView(iv)
             } else {
+                // 아이콘 PNG를 아직 넣지 않은 경우에도 깨지지 않도록 짧은 이름 배지 표시
                 val tv = TextView(context).apply {
                     layoutParams = FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.MATCH_PARENT,
@@ -358,7 +220,7 @@ class GiftOverlayManager(
                     gravity = Gravity.CENTER
                     text = gift.name.take(3)
                     textSize = 9f
-                    setTextColor(if (isAcquired || isTarget) Color.WHITE else Color.parseColor("#F0E6D2"))
+                    setTextColor(if (isAcquired) Color.WHITE else Color.parseColor("#F0E6D2"))
                     maxLines = 2
                 }
                 cell.addView(tv)

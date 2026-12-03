@@ -20,10 +20,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.limbus.giftoverlay.data.PackRepository
-import com.limbus.giftoverlay.data.RoutePresetRepository
 import com.limbus.giftoverlay.databinding.ActivityMainBinding
 import com.limbus.giftoverlay.service.OverlayCaptureService
-import com.limbus.giftoverlay.util.LimbusButtonEffects
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,15 +32,9 @@ import java.io.File
 
 class MainActivity : AppCompatActivity() {
 
-    companion object {
-        private var introPlayed = false
-    }
-
     private lateinit var binding: ActivityMainBinding
     private lateinit var repository: PackRepository
-    private lateinit var routeRepository: RoutePresetRepository
-    private var currentAlpha: Float = 1.0f
-    private var currentSizeProgress: Int = 30
+    private var currentAlpha: Float = 0.65f
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private val notificationPermissionLauncher = registerForActivityResult(
@@ -60,7 +52,6 @@ class MainActivity : AppCompatActivity() {
                 putExtra(OverlayCaptureService.EXTRA_RESULT_CODE, result.resultCode)
                 putExtra(OverlayCaptureService.EXTRA_RESULT_DATA, result.data)
                 putExtra(OverlayCaptureService.EXTRA_ALPHA, currentAlpha)
-                putExtra(OverlayCaptureService.EXTRA_SIZE_PROGRESS, currentSizeProgress)
             }
             ContextCompat.startForegroundService(this, intent)
             binding.tvStatus.text = "실행 중"
@@ -75,34 +66,11 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         repository = PackRepository(this).also { it.ensureDefaultFilesAndLoad() }
-        routeRepository = RoutePresetRepository(this)
-        val prefs = getSharedPreferences("geodeonbar_prefs", Context.MODE_PRIVATE)
-        currentSizeProgress = prefs.getInt("overlay_size_progress", 30).coerceIn(0, 100)
-        binding.seekOverlaySize.progress = currentSizeProgress
-        binding.tvSizeLabel.text = "오버레이 크기 $currentSizeProgress"
         setupListeners()
-        LimbusButtonEffects.applyToAllButtons(binding.root)
-        updateRouteButtonLabel()
         OverlayCaptureService.showStandbyNotification(this)
-        val isAutoStart = intent?.getBooleanExtra(OverlayCaptureService.EXTRA_AUTO_START, false) == true
-        if (!introPlayed && !isAutoStart) {
-            introPlayed = true
-            binding.trainIntroView.playIntro { }
-        }
         handleAutoStartIntent(intent)
         checkGitHubAutoUpdate()
         checkAppReleaseUpdate()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        updateRouteButtonLabel()
-    }
-
-    private fun updateRouteButtonLabel() {
-        val preset = routeRepository.getSelectedPreset()
-        val label = preset.name.ifBlank { "슬롯 ${preset.slotIndex + 1}" }
-        binding.btnRouteList.text = "루트 · $label"
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -152,10 +120,6 @@ class MainActivity : AppCompatActivity() {
             binding.tvStatus.text = "초기화 완료"
         }
 
-        binding.btnRouteList.setOnClickListener {
-            startActivity(Intent(this, RouteListActivity::class.java))
-        }
-
         binding.seekAlpha.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 currentAlpha = (30 + progress) / 100f
@@ -173,33 +137,11 @@ class MainActivity : AppCompatActivity() {
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
         })
-
-        binding.seekOverlaySize.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                currentSizeProgress = progress.coerceIn(0, 100)
-                binding.tvSizeLabel.text = "오버레이 크기 $currentSizeProgress"
-                if (fromUser) {
-                    getSharedPreferences("geodeonbar_prefs", Context.MODE_PRIVATE)
-                        .edit()
-                        .putInt("overlay_size_progress", currentSizeProgress)
-                        .apply()
-                    runCatching {
-                        startService(
-                            Intent(this@MainActivity, OverlayCaptureService::class.java)
-                                .setAction(OverlayCaptureService.ACTION_SET_SIZE)
-                                .putExtra(OverlayCaptureService.EXTRA_SIZE_PROGRESS, currentSizeProgress)
-                        )
-                    }
-                }
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-        })
     }
 
     private fun checkGitHubAutoUpdate() {
         uiScope.launch {
-            val res = withContext(Dispatchers.IO) { runCatching { repository.syncFromGitHub() }.getOrNull() } ?: return@launch
+            val res = withContext(Dispatchers.IO) { repository.syncFromGitHub() }
             if (res.updated) {
                 runCatching {
                     startService(
@@ -214,12 +156,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun checkAppReleaseUpdate() {
         val currentVersion = runCatching {
-            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.3"
-        }.getOrDefault("1.0.3")
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.1"
+        }.getOrDefault("1.0.1")
 
         uiScope.launch {
             val release = withContext(Dispatchers.IO) {
-                runCatching { repository.checkLatestRelease(currentVersion) }.getOrNull()
+                repository.checkLatestRelease(currentVersion)
             } ?: return@launch
 
             if (isFinishing || isDestroyed) return@launch
