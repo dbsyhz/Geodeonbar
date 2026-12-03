@@ -7,12 +7,15 @@ android {
     namespace = "com.limbus.giftoverlay"
     compileSdk = 35
 
+    val githubRepo = System.getenv("GITHUB_REPOSITORY")?.takeIf { it.contains("/") } ?: "dbsyhz/Geodeonbar"
+
     defaultConfig {
         applicationId = "com.limbus.giftoverlay"
+        buildConfigField("String", "GITHUB_REPO", "\"$githubRepo\"")
         minSdk = 29
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.0.3"
     }
 
     val keystorePath = System.getenv("SIGNING_KEYSTORE_PATH")
@@ -59,6 +62,7 @@ android {
 
     buildFeatures {
         viewBinding = true
+        buildConfig = true
     }
 }
 

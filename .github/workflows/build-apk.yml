@@ -23,6 +23,11 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Strip remote-loaded icons from APK assets (keeps APK lightweight)
+        run: |
+          rm -rf app/src/main/assets/LimbusOverlay/icons
+          rm -rf app/src/main/assets/LimbusOverlay/pack_icons
+
       - name: Decode signing keystore and build APK
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}

@@ -126,13 +126,30 @@
                         app:strokeWidth="1.1dp" />
                 </LinearLayout>
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnRouteList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minHeight="44dp"
+                    android:text="루트 목록"
+                    android:textColor="#F4DAA2"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="#1E1613"
+                    app:cornerRadius="4dp"
+                    app:strokeColor="#B88E4A"
+                    app:strokeWidth="1.2dp" />
+
                 <TextView
                     android:id="@+id/tvAlphaLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
+                    android:layout_marginTop="18dp"
                     android:gravity="center"
-                    android:text="투명도 65%"
+                    android:text="투명도 100%"
                     android:textColor="#E8D4AE"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -142,8 +159,30 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:max="65"
-                    android:progress="35"
+                    android:max="70"
+                    android:progress="70"
+                    android:progressBackgroundTint="#4A3A29"
+                    android:progressTint="#D4A559"
+                    android:thumbTint="#F4DAA2" />
+
+                <TextView
+                    android:id="@+id/tvSizeLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center"
+                    android:text="오버레이 크기 30"
+                    android:textColor="#E8D4AE"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <SeekBar
+                    android:id="@+id/seekOverlaySize"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:max="100"
+                    android:progress="30"
                     android:progressBackgroundTint="#4A3A29"
                     android:progressTint="#D4A559"
                     android:thumbTint="#F4DAA2" />
@@ -163,4 +202,11 @@
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
+
+    <com.limbus.giftoverlay.util.TrainIntroView
+        android:id="@+id/trainIntroView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:elevation="20dp"
+        android:visibility="gone" />
 </FrameLayout>
