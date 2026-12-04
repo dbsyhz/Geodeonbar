@@ -8,6 +8,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.view.Gravity
+import android.view.View
+import android.view.animation.OvershootInterpolator
 import android.view.WindowManager
 import androidx.core.content.res.ResourcesCompat
 import com.limbus.giftoverlay.R
@@ -39,6 +41,7 @@ class GiftOverlayManager(
     private var lastRoutePreset: RoutePreset? = null
     private var lastRouteFloor: Int? = null
     private var lastAcquiredIds: Set<String> = emptySet()
+    private var seenAcquiredIds: Set<String> = emptySet()
     private var lastTargetIds: Set<String> = emptySet()
     private var lastShowEmptyMessage: Boolean = false
 
@@ -71,6 +74,11 @@ class GiftOverlayManager(
         showEmptyMessage: Boolean = false
     ) {
         hidePackSelectRoute()
+        if (acquiredGiftIds.isEmpty()) {
+            seenAcquiredIds = emptySet()
+        }
+        val newlyAcquiredIds = acquiredGiftIds - seenAcquiredIds
+        seenAcquiredIds = seenAcquiredIds + acquiredGiftIds
         lastPack = pack
         lastAcquiredIds = acquiredGiftIds
         lastTargetIds = targetGiftIds
@@ -89,7 +97,7 @@ class GiftOverlayManager(
             createOverlayWindow(spec)
         }
 
-        renderGifts(gifts, acquiredGiftIds, targetGiftIds, spec)
+        renderGifts(gifts, acquiredGiftIds, newlyAcquiredIds, targetGiftIds, spec)
         updateWindowPosition(spec, gifts.size)
     }
 
@@ -126,7 +134,7 @@ class GiftOverlayManager(
         val tv = TextView(context).apply {
             text = packName
             textSize = (15.2f * scale).coerceIn(11.5f, 27f)
-            typeface = runCatching { ResourcesCompat.getFont(context, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT_BOLD
+            typeface = runCatching { ResourcesCompat.getFont(context, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT
             setTextColor(Color.parseColor("#F7DFA8"))
             setShadowLayer(3f, 0f, 1.5f, Color.BLACK)
             setPadding(4, 1, 4, 1)
@@ -269,6 +277,7 @@ class GiftOverlayManager(
     private fun renderGifts(
         gifts: List<GiftData>,
         acquiredGiftIds: Set<String>,
+        newlyAcquiredIds: Set<String>,
         targetGiftIds: Set<String>,
         spec: ScreenLayoutCalculator.OverlayLayoutSpec
     ) {
@@ -293,18 +302,20 @@ class GiftOverlayManager(
             val col = (idx / maxRowsPerCol).coerceAtMost(colCount - 1)
             val row = idx % maxRowsPerCol
             val isAcquired = acquiredGiftIds.contains(gift.id)
+            val isJustAcquired = isAcquired && newlyAcquiredIds.contains(gift.id)
             val isTarget = !isAcquired && targetGiftIds.contains(gift.id)
 
             val bgColor = when {
-                isAcquired -> Color.parseColor("#AA8B1111")
-                isTarget -> Color.parseColor("#AA133B7C")
+                isAcquired -> Color.parseColor("#AA161210")
+                isTarget -> Color.parseColor("#66523912")
                 else -> Color.parseColor("#881E1E26")
             }
             val borderColor = when {
-                isAcquired -> Color.parseColor("#FFFF3B30")
-                isTarget -> Color.parseColor("#FF3B82F6")
+                isAcquired -> Color.parseColor("#888C6F3F")
+                isTarget -> Color.parseColor("#FFF7D070")
                 else -> Color.parseColor("#66C9A96E")
             }
+            val strokePx = if (isTarget) (spec.borderWidthPx * 1.4f).toInt().coerceAtLeast(3) else spec.borderWidthPx
 
             val cell = FrameLayout(context).apply {
                 layoutParams = LinearLayout.LayoutParams(spec.iconSizePx, spec.iconSizePx).apply {
@@ -312,7 +323,7 @@ class GiftOverlayManager(
                 }
                 background = GradientDrawable().apply {
                     setColor(bgColor)
-                    setStroke(spec.borderWidthPx, borderColor)
+                    setStroke(strokePx, borderColor)
                     cornerRadius = spec.iconSizePx * 0.14f
                 }
             }
@@ -324,15 +335,15 @@ class GiftOverlayManager(
                         FrameLayout.LayoutParams.MATCH_PARENT,
                         FrameLayout.LayoutParams.MATCH_PARENT
                     ).apply {
-                        val inset = spec.borderWidthPx
+                        val inset = strokePx
                         setMargins(inset, inset, inset, inset)
                     }
                     scaleType = ImageView.ScaleType.CENTER_CROP
                     setImageBitmap(bmp)
-                    when {
-                        isAcquired -> setColorFilter(Color.parseColor("#88FF1E1E"), PorterDuff.Mode.SRC_ATOP)
-                        isTarget -> setColorFilter(Color.parseColor("#882563EB"), PorterDuff.Mode.SRC_ATOP)
-                        else -> clearColorFilter()
+                    if (isAcquired) {
+                        setColorFilter(Color.parseColor("#99000000"), PorterDuff.Mode.SRC_ATOP)
+                    } else {
+                        clearColorFilter()
                     }
                 }
                 cell.addView(iv)
@@ -346,10 +357,87 @@ class GiftOverlayManager(
                     text = gift.name.take(3)
                     textSize = 12f
                     typeface = runCatching { ResourcesCompat.getFont(context, R.font.limbus_body) }.getOrNull() ?: Typeface.DEFAULT
-                    setTextColor(if (isAcquired || isTarget) Color.WHITE else Color.parseColor("#F0E6D2"))
+                    setTextColor(
+                        when {
+                            isAcquired -> Color.parseColor("#88C8BCA6")
+                            isTarget -> Color.parseColor("#FFF4CC")
+                            else -> Color.parseColor("#F0E6D2")
+                        }
+                    )
                     maxLines = 2
                 }
                 cell.addView(tv)
+            }
+
+            if (isTarget) {
+                val starSize = (spec.iconSizePx * 0.34f).toInt().coerceAtLeast(10)
+                val starBadge = ImageView(context).apply {
+                    setImageResource(R.drawable.ic_gift_target_star)
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    layoutParams = FrameLayout.LayoutParams(starSize, starSize, Gravity.TOP or Gravity.END).apply {
+                        val m = (spec.borderWidthPx * 0.8f).toInt().coerceAtLeast(1)
+                        topMargin = m
+                        marginEnd = m
+                    }
+                }
+                cell.addView(starBadge)
+            }
+
+            if (isAcquired) {
+                val checkSize = (spec.iconSizePx * 0.62f).toInt().coerceAtLeast(14)
+                val checkView = ImageView(context).apply {
+                    setImageResource(R.drawable.ic_gift_acquired_check)
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    layoutParams = FrameLayout.LayoutParams(checkSize, checkSize, Gravity.CENTER)
+                }
+                cell.addView(checkView)
+
+                if (isJustAcquired) {
+                    val flashOverlay = View(context).apply {
+                        layoutParams = FrameLayout.LayoutParams(
+                            FrameLayout.LayoutParams.MATCH_PARENT,
+                            FrameLayout.LayoutParams.MATCH_PARENT
+                        )
+                        background = GradientDrawable().apply {
+                            setColor(Color.parseColor("#B8FFD86B"))
+                            cornerRadius = spec.iconSizePx * 0.14f
+                        }
+                    }
+                    cell.addView(flashOverlay)
+
+                    cell.scaleX = 0.88f
+                    cell.scaleY = 0.88f
+                    cell.animate()
+                        .scaleX(1.18f)
+                        .scaleY(1.18f)
+                        .setDuration(110L)
+                        .withEndAction {
+                            cell.animate()
+                                .scaleX(1f)
+                                .scaleY(1f)
+                                .setDuration(260L)
+                                .setInterpolator(OvershootInterpolator(2.6f))
+                                .start()
+                        }
+                        .start()
+
+                    checkView.scaleX = 1.85f
+                    checkView.scaleY = 1.85f
+                    checkView.alpha = 0f
+                    checkView.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .alpha(1f)
+                        .setDuration(280L)
+                        .setInterpolator(OvershootInterpolator(2.4f))
+                        .start()
+
+                    flashOverlay.animate()
+                        .alpha(0f)
+                        .setDuration(420L)
+                        .withEndAction { cell.removeView(flashOverlay) }
+                        .start()
+                }
             }
 
             colViews[col].addView(cell)

@@ -26,6 +26,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.res.ResourcesCompat
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -149,24 +150,7 @@ class RouteListActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             val displayName = slot.name.ifBlank { "슬롯 ${slot.slotIndex + 1}" }
-            AlertDialog.Builder(this)
-                .setTitle("루트 초기화")
-                .setMessage("'$displayName' 루트를 초기화할까요?\n저장된 층별 테마팩과 에고기프트 설정이 모두 지워집니다.")
-                .setPositiveButton("초기화") { _, _ ->
-                    routeRepository.saveSlot(
-                        slot.slotIndex,
-                        RoutePreset(
-                            slotIndex = slot.slotIndex,
-                            name = "",
-                            maxFloor = 15,
-                            floors = emptyList()
-                        )
-                    )
-                    reloadSlots()
-                    Toast.makeText(this, "'$displayName' 루트를 초기화했습니다.", Toast.LENGTH_SHORT).show()
-                }
-                .setNegativeButton("취소", null)
-                .show()
+            showResetConfirmDialog(slot, displayName)
         }
     }
 
@@ -319,7 +303,7 @@ class RouteListActivity : AppCompatActivity() {
                 }
                 text = if (fp.floor <= 4) "${fp.floor}F" else "5+"
                 textSize = 11.5f
-                setTypeface(null, Typeface.BOLD)
+                setTypeface(null, Typeface.NORMAL)
                 setTextColor(Color.parseColor("#FFF3DC"))
                 setPadding(dp(3), dp(1), dp(3), dp(1))
                 background = GradientDrawable().apply {
@@ -496,16 +480,108 @@ class RouteListActivity : AppCompatActivity() {
         }
     }
 
-    private fun showSlotSetupDialog(slot: RoutePreset) {
-        val box = LinearLayout(this).apply {
+    private fun makeLimbusDialogBox(): LinearLayout {
+        return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(18), dp(20), dp(18))
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#181311"))
-                setStroke(dp(1), Color.parseColor("#A68246"))
-                cornerRadius = dp(5).toFloat()
+            setBackgroundResource(R.drawable.bg_rivet_panel)
+            setPadding(dp(22), dp(20), dp(22), dp(20))
+        }
+    }
+
+    private fun makeLimbusDialogTitle(titleText: String): TextView {
+        val titleFont = runCatching { ResourcesCompat.getFont(this, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT
+        return TextView(this).apply {
+            text = titleText
+            textSize = 20f
+            typeface = titleFont
+            setTextColor(Color.parseColor("#F4DAA2"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = dp(10)
             }
         }
+    }
+
+    private fun makeLimbusDialogButton(label: String, isCrimson: Boolean, onClick: () -> Unit): MaterialButton {
+        val titleFont = runCatching { ResourcesCompat.getFont(this, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT
+        return MaterialButton(this).apply {
+            text = label
+            textSize = 16f
+            typeface = titleFont
+            setTextColor(Color.parseColor(if (isCrimson) "#FFF6E5" else "#E6D2AE"))
+            insetTop = 0
+            insetBottom = 0
+            backgroundTintList = null
+            setBackgroundResource(if (isCrimson) R.drawable.bg_rivet_btn_crimson else R.drawable.bg_rivet_btn_dark)
+            setOnClickListener { onClick() }
+        }.also { LimbusButtonEffects.attachFlameEffect(it) }
+    }
+
+    private fun showLimbusDialog(box: LinearLayout): AlertDialog {
+        val dialog = AlertDialog.Builder(this)
+            .setView(box)
+            .create()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.show()
+        return dialog
+    }
+
+    private fun showResetConfirmDialog(slot: RoutePreset, displayName: String) {
+        val box = makeLimbusDialogBox()
+        box.addView(makeLimbusDialogTitle("루트 초기화"))
+
+        val msgTv = TextView(this).apply {
+            text = "'$displayName' 루트를 초기화할까요?\n저장된 층별 테마팩과 에고기프트 설정이 모두 지워집니다."
+            textSize = 15f
+            setTextColor(Color.parseColor("#D8C6A8"))
+            setLineSpacing(dp(3).toFloat(), 1f)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        box.addView(msgTv)
+
+        val btnRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(18)
+            }
+        }
+        lateinit var dialog: AlertDialog
+        val btnCancel = makeLimbusDialogButton("취소", isCrimson = false) { dialog.dismiss() }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(12) }
+        }
+        val btnConfirm = makeLimbusDialogButton("초기화", isCrimson = true) {
+            dialog.dismiss()
+            routeRepository.saveSlot(
+                slot.slotIndex,
+                RoutePreset(
+                    slotIndex = slot.slotIndex,
+                    name = "",
+                    maxFloor = 15,
+                    floors = emptyList()
+                )
+            )
+            reloadSlots()
+            Toast.makeText(this, "'$displayName' 루트를 초기화했습니다.", Toast.LENGTH_SHORT).show()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f)
+        }
+        btnRow.addView(btnCancel)
+        btnRow.addView(btnConfirm)
+        box.addView(btnRow)
+        dialog = showLimbusDialog(box)
+    }
+
+    private fun showSlotSetupDialog(slot: RoutePreset) {
+        val box = makeLimbusDialogBox()
+        box.addView(makeLimbusDialogTitle("루트 이름"))
 
         val etName = EditText(this).apply {
             hint = "이름"
@@ -513,75 +589,41 @@ class RouteListActivity : AppCompatActivity() {
             setText(slot.name.ifBlank { "루트 ${slot.slotIndex + 1}" })
             setTextColor(Color.parseColor("#F4E3C2"))
             textSize = 18f
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#0E0B0A"))
-                setStroke(dp(1), Color.parseColor("#8C6B3B"))
-                cornerRadius = dp(4).toFloat()
-            }
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setBackgroundResource(R.drawable.bg_rivet_status)
         }
         box.addView(etName)
 
         val btnRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = dp(14)
+                topMargin = dp(16)
             }
         }
 
-        val dialog = AlertDialog.Builder(this)
-            .setView(box)
-            .create()
-        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-
-        val btnCancel = MaterialButton(this).apply {
-            text = "취소"
-            textSize = 16.5f
-            setTextColor(Color.parseColor("#D8C29F"))
-            insetTop = 0
-            insetBottom = 0
-            cornerRadius = dp(4)
-            setBackgroundColor(Color.parseColor("#1B1412"))
-            strokeWidth = dp(1)
-            strokeColor = android.content.res.ColorStateList.valueOf(Color.parseColor("#6E5431"))
-            layoutParams = LinearLayout.LayoutParams(0, dp(42), 1f).apply {
-                marginEnd = dp(6)
-            }
-            setOnClickListener { dialog.dismiss() }
+        lateinit var dialog: AlertDialog
+        val btnCancel = makeLimbusDialogButton("취소", isCrimson = false) { dialog.dismiss() }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(12) }
         }
-
-        val btnConfirm = MaterialButton(this).apply {
-            text = "다음"
-            textSize = 16.5f
-            setTextColor(Color.parseColor("#FFF6E5"))
-            insetTop = 0
-            insetBottom = 0
-            cornerRadius = dp(4)
-            setBackgroundColor(Color.parseColor("#8A1C21"))
-            strokeWidth = dp(1)
-            strokeColor = android.content.res.ColorStateList.valueOf(Color.parseColor("#D9AD62"))
-            layoutParams = LinearLayout.LayoutParams(0, dp(42), 1f)
-            setOnClickListener {
-                val chosenName = etName.text?.toString()?.trim().orEmpty().ifBlank { "루트 ${slot.slotIndex + 1}" }
-                dialog.dismiss()
-                val intent = Intent(this@RouteListActivity, RouteWizardActivity::class.java).apply {
-                    putExtra(RouteWizardActivity.EXTRA_SLOT_INDEX, slot.slotIndex)
-                    putExtra(RouteWizardActivity.EXTRA_ROUTE_NAME, chosenName)
-                    putExtra(RouteWizardActivity.EXTRA_MAX_FLOOR, 15)
-                }
-                startActivity(intent)
+        val btnConfirm = makeLimbusDialogButton("다음", isCrimson = true) {
+            val chosenName = etName.text?.toString()?.trim().orEmpty().ifBlank { "루트 ${slot.slotIndex + 1}" }
+            dialog.dismiss()
+            val intent = Intent(this@RouteListActivity, RouteWizardActivity::class.java).apply {
+                putExtra(RouteWizardActivity.EXTRA_SLOT_INDEX, slot.slotIndex)
+                putExtra(RouteWizardActivity.EXTRA_ROUTE_NAME, chosenName)
+                putExtra(RouteWizardActivity.EXTRA_MAX_FLOOR, 15)
             }
+            startActivity(intent)
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f)
         }
-        LimbusButtonEffects.attachFlameEffect(btnCancel)
-        LimbusButtonEffects.attachFlameEffect(btnConfirm)
         btnRow.addView(btnCancel)
         btnRow.addView(btnConfirm)
         box.addView(btnRow)
-        dialog.show()
+        dialog = showLimbusDialog(box)
     }
 
     private fun showExportDialog(slot: RoutePreset) {
@@ -589,46 +631,96 @@ class RouteListActivity : AppCompatActivity() {
             Toast.makeText(this, "비어 있는 슬롯입니다.", Toast.LENGTH_SHORT).show()
             return
         }
-        AlertDialog.Builder(this)
-            .setTitle("내보내기")
-            .setItems(arrayOf("공유코드 복사", "파일로 저장")) { _, which ->
-                if (which == 0) {
-                    val code = routeRepository.encodeShareCode(slot, packRepository)
-                    val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("geodeonbar_route", code))
-                    Toast.makeText(this, "공유코드 복사 완료", Toast.LENGTH_SHORT).show()
-                } else {
-                    pendingFileSlotIndex = slot.slotIndex
-                    val safeName = slot.name.replace(Regex("[^A-Za-z0-9가-힣._-]"), "_").ifBlank { "route_${slot.slotIndex + 1}" }
-                    exportFileLauncher.launch("$safeName.json")
-                }
+        val box = makeLimbusDialogBox()
+        box.addView(makeLimbusDialogTitle("내보내기"))
+
+        lateinit var dialog: AlertDialog
+        val btnCopy = makeLimbusDialogButton("공유코드 복사", isCrimson = true) {
+            dialog.dismiss()
+            val code = routeRepository.encodeShareCode(slot, packRepository)
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("geodeonbar_route", code))
+            Toast.makeText(this, "공유코드 복사 완료", Toast.LENGTH_SHORT).show()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)).apply {
+                bottomMargin = dp(10)
             }
-            .show()
+        }
+        val btnFile = makeLimbusDialogButton("파일로 저장", isCrimson = false) {
+            dialog.dismiss()
+            pendingFileSlotIndex = slot.slotIndex
+            val safeName = slot.name.replace(Regex("[^A-Za-z0-9가-힣._-]"), "_").ifBlank { "route_${slot.slotIndex + 1}" }
+            exportFileLauncher.launch("$safeName.json")
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46))
+        }
+        box.addView(btnCopy)
+        box.addView(btnFile)
+        dialog = showLimbusDialog(box)
     }
 
     private fun showImportDialog(slotIndex: Int) {
-        AlertDialog.Builder(this)
-            .setTitle("가져오기")
-            .setItems(arrayOf("공유코드 붙여넣기", "파일 불러오기")) { _, which ->
-                if (which == 0) {
-                    val et = EditText(this).apply {
-                        hint = "GDB1:..."
-                        setPadding(dp(14), dp(12), dp(14), dp(12))
-                    }
-                    AlertDialog.Builder(this)
-                        .setTitle("공유코드 입력")
-                        .setView(et)
-                        .setPositiveButton("적용") { _, _ ->
-                            applyImportedData(slotIndex, et.text?.toString().orEmpty())
-                        }
-                        .setNegativeButton("취소", null)
-                        .show()
-                } else {
-                    pendingFileSlotIndex = slotIndex
-                    importFileLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
-                }
+        val box = makeLimbusDialogBox()
+        box.addView(makeLimbusDialogTitle("가져오기"))
+
+        lateinit var dialog: AlertDialog
+        val btnCode = makeLimbusDialogButton("공유코드 붙여넣기", isCrimson = true) {
+            dialog.dismiss()
+            showShareCodeInputDialog(slotIndex)
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)).apply {
+                bottomMargin = dp(10)
             }
-            .show()
+        }
+        val btnFile = makeLimbusDialogButton("파일 불러오기", isCrimson = false) {
+            dialog.dismiss()
+            pendingFileSlotIndex = slotIndex
+            importFileLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46))
+        }
+        box.addView(btnCode)
+        box.addView(btnFile)
+        dialog = showLimbusDialog(box)
+    }
+
+    private fun showShareCodeInputDialog(slotIndex: Int) {
+        val box = makeLimbusDialogBox()
+        box.addView(makeLimbusDialogTitle("공유코드 입력"))
+
+        val et = EditText(this).apply {
+            hint = "GDB1:..."
+            setHintTextColor(Color.parseColor("#7D6B52"))
+            setTextColor(Color.parseColor("#F4E3C2"))
+            textSize = 15f
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setBackgroundResource(R.drawable.bg_rivet_status)
+        }
+        box.addView(et)
+
+        val btnRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(16)
+            }
+        }
+        lateinit var dialog: AlertDialog
+        val btnCancel = makeLimbusDialogButton("취소", isCrimson = false) { dialog.dismiss() }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(12) }
+        }
+        val btnApply = makeLimbusDialogButton("적용", isCrimson = true) {
+            dialog.dismiss()
+            applyImportedData(slotIndex, et.text?.toString().orEmpty())
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f)
+        }
+        btnRow.addView(btnCancel)
+        btnRow.addView(btnApply)
+        box.addView(btnRow)
+        dialog = showLimbusDialog(box)
     }
 
     private fun applyImportedData(slotIndex: Int, raw: String) {

@@ -153,7 +153,6 @@
                     android:text="수정"
                     android:textColor="#FFF3DC"
                     android:textSize="16.5sp"
-                    android:textStyle="bold"
                     app:backgroundTint="@null" />
 
                 <com.google.android.material.button.MaterialButton

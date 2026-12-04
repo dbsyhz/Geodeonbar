@@ -155,7 +155,6 @@
                     android:text="다음 층"
                     android:textColor="#FFF6E5"
                     android:textSize="15.5sp"
-                    android:textStyle="bold"
                     app:backgroundTint="@null" />
             </LinearLayout>
         </LinearLayout>

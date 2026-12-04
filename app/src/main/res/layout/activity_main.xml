@@ -78,7 +78,6 @@
                     android:text="시작"
                     android:textColor="#FFF6E5"
                     android:textSize="18sp"
-                    android:textStyle="bold"
                     app:backgroundTint="@null" />
 
                 <LinearLayout
@@ -101,7 +100,6 @@
                         android:text="중지"
                         android:textColor="#EED8B4"
                         android:textSize="16.5sp"
-                        android:textStyle="bold"
                         app:backgroundTint="@null" />
 
                     <com.google.android.material.button.MaterialButton
@@ -117,7 +115,6 @@
                         android:text="새 판 초기화"
                         android:textColor="#EED8B4"
                         android:textSize="16.5sp"
-                        android:textStyle="bold"
                         app:backgroundTint="@null" />
                 </LinearLayout>
 
@@ -133,19 +130,38 @@
                     android:text="루트 목록"
                     android:textColor="#F4DAA2"
                     android:textSize="16.5sp"
-                    android:textStyle="bold"
                     app:backgroundTint="@null" />
 
-                <TextView
-                    android:id="@+id/tvAlphaLabel"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
-                    android:gravity="center"
-                    android:text="투명도 100%"
-                    android:textColor="#E8D4AE"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="6dp">
+
+                    <TextView
+                        android:id="@+id/tvAlphaLabel"
+                        android:fontFamily="@font/limbus_title"
+                        app:fontFamily="@font/limbus_title"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="start|center_vertical"
+                        android:text="투명도 100%"
+                        android:textColor="#E8D4AE"
+                        android:textSize="16sp" />
+
+                    <ImageView
+                        android:id="@+id/btnResetAlpha"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="투명도 초기화"
+                        android:padding="4dp"
+                        android:src="@drawable/ic_reset_route"
+                        app:tint="#E8D4AE" />
+                </LinearLayout>
 
                 <SeekBar
                     android:id="@+id/seekAlpha"
@@ -158,16 +174,36 @@
                     android:progressTint="#D4A559"
                     android:thumbTint="#F4DAA2" />
 
-                <TextView
-                    android:id="@+id/tvSizeLabel"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
-                    android:gravity="center"
-                    android:text="오버레이 크기 30"
-                    android:textColor="#E8D4AE"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="6dp">
+
+                    <TextView
+                        android:id="@+id/tvSizeLabel"
+                        android:fontFamily="@font/limbus_title"
+                        app:fontFamily="@font/limbus_title"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="start|center_vertical"
+                        android:text="오버레이 크기 30"
+                        android:textColor="#E8D4AE"
+                        android:textSize="16sp" />
+
+                    <ImageView
+                        android:id="@+id/btnResetSize"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="오버레이 크기 초기화"
+                        android:padding="4dp"
+                        android:src="@drawable/ic_reset_route"
+                        app:tint="#E8D4AE" />
+                </LinearLayout>
 
                 <SeekBar
                     android:id="@+id/seekOverlaySize"
@@ -182,6 +218,8 @@
 
                 <TextView
                     android:id="@+id/tvStatus"
+                    android:fontFamily="@font/limbus_title"
+                    app:fontFamily="@font/limbus_title"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"

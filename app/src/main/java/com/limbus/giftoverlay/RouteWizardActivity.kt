@@ -465,32 +465,38 @@ class RouteWizardActivity : AppCompatActivity() {
         currentPackCards.clear()
 
         val floorPacks = getAvailablePacksForCurrentStep()
-        val gap = dp(5)
+        val gap = if (currentStep == STEP_EXTREME_POOL) dp(9) else dp(7)
         val cols = computeGridColumns(gap)
 
-        // 11~15층(익스트림)은 챕터 구분 없이 한 번에 전체 표시
-        if (currentStep == STEP_EXTREME_POOL) {
-            appendPackRows(container, floorPacks, gen, gap, cols)
-            return
+        val sections: List<Pair<String, List<PackData>>> = if (currentStep == STEP_EXTREME_POOL) {
+            val railwayPacks = floorPacks.filter {
+                resolveChapterSection(it) == "거울굴절철도" || it.packName.contains("호선")
+            }
+            val railwayIds = railwayPacks.map { it.packId }.toSet()
+            val extremePacks = floorPacks.filter { !railwayIds.contains(it.packId) }
+            listOf(
+                "거울굴절철도" to railwayPacks,
+                "익스트림 팩" to extremePacks
+            )
+        } else {
+            val grouped = floorPacks.groupBy { resolveChapterSection(it) }
+            CHAPTER_ORDER.map { title -> title to grouped[title].orEmpty() }
         }
 
-        val grouped = floorPacks.groupBy { resolveChapterSection(it) }
         var renderedSections = 0
-
-        for (sectionTitle in CHAPTER_ORDER) {
-            val sectionPacks = grouped[sectionTitle].orEmpty()
+        for ((sectionTitle, sectionPacks) in sections) {
             if (sectionPacks.isEmpty()) continue
 
             val headerTv = TextView(this).apply {
                 text = sectionTitle
                 textSize = 16f
-                typeface = runCatching { ResourcesCompat.getFont(this@RouteWizardActivity, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT_BOLD
+                typeface = runCatching { ResourcesCompat.getFont(this@RouteWizardActivity, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT
                 setTextColor(Color.parseColor("#E6C07B"))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
-                    topMargin = if (renderedSections == 0) dp(2) else dp(12)
+                    topMargin = if (renderedSections == 0) dp(2) else dp(14)
                     bottomMargin = dp(4)
                 }
             }
@@ -499,7 +505,7 @@ class RouteWizardActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     dp(1)
                 ).apply {
-                    bottomMargin = dp(8)
+                    bottomMargin = dp(9)
                 }
                 setBackgroundColor(Color.parseColor("#55C89B54"))
             }
@@ -569,7 +575,7 @@ class RouteWizardActivity : AppCompatActivity() {
                 setMargins(m, m, m, m)
             }
             textSize = 12.5f
-            setTypeface(null, Typeface.BOLD)
+            setTypeface(null, Typeface.NORMAL)
             setTextColor(Color.parseColor("#FFF6E5"))
             setPadding(dp(4), dp(1), dp(4), dp(1))
             background = GradientDrawable().apply {
@@ -593,6 +599,7 @@ class RouteWizardActivity : AppCompatActivity() {
         val labelView = TextView(this).apply {
             text = pack.packName
             textSize = 12.5f
+            minLines = 2
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             gravity = Gravity.CENTER
@@ -725,6 +732,32 @@ class RouteWizardActivity : AppCompatActivity() {
         }
         refreshPackSelectionVisuals()
         renderGiftIcons()
+        if (currentFocusedPackId() == pack.packId) {
+            ensurePackCardVisible(pack.packId)
+        }
+    }
+
+    private fun ensurePackCardVisible(packId: String) {
+        binding.scrollPackList.post {
+            if (isFinishing || isDestroyed) return@post
+            val cardView = currentPackCards.firstOrNull { it.pack.packId == packId }?.cardView ?: return@post
+            val scroll = binding.scrollPackList
+            val rect = android.graphics.Rect(0, 0, cardView.width, cardView.height)
+            runCatching {
+                scroll.offsetDescendantRectToMyCoords(cardView, rect)
+            }.onFailure { return@post }
+            val marginBottom = dp(12)
+            val marginTop = dp(8)
+            val visibleTop = scroll.scrollY
+            val visibleBottom = scroll.scrollY + scroll.height
+            if (rect.bottom + marginBottom > visibleBottom) {
+                val targetY = (rect.bottom + marginBottom - scroll.height).coerceAtLeast(0)
+                scroll.smoothScrollTo(0, targetY)
+            } else if (rect.top - marginTop < visibleTop) {
+                val targetY = (rect.top - marginTop).coerceAtLeast(0)
+                scroll.smoothScrollTo(0, targetY)
+            }
+        }
     }
 
     private fun handleMultiPoolClick(
@@ -782,7 +815,7 @@ class RouteWizardActivity : AppCompatActivity() {
             val maxF = pack.floors.maxOrNull() ?: currentStep
             text = if (minF == maxF) "${minF}F" else "${minF}-${maxF}F"
             textSize = 15f
-            setTypeface(null, Typeface.BOLD)
+            setTypeface(null, Typeface.NORMAL)
             setTextColor(Color.parseColor("#88D4AF6A"))
             setPadding(dp(7), dp(3), dp(7), dp(3))
             background = GradientDrawable().apply {
@@ -888,12 +921,12 @@ class RouteWizardActivity : AppCompatActivity() {
         val size = dp(54)
 
         for (gift in pack.gifts) {
-            val isBlue = activeGiftSet.contains(gift.id)
+            val isTarget = activeGiftSet.contains(gift.id)
             val cellBg = GradientDrawable().apply {
-                setColor(if (isBlue) Color.parseColor("#AA133B7C") else Color.parseColor("#881E1E26"))
+                setColor(if (isTarget) Color.parseColor("#66523912") else Color.parseColor("#881E1E26"))
                 setStroke(
-                    dp(2),
-                    if (isBlue) Color.parseColor("#FF3B82F6") else Color.parseColor("#66C9A96E")
+                    if (isTarget) dp(2) else dp(1),
+                    if (isTarget) Color.parseColor("#FFF7D070") else Color.parseColor("#66C9A96E")
                 )
                 cornerRadius = dp(6).toFloat()
             }
@@ -912,7 +945,7 @@ class RouteWizardActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER
                 text = gift.name.take(3)
                 textSize = 13f
-                setTextColor(if (isBlue) Color.WHITE else Color.parseColor("#F0E6D2"))
+                setTextColor(if (isTarget) Color.parseColor("#FFF4CC") else Color.parseColor("#F0E6D2"))
             }
             val iv = ImageView(this).apply {
                 layoutParams = FrameLayout.LayoutParams(
@@ -923,15 +956,21 @@ class RouteWizardActivity : AppCompatActivity() {
                     setMargins(inset, inset, inset, inset)
                 }
                 scaleType = ImageView.ScaleType.CENTER_CROP
-                if (isBlue) {
-                    setColorFilter(Color.parseColor("#882563EB"), PorterDuff.Mode.SRC_ATOP)
-                } else {
-                    clearColorFilter()
-                }
+                clearColorFilter()
                 visibility = View.GONE
+            }
+            val starBadge = ImageView(this).apply {
+                setImageResource(R.drawable.ic_gift_target_star)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                layoutParams = FrameLayout.LayoutParams(dp(16), dp(16), Gravity.TOP or Gravity.END).apply {
+                    topMargin = dp(2)
+                    marginEnd = dp(2)
+                }
+                visibility = if (isTarget) View.VISIBLE else View.GONE
             }
             cell.addView(tv)
             cell.addView(iv)
+            cell.addView(starBadge)
 
             LimbusButtonEffects.attachFlameEffectToView(cell, dp(6).toFloat())
             cell.setOnClickListener {
@@ -942,16 +981,25 @@ class RouteWizardActivity : AppCompatActivity() {
                     activeGiftSet.add(gift.id)
                     true
                 }
-                cellBg.setColor(if (nowSelected) Color.parseColor("#AA133B7C") else Color.parseColor("#881E1E26"))
+                cellBg.setColor(if (nowSelected) Color.parseColor("#66523912") else Color.parseColor("#881E1E26"))
                 cellBg.setStroke(
-                    dp(2),
-                    if (nowSelected) Color.parseColor("#FF3B82F6") else Color.parseColor("#66C9A96E")
+                    if (nowSelected) dp(2) else dp(1),
+                    if (nowSelected) Color.parseColor("#FFF7D070") else Color.parseColor("#66C9A96E")
                 )
-                tv.setTextColor(if (nowSelected) Color.WHITE else Color.parseColor("#F0E6D2"))
+                tv.setTextColor(if (nowSelected) Color.parseColor("#FFF4CC") else Color.parseColor("#F0E6D2"))
                 if (nowSelected) {
-                    iv.setColorFilter(Color.parseColor("#882563EB"), PorterDuff.Mode.SRC_ATOP)
+                    starBadge.visibility = View.VISIBLE
+                    starBadge.scaleX = 0.2f
+                    starBadge.scaleY = 0.2f
+                    starBadge.animate().cancel()
+                    starBadge.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(240L)
+                        .setInterpolator(OvershootInterpolator(2.8f))
+                        .start()
                 } else {
-                    iv.clearColorFilter()
+                    starBadge.visibility = View.GONE
                 }
                 val peak = if (nowSelected) 1.13f else 0.90f
                 cell.animate().cancel()

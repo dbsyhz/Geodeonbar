@@ -12,6 +12,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
+import android.view.HapticFeedbackConstants
+import android.view.animation.DecelerateInterpolator
 import android.widget.SeekBar
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -80,8 +82,12 @@ class MainActivity : AppCompatActivity() {
         currentSizeProgress = prefs.getInt("overlay_size_progress", 30).coerceIn(0, 100)
         binding.seekOverlaySize.progress = currentSizeProgress
         binding.tvSizeLabel.text = "오버레이 크기 $currentSizeProgress"
+        updateSliderResetIcons()
         setupListeners()
         LimbusButtonEffects.applyToAllButtons(binding.root)
+        val resetRadiusPx = 14f * resources.displayMetrics.density
+        LimbusButtonEffects.attachFlameEffectToView(binding.btnResetAlpha, resetRadiusPx)
+        LimbusButtonEffects.attachFlameEffectToView(binding.btnResetSize, resetRadiusPx)
         updateRouteButtonLabel()
         OverlayCaptureService.showStandbyNotification(this)
         val isAutoStart = intent?.getBooleanExtra(OverlayCaptureService.EXTRA_AUTO_START, false) == true &&
@@ -165,6 +171,7 @@ class MainActivity : AppCompatActivity() {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 currentAlpha = (30 + progress) / 100f
                 binding.tvAlphaLabel.text = "투명도 ${(currentAlpha * 100).toInt()}%"
+                updateSliderResetIcons()
                 if (fromUser && OverlayCaptureService.isServiceRunning) {
                     runCatching {
                         startService(
@@ -183,6 +190,7 @@ class MainActivity : AppCompatActivity() {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 currentSizeProgress = progress.coerceIn(0, 100)
                 binding.tvSizeLabel.text = "오버레이 크기 $currentSizeProgress"
+                updateSliderResetIcons()
                 if (fromUser) {
                     getSharedPreferences("geodeonbar_prefs", Context.MODE_PRIVATE)
                         .edit()
@@ -200,6 +208,51 @@ class MainActivity : AppCompatActivity() {
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
         })
+
+        binding.btnResetAlpha.setOnClickListener { v ->
+            v.rotation = 0f
+            v.animate().rotation(-360f).setDuration(320L).setInterpolator(DecelerateInterpolator()).start()
+            currentAlpha = 1.0f
+            binding.seekAlpha.progress = 70
+            binding.tvAlphaLabel.text = "투명도 100%"
+            updateSliderResetIcons()
+            if (OverlayCaptureService.isServiceRunning) {
+                runCatching {
+                    startService(
+                        Intent(this@MainActivity, OverlayCaptureService::class.java)
+                            .setAction(OverlayCaptureService.ACTION_SET_ALPHA)
+                            .putExtra(OverlayCaptureService.EXTRA_ALPHA, currentAlpha)
+                    )
+                }
+            }
+        }
+
+        binding.btnResetSize.setOnClickListener { v ->
+            v.rotation = 0f
+            v.animate().rotation(-360f).setDuration(320L).setInterpolator(DecelerateInterpolator()).start()
+            currentSizeProgress = 30
+            binding.seekOverlaySize.progress = 30
+            binding.tvSizeLabel.text = "오버레이 크기 30"
+            updateSliderResetIcons()
+            getSharedPreferences("geodeonbar_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .putInt("overlay_size_progress", 30)
+                .apply()
+            if (OverlayCaptureService.isServiceRunning) {
+                runCatching {
+                    startService(
+                        Intent(this@MainActivity, OverlayCaptureService::class.java)
+                            .setAction(OverlayCaptureService.ACTION_SET_SIZE)
+                            .putExtra(OverlayCaptureService.EXTRA_SIZE_PROGRESS, 30)
+                    )
+                }
+            }
+        }
+    }
+
+    private fun updateSliderResetIcons() {
+        binding.btnResetAlpha.alpha = if (binding.seekAlpha.progress == 70) 0.30f else 1.0f
+        binding.btnResetSize.alpha = if (currentSizeProgress == 30) 0.30f else 1.0f
     }
 
     private fun checkGitHubAutoUpdate() {
