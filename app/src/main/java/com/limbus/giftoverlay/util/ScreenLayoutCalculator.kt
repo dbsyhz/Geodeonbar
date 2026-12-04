@@ -250,7 +250,7 @@ object ScreenLayoutCalculator {
             packSelectHeader = clampRect(cx - refW * 0.24f, h * 0.01f, cx + refW * 0.24f, h * 0.145f),
             shopHeader = clampRect(0f, h * 0.01f, leftAnchor + h * 0.65f, h * 0.135f),
             enterButton = clampRect(rightAnchor - h * 0.46f, h * 0.72f, rightAnchor, h * 0.90f),
-            victoryHeader = clampRect(cx + refW * 0.05f, h * 0.05f, cx + refW * 0.48f, h * 0.25f)
+            victoryHeader = clampRect(cx + refW * 0.05f, h * 0.05f, rightAnchor, h * 0.27f)
         )
     }
 }

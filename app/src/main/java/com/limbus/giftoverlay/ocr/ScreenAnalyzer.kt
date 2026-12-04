@@ -67,6 +67,19 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         colorFilter = ColorMatrixColorFilter(gray)
     }
 
+    // 붉은색('전투 패배')과 금색('전투 승리') 글자가 어두운 배경 위에서 선명하게 드러나도록 R 채널 가중 모노크롬 필터
+    private val redGoldBoostPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+        val cm = ColorMatrix(
+            floatArrayOf(
+                1.85f, 0.25f, 0f, 0f, -30f,
+                1.85f, 0.25f, 0f, 0f, -30f,
+                1.85f, 0.25f, 0f, 0f, -30f,
+                0f, 0f, 0f, 1f, 0f
+            )
+        )
+        colorFilter = ColorMatrixColorFilter(cm)
+    }
+
     suspend fun analyzeFrame(
         frame: Bitmap,
         safeLeft: Int,
@@ -125,7 +138,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val mapDeferred = async { recognizeRect(frame, rois.mapFloorPack, boostContrast = true) }
         val shopDeferred = if (skipObsCheck) async { recognizeRect(frame, rois.shopHeader) } else null
         val enterDeferred = if (skipObsCheck) async { recognizeRect(frame, rois.enterButton, boostContrast = true) } else null
-        val victoryDeferred = if (skipObsCheck) async { recognizeRect(frame, rois.victoryHeader, boostContrast = true) } else null
+        val victoryDeferred = if (skipObsCheck) async { recognizeRect(frame, rois.victoryHeader, customPaint = redGoldBoostPaint) } else null
         val obsDeferred = if (!skipObsCheck) async { recognizeRect(frame, rois.obsHeader) } else null
 
         // 1) 기프트 획득 팝업 우선 체크 ('E.G.O 기프트를 획득했습니다.')
@@ -206,6 +219,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val clearCheckText = "$mapText $victoryText"
         val isRunClear = clearCheckText.contains("전투 승리") ||
             clearCheckText.contains("전투승리") ||
+            clearCheckText.contains("전투 패배") ||
+            clearCheckText.contains("전투패배") ||
             clearCheckText.contains("우수 사원") ||
             clearCheckText.contains("우수사원") ||
             clearCheckText.contains("대미지 기여량")
@@ -250,8 +265,13 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         }
     }
 
-    private suspend fun recognizeRect(source: Bitmap, rect: Rect, boostContrast: Boolean = false): String {
-        val prepared = prepareRoiForOcr(source, rect, boostContrast) ?: return ""
+    private suspend fun recognizeRect(
+        source: Bitmap,
+        rect: Rect,
+        boostContrast: Boolean = false,
+        customPaint: Paint? = null
+    ): String {
+        val prepared = prepareRoiForOcr(source, rect, boostContrast, customPaint) ?: return ""
         return try {
             val image = InputImage.fromBitmap(prepared.bitmap, 0)
             suspendCancellableCoroutine { cont ->
@@ -325,7 +345,12 @@ class ScreenAnalyzer(private val repository: PackRepository) {
      * - 기존 height < 220 → 2배(픽셀 4배) 확대를 height < 64 → 1.5배로 축소해 OCR 연산량 대폭 감소
      * - 그레이스케일 변환으로 배경색/화염·광원 노이즈 제거
      */
-    private fun prepareRoiForOcr(source: Bitmap, rect: Rect, boostContrast: Boolean): PreparedRoi? {
+    private fun prepareRoiForOcr(
+        source: Bitmap,
+        rect: Rect,
+        boostContrast: Boolean,
+        customPaint: Paint? = null
+    ): PreparedRoi? {
         val left = rect.left.coerceIn(0, source.width)
         val top = rect.top.coerceIn(0, source.height)
         val right = rect.right.coerceIn(left, source.width)
@@ -341,7 +366,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val out = runCatching { Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888) }.getOrNull()
             ?: return null
         val canvas = Canvas(out)
-        val paint = if (boostContrast) enhanceGrayscalePaint else grayscalePaint
+        val paint = customPaint ?: if (boostContrast) enhanceGrayscalePaint else grayscalePaint
         canvas.drawBitmap(source, Rect(left, top, right, bottom), Rect(0, 0, outW, outH), paint)
         return PreparedRoi(out, scale)
     }

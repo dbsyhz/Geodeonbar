@@ -426,7 +426,7 @@ class OverlayCaptureService : Service() {
                     overlayManager.hideAll()
                 }
                 if (hadRunData) {
-                    updateNotification("클리어 감지 · 새 판 자동 초기화 완료")
+                    updateNotification("전투 종료 감지 · 새 판 자동 초기화 완료")
                 }
                 return
             }
