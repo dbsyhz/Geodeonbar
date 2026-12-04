@@ -575,7 +575,7 @@ class RouteWizardActivity : AppCompatActivity() {
                 setMargins(m, m, m, m)
             }
             textSize = 12.5f
-            setTypeface(null, Typeface.NORMAL)
+            typeface = runCatching { ResourcesCompat.getFont(this@RouteWizardActivity, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT
             setTextColor(Color.parseColor("#FFF6E5"))
             setPadding(dp(4), dp(1), dp(4), dp(1))
             background = GradientDrawable().apply {

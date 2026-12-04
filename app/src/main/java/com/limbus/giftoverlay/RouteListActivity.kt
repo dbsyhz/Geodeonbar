@@ -370,6 +370,7 @@ class RouteListActivity : AppCompatActivity() {
             }
             val tvTitle = TextView(parent.context).apply {
                 textSize = 17f
+                typeface = runCatching { ResourcesCompat.getFont(parent.context, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
             }
@@ -590,7 +591,11 @@ class RouteListActivity : AppCompatActivity() {
             setTextColor(Color.parseColor("#F4E3C2"))
             textSize = 18f
             setPadding(dp(14), dp(12), dp(14), dp(12))
-            setBackgroundResource(R.drawable.bg_rivet_status)
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#0E0B0A"))
+                setStroke(dp(1), Color.parseColor("#8C6B3B"))
+                cornerRadius = dp(4).toFloat()
+            }
         }
         box.addView(etName)
 
@@ -694,7 +699,11 @@ class RouteListActivity : AppCompatActivity() {
             setTextColor(Color.parseColor("#F4E3C2"))
             textSize = 15f
             setPadding(dp(14), dp(12), dp(14), dp(12))
-            setBackgroundResource(R.drawable.bg_rivet_status)
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#0E0B0A"))
+                setStroke(dp(1), Color.parseColor("#8C6B3B"))
+                cornerRadius = dp(4).toFloat()
+            }
         }
         box.addView(et)
 

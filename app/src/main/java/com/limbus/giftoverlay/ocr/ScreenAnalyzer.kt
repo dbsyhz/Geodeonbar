@@ -12,12 +12,18 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.util.ScreenLayoutCalculator
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
 class ScreenAnalyzer(private val repository: PackRepository) {
+
+    data class DetectedPackSlot(
+        val packId: String,
+        val centerXRatio: Float
+    )
 
     data class DetectionResult(
         val detectedFloor: Int? = null,
@@ -27,6 +33,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val isPackSelectVisible: Boolean = false,
         val isNodeEnterVisible: Boolean = false,
         val isRunClearVisible: Boolean = false,
+        val visiblePackSlots: List<DetectedPackSlot> = emptyList(),
         val newlyAcquiredGiftIds: Set<String> = emptySet(),
         val debugSummary: String = ""
     )
@@ -36,6 +43,28 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     )
 
     private val floorRegex = Regex("""(\d{1,2})\s*층""")
+
+    // 재사용 Paint: 그레이스케일 + 대비 강조를 단일 ColorMatrix 패스로 합성 (매 프레임 객체 할당 제거)
+    private val grayscalePaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+        val cm = ColorMatrix().apply { setSaturation(0f) }
+        colorFilter = ColorMatrixColorFilter(cm)
+    }
+
+    private val enhanceGrayscalePaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+        val gray = ColorMatrix().apply { setSaturation(0f) }
+        val contrast = 1.65f
+        val brightness = 20f
+        val contrastMatrix = ColorMatrix(
+            floatArrayOf(
+                contrast, 0f, 0f, 0f, brightness,
+                0f, contrast, 0f, 0f, brightness,
+                0f, 0f, contrast, 0f, brightness,
+                0f, 0f, 0f, 1f, 0f
+            )
+        )
+        gray.postConcat(contrastMatrix)
+        colorFilter = ColorMatrixColorFilter(gray)
+    }
 
     suspend fun analyzeFrame(
         frame: Bitmap,
@@ -89,8 +118,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             }
         }
 
-        // 핵심 3~4개 영역을 코루틴으로 병렬 OCR 실행 (1층 입장 후에는 시작 관측 OCR 자동 생략)
-        val acqDeferred = async { recognizeRect(frame, rois.acquireHeader) }
+        // 핵심 영역을 코루틴으로 병렬 OCR 실행 (1층 입장 후에는 시작 관측 OCR 자동 생략)
+        val acqDeferred = async { recognizeRect(frame, rois.acquireHeader, boostContrast = true) }
         val packHeaderDeferred = async { recognizeRect(frame, rois.packSelectHeader, boostContrast = true) }
         val mapDeferred = async { recognizeRect(frame, rois.mapFloorPack, boostContrast = true) }
         val shopDeferred = if (skipObsCheck) async { recognizeRect(frame, rois.shopHeader) } else null
@@ -100,13 +129,19 @@ class ScreenAnalyzer(private val repository: PackRepository) {
 
         // 1) 기프트 획득 팝업 우선 체크 ('E.G.O 기프트를 획득했습니다.')
         val acqHeaderText = acqDeferred.await()
-        if (acqHeaderText.contains("획득") && acqHeaderText.contains("기프트")) {
-            val giftNameText = recognizeRect(frame, rois.acquireName)
-            val matchedGift = repository.matchGiftFromOcr(giftNameText)
-            if (matchedGift != null) {
+        val isAcquirePopup = acqHeaderText.contains("획득") &&
+            (acqHeaderText.contains("기프트") || acqHeaderText.contains("E.G.O", ignoreCase = true) || acqHeaderText.contains("EGO", ignoreCase = true))
+        if (isAcquirePopup) {
+            val giftNameText = recognizeRect(frame, rois.acquireName, boostContrast = true)
+            val foundIds = repository.matchAllGiftsFromOcr(giftNameText).toMutableSet()
+            if (foundIds.isEmpty()) {
+                repository.matchGiftFromOcr(giftNameText)?.let { foundIds.add(it.id) }
+            }
+            if (foundIds.isNotEmpty()) {
+                cancelAll(packHeaderDeferred, mapDeferred, shopDeferred, enterDeferred, victoryDeferred, obsDeferred)
                 return@coroutineScope DetectionResult(
-                    newlyAcquiredGiftIds = setOf(matchedGift.id),
-                    debugSummary = "획득 감지: ${matchedGift.name}"
+                    newlyAcquiredGiftIds = foundIds,
+                    debugSummary = "획득 감지: ${foundIds.size}개"
                 )
             }
         }
@@ -126,6 +161,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     }
                 }
                 if (foundIds.isNotEmpty()) {
+                    cancelAll(packHeaderDeferred, mapDeferred, shopDeferred, enterDeferred, victoryDeferred)
                     return@coroutineScope DetectionResult(
                         newlyAcquiredGiftIds = foundIds,
                         debugSummary = "시작 관측 기프트 ${foundIds.size}개 등록"
@@ -134,14 +170,32 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             }
         }
 
-        // 3) 테마팩 선택 화면 체크 ('N층 테마팩 선택') -> 반드시 층수(1~15층)가 함께 인식될 때만 활성화
+        // 3) 테마팩 선택 화면 체크 ('N층 테마팩 선택') -> 화면에 뜬 각 팩 이름과 X 좌표까지 함께 인식
         val packHeaderText = packHeaderDeferred.await()
         val packSelectFloor = floorRegex.find(packHeaderText)?.groupValues?.getOrNull(1)?.toIntOrNull()?.takeIf { it in 1..15 }
         if (packSelectFloor != null && (packHeaderText.contains("테마팩") || packHeaderText.contains("선택"))) {
+            cancelAll(mapDeferred, shopDeferred, enterDeferred, victoryDeferred)
+            val stripRect = Rect(
+                0,
+                (frame.height * 0.58f).toInt().coerceIn(0, frame.height - 2),
+                frame.width,
+                (frame.height * 0.77f).toInt().coerceIn(1, frame.height)
+            )
+            val blocks = recognizeTextBlocks(frame, stripRect, boostContrast = true)
+            val detectedSlots = mutableListOf<DetectedPackSlot>()
+            val seenIds = mutableSetOf<String>()
+            for ((text, boxInFrame) in blocks) {
+                val matched = repository.matchPackFromOcr(text) ?: continue
+                if (seenIds.add(matched.packId)) {
+                    val cxRatio = (boxInFrame.exactCenterX() / frame.width.coerceAtLeast(1).toFloat()).coerceIn(0.05f, 0.95f)
+                    detectedSlots.add(DetectedPackSlot(matched.packId, cxRatio))
+                }
+            }
             return@coroutineScope DetectionResult(
                 detectedFloor = packSelectFloor,
                 isPackSelectVisible = true,
-                debugSummary = "${packSelectFloor}층 테마팩 선택 화면"
+                visiblePackSlots = detectedSlots,
+                debugSummary = "${packSelectFloor}층 테마팩 선택 화면 (${detectedSlots.size}팩 인식)"
             )
         }
 
@@ -155,6 +209,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             clearCheckText.contains("우수사원") ||
             clearCheckText.contains("대미지 기여량")
         if (isRunClear) {
+            cancelAll(shopDeferred, enterDeferred)
             return@coroutineScope DetectionResult(
                 isRunClearVisible = true,
                 debugSummary = "클리어 화면 감지 (새 판 자동 초기화)"
@@ -167,6 +222,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val parsedFloor = floorRegex.find(mapText)?.groupValues?.getOrNull(1)?.toIntOrNull()?.takeIf { it in 1..15 }
         val parsedPack = repository.matchPackFromOcr(mapText)
         if (mapText.contains("탐사") || (parsedFloor != null && parsedPack != null) || isNodeEnter) {
+            cancelAll(shopDeferred)
             return@coroutineScope DetectionResult(
                 detectedFloor = parsedFloor,
                 detectedPackId = parsedPack?.packId,
@@ -187,14 +243,16 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         DetectionResult()
     }
 
-    private suspend fun recognizeRect(source: Bitmap, rect: Rect, boostContrast: Boolean = false): String {
-        val cropped = runCatching {
-            Bitmap.createBitmap(source, rect.left, rect.top, rect.width(), rect.height())
-        }.getOrNull() ?: return ""
+    private fun cancelAll(vararg jobs: Deferred<*>?) {
+        for (job in jobs) {
+            job?.cancel()
+        }
+    }
 
-        val target = if (boostContrast) enhanceForOcr(cropped) else cropped
+    private suspend fun recognizeRect(source: Bitmap, rect: Rect, boostContrast: Boolean = false): String {
+        val prepared = prepareRoiForOcr(source, rect, boostContrast) ?: return ""
         return try {
-            val image = InputImage.fromBitmap(target, 0)
+            val image = InputImage.fromBitmap(prepared.bitmap, 0)
             suspendCancellableCoroutine { cont ->
                 recognizer.process(image)
                     .addOnSuccessListener { result ->
@@ -205,32 +263,86 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     }
             }
         } finally {
-            if (target !== cropped) target.recycle()
-            cropped.recycle()
+            prepared.bitmap.recycle()
         }
     }
 
-    private fun enhanceForOcr(src: Bitmap): Bitmap {
-        val scale = if (src.height < 220) 2 else 1
-        val outW = (src.width * scale).coerceAtLeast(1)
-        val outH = (src.height * scale).coerceAtLeast(1)
-        val out = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(out)
-        val contrast = 1.75f
-        val brightness = 24f
-        val cm = ColorMatrix(
-            floatArrayOf(
-                contrast, 0f, 0f, 0f, brightness,
-                0f, contrast, 0f, 0f, brightness,
-                0f, 0f, contrast, 0f, brightness,
-                0f, 0f, 0f, 1f, 0f
-            )
-        )
-        val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
-            colorFilter = ColorMatrixColorFilter(cm)
+    private suspend fun recognizeTextBlocks(
+        source: Bitmap,
+        rect: Rect,
+        boostContrast: Boolean = false
+    ): List<Pair<String, Rect>> {
+        val prepared = prepareRoiForOcr(source, rect, boostContrast) ?: return emptyList()
+        val scale = prepared.scale
+        return try {
+            val image = InputImage.fromBitmap(prepared.bitmap, 0)
+            suspendCancellableCoroutine { cont ->
+                recognizer.process(image)
+                    .addOnSuccessListener { result ->
+                        if (!cont.isActive) return@addOnSuccessListener
+                        val out = mutableListOf<Pair<String, Rect>>()
+                        for (block in result.textBlocks) {
+                            val box = block.boundingBox
+                            if (box != null && block.text.isNotBlank()) {
+                                val mapped = Rect(
+                                    rect.left + (box.left / scale).toInt(),
+                                    rect.top + (box.top / scale).toInt(),
+                                    rect.left + (box.right / scale).toInt(),
+                                    rect.top + (box.bottom / scale).toInt()
+                                )
+                                out.add(block.text to mapped)
+                            }
+                            for (line in block.lines) {
+                                val lbox = line.boundingBox ?: continue
+                                if (line.text.isNotBlank()) {
+                                    val mapped = Rect(
+                                        rect.left + (lbox.left / scale).toInt(),
+                                        rect.top + (lbox.top / scale).toInt(),
+                                        rect.left + (lbox.right / scale).toInt(),
+                                        rect.top + (lbox.bottom / scale).toInt()
+                                    )
+                                    out.add(line.text to mapped)
+                                }
+                            }
+                        }
+                        cont.resume(out)
+                    }
+                    .addOnFailureListener {
+                        if (cont.isActive) cont.resume(emptyList())
+                    }
+            }
+        } finally {
+            prepared.bitmap.recycle()
         }
-        canvas.drawBitmap(src, null, Rect(0, 0, outW, outH), paint)
-        return out
+    }
+
+    private data class PreparedRoi(val bitmap: Bitmap, val scale: Float)
+
+    /**
+     * 단일 패스 ROI 크롭 + 그레이스케일(+선택적 대비 강조) + 최소 스케일링:
+     * - 중간 cropped 비트맵 복사를 없애 메모리/시간 절감
+     * - 기존 height < 220 → 2배(픽셀 4배) 확대를 height < 64 → 1.5배로 축소해 OCR 연산량 대폭 감소
+     * - 그레이스케일 변환으로 배경색/화염·광원 노이즈 제거
+     */
+    private fun prepareRoiForOcr(source: Bitmap, rect: Rect, boostContrast: Boolean): PreparedRoi? {
+        val left = rect.left.coerceIn(0, source.width)
+        val top = rect.top.coerceIn(0, source.height)
+        val right = rect.right.coerceIn(left, source.width)
+        val bottom = rect.bottom.coerceIn(top, source.height)
+        val srcW = right - left
+        val srcH = bottom - top
+        if (srcW <= 1 || srcH <= 1) return null
+
+        val scale = if (boostContrast && srcH < 64) 1.5f else 1.0f
+        val outW = (srcW * scale).toInt().coerceAtLeast(1)
+        val outH = (srcH * scale).toInt().coerceAtLeast(1)
+
+        val out = runCatching { Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888) }.getOrNull()
+            ?: return null
+        val canvas = Canvas(out)
+        val paint = if (boostContrast) enhanceGrayscalePaint else grayscalePaint
+        canvas.drawBitmap(source, Rect(left, top, right, bottom), Rect(0, 0, outW, outH), paint)
+        return PreparedRoi(out, scale)
     }
 
     private fun isOwnedTabActive(frame: Bitmap, rect: Rect): Boolean {

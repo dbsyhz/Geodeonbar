@@ -119,8 +119,8 @@ object ScreenLayoutCalculator {
 
         fun dp(value: Float): Int = (value * d).roundToInt()
 
-        val baseIconSize = (h * 0.060f).roundToInt().coerceIn(dp(24f), dp(40f))
-        val iconSize = (baseIconSize * clampedScale).roundToInt().coerceIn(dp(16f), dp(84f))
+        val baseIconSize = (h * 0.090f).roundToInt().coerceIn(dp(36f), dp(60f))
+        val iconSize = (baseIconSize * clampedScale).roundToInt().coerceIn(dp(24f), dp(126f))
         val iconGap = (iconSize * 0.12f).roundToInt().coerceIn(dp(2f), dp(10f))
         val padding = (iconSize * 0.16f).roundToInt().coerceIn(dp(3f), dp(14f))
         val borderWidth = (dp(1.5f) * clampedScale.coerceIn(0.85f, 1.5f)).roundToInt().coerceAtLeast(2)
@@ -172,18 +172,18 @@ object ScreenLayoutCalculator {
 
         // 2) 기프트 획득 팝업 헤더 ('E.G.O 기프트를 획득했습니다.') - 중앙 기준
         val acquireHeader = clampRect(
-            cx - refW * 0.25f,
-            h * 0.145f,
-            cx + refW * 0.25f,
-            h * 0.245f
+            cx - refW * 0.30f,
+            h * 0.10f,
+            cx + refW * 0.30f,
+            h * 0.28f
         )
 
-        // 3) 기프트 획득 팝업 이름 배지 - 중앙 기준
+        // 3) 기프트 획득 팝업 이름 영역 (단일 중앙 카드 + 다중 카드 전체 커버)
         val acquireName = clampRect(
-            cx - refW * 0.32f,
-            h * 0.555f,
-            cx - refW * 0.11f,
-            h * 0.725f
+            cx - refW * 0.38f,
+            h * 0.44f,
+            cx + refW * 0.38f,
+            h * 0.78f
         )
 
         // 4) 시작 기프트 관측 화면 우측 패널 ('선택한 E.G.O 기프트' 및 3슬롯) - 우측 기준

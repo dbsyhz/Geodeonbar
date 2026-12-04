@@ -227,6 +227,7 @@
                     android:gravity="center"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="9dp"
+                    android:includeFontPadding="false"
                     android:text="대기 중"
                     android:textColor="#D9C3A0"
                     android:textSize="15sp" />

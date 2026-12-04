@@ -1,6 +1,10 @@
 package com.limbus.giftoverlay.overlay
 
+import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.PorterDuff
@@ -34,6 +38,8 @@ class GiftOverlayManager(
 
     private var routeOverlayView: LinearLayout? = null
     private var routeOverlayParams: WindowManager.LayoutParams? = null
+    private val packHighlightViews = mutableListOf<GoldenPackFrameView>()
+    private var lastHighlightXRatios: List<Float> = emptyList()
 
     private var currentAlpha: Float = 1.0f
     private var currentSizeProgress: Int = 30
@@ -47,12 +53,13 @@ class GiftOverlayManager(
 
     fun isVisible(): Boolean = rootView != null
 
-    fun isPackSelectRouteVisible(): Boolean = routeOverlayView != null
+    fun isPackSelectRouteVisible(): Boolean = routeOverlayView != null || packHighlightViews.isNotEmpty()
 
     fun setAlpha(alpha: Float) {
         currentAlpha = alpha.coerceIn(0.30f, 1.0f)
         rootView?.alpha = currentAlpha
         routeOverlayView?.alpha = currentAlpha
+        packHighlightViews.forEach { it.alpha = currentAlpha }
     }
 
     fun setSizeProgress(progress: Int) {
@@ -103,6 +110,7 @@ class GiftOverlayManager(
 
     fun showPackSelectRoute(preset: RoutePreset?, currentFloor: Int?) {
         hide()
+        hidePackHighlights()
         if (currentFloor == null || currentFloor !in 1..4) {
             hidePackSelectRoute()
             return
@@ -121,24 +129,31 @@ class GiftOverlayManager(
         val scale = currentSizeScale()
         val pad = (h * 0.014f * scale).toInt().coerceAtLeast(6)
 
-        val padH = (pad * 2.1f).toInt().coerceAtLeast(14)
-        val padV = (pad * 1.15f).toInt().coerceAtLeast(8)
+        val padH = (pad * 2.2f).toInt().coerceAtLeast(16)
+        val padV = (pad * 1.0f).toInt().coerceAtLeast(8)
         val panel = routeOverlayView ?: LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
             alpha = currentAlpha
-            setBackgroundResource(R.drawable.bg_rivet_status)
+            setBackgroundResource(R.drawable.bg_rivet_btn_dark)
         }
+        panel.gravity = Gravity.CENTER
         panel.setPadding(padH, padV, padH, padV)
         panel.removeAllViews()
 
         val tv = TextView(context).apply {
             text = packName
-            textSize = (15.2f * scale).coerceIn(11.5f, 27f)
+            textSize = (14.5f * scale).coerceIn(11f, 26f)
             typeface = runCatching { ResourcesCompat.getFont(context, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT
             setTextColor(Color.parseColor("#F7DFA8"))
             setShadowLayer(3f, 0f, 1.5f, Color.BLACK)
-            setPadding(4, 1, 4, 1)
+            gravity = Gravity.CENTER
+            includeFontPadding = false
             maxLines = 1
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
         }
         panel.addView(tv)
 
@@ -151,7 +166,7 @@ class GiftOverlayManager(
 
         // 좌측 상단 '테마팩 관측' 버튼 바로 오른쪽 빈 공간에 배치
         val xFromLeft = maxOf(metrics.safeLeft + (h * 0.39f).toInt(), (h * 0.45f).toInt())
-        val yFromTop = (h * 0.036f).toInt()
+        val yFromTop = (h * 0.030f).toInt()
 
         if (routeOverlayView == null) {
             val params = WindowManager.LayoutParams(
@@ -183,12 +198,78 @@ class GiftOverlayManager(
         }
     }
 
-    fun hidePackSelectRoute() {
+    fun showPackHighlightFrames(centerXRatios: List<Float>) {
+        hide()
+        hidePackSelectRouteOnly()
+        if (centerXRatios.isEmpty()) {
+            hidePackHighlights()
+            return
+        }
+        val rounded = centerXRatios.map { (it * 50f).toInt() / 50f }.sorted()
+        if (packHighlightViews.size == rounded.size && rounded == lastHighlightXRatios) {
+            return
+        }
+        hidePackHighlights()
+        lastHighlightXRatios = rounded
+
+        val metrics = ScreenLayoutCalculator.getSafeMetrics(context)
+        val h = metrics.heightPx.toFloat()
+        val cardW = (h * 0.258f).toInt().coerceAtLeast(80)
+        val cardH = (h * 0.585f).toInt().coerceAtLeast(160)
+        val cardTop = (h * 0.205f).toInt()
+        val typeFlag = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+
+        for (cxRatio in centerXRatios) {
+            val frameView = GoldenPackFrameView(context).apply {
+                alpha = currentAlpha
+            }
+            val cxPx = (metrics.widthPx * cxRatio).toInt()
+            val leftPx = (cxPx - cardW / 2).coerceIn(0, (metrics.widthPx - cardW).coerceAtLeast(0))
+            val params = WindowManager.LayoutParams(
+                cardW,
+                cardH,
+                typeFlag,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT
+            ).apply {
+                gravity = Gravity.TOP or Gravity.START
+                x = leftPx
+                y = cardTop
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    layoutInDisplayCutoutMode =
+                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
+            }
+            runCatching {
+                windowManager.addView(frameView, params)
+                frameView.startShimmer()
+                packHighlightViews.add(frameView)
+            }
+        }
+    }
+
+    private fun hidePackHighlights() {
+        for (v in packHighlightViews) {
+            v.stopShimmer()
+            runCatching { windowManager.removeView(v) }
+        }
+        packHighlightViews.clear()
+        lastHighlightXRatios = emptyList()
+    }
+
+    private fun hidePackSelectRouteOnly() {
         routeOverlayView?.let { v ->
             runCatching { windowManager.removeView(v) }
         }
         routeOverlayView = null
         routeOverlayParams = null
+    }
+
+    fun hidePackSelectRoute() {
+        hidePackSelectRouteOnly()
+        hidePackHighlights()
     }
 
     fun refreshLayoutForOrientationChange() {
@@ -263,7 +344,7 @@ class GiftOverlayManager(
         val dockPadH = (spec.paddingPx * 1.3f).toInt().coerceAtLeast(6)
         val dockPadV = (spec.paddingPx * 1.3f).toInt().coerceAtLeast(6)
         container.setPadding(dockPadH, dockPadV, dockPadH, dockPadV)
-        val maxRowsPerCol = 8
+        val maxRowsPerCol = 5
         val cols = if (giftCount > maxRowsPerCol) 2 else 1
         val rows = minOf(giftCount, maxRowsPerCol).coerceAtLeast(1)
         params.width = dockPadH * 2 + cols * spec.iconSizePx + (cols - 1) * spec.iconGapPx
@@ -283,7 +364,7 @@ class GiftOverlayManager(
     ) {
         val columns = columnsLayout ?: return
         columns.removeAllViews()
-        val maxRowsPerCol = 8
+        val maxRowsPerCol = 5
         val colCount = if (gifts.size > maxRowsPerCol) 2 else 1
 
         val colViews = List(colCount) { colIdx ->
@@ -442,5 +523,71 @@ class GiftOverlayManager(
 
             colViews[col].addView(cell)
         }
+    }
+}
+
+private class GoldenPackFrameView(context: Context) : View(context) {
+    private var pulse: Float = 0f
+    private var animator: ValueAnimator? = null
+
+    private val outerGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = Color.parseColor("#FFD978")
+    }
+    private val midGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = Color.parseColor("#FFE48F")
+    }
+    private val coreBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = Color.parseColor("#FFF8D4")
+    }
+    private val rect = RectF()
+
+    fun startShimmer() {
+        stopShimmer()
+        animator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 900L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            addUpdateListener {
+                pulse = it.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    fun stopShimmer() {
+        animator?.cancel()
+        animator = null
+    }
+
+    override fun onDetachedFromWindow() {
+        stopShimmer()
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val d = resources.displayMetrics.density
+        val pad = 7f * d
+        val corner = 8f * d
+        rect.set(pad, pad, width - pad, height - pad)
+
+        // Outer breathing golden aura
+        outerGlowPaint.strokeWidth = (8f + 5f * pulse) * d
+        outerGlowPaint.alpha = (55 + (75 * pulse).toInt()).coerceIn(0, 255)
+        canvas.drawRoundRect(rect, corner, corner, outerGlowPaint)
+
+        // Mid golden rim
+        midGlowPaint.strokeWidth = (4.5f + 2f * pulse) * d
+        midGlowPaint.alpha = (130 + (90 * pulse).toInt()).coerceIn(0, 255)
+        canvas.drawRoundRect(rect, corner, corner, midGlowPaint)
+
+        // Crisp shimmering bright gold core line
+        coreBorderPaint.strokeWidth = (2.2f + 0.8f * pulse) * d
+        coreBorderPaint.alpha = (205 + (50 * pulse).toInt()).coerceIn(0, 255)
+        canvas.drawRoundRect(rect, corner, corner, coreBorderPaint)
     }
 }

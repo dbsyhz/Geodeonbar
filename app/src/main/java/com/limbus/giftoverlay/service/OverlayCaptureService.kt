@@ -447,11 +447,21 @@ class OverlayCaptureService : Service() {
                 if (displayFloor == 1) {
                     runState = runState.copy(currentFloor = null, currentPackId = null)
                 }
+                val plannedPackIds: Set<String> = when (displayFloor) {
+                    in 1..4 -> activePreset.floors.filter { it.floor == displayFloor }.map { it.packId }.toSet()
+                    in 5..10 -> activePreset.floors.filter { it.floor in 5..10 }.map { it.packId }.toSet()
+                    in 11..15 -> activePreset.floors.filter { it.floor in 11..15 }.map { it.packId }.toSet()
+                    else -> emptySet()
+                }
+                val matchedCenters = result.visiblePackSlots
+                    .filter { it.packId in plannedPackIds }
+                    .map { it.centerXRatio }
+
                 withContext(Dispatchers.Main) {
-                    if (displayFloor != null && displayFloor >= 5) {
-                        overlayManager.hideAll()
+                    if (matchedCenters.isNotEmpty()) {
+                        overlayManager.showPackHighlightFrames(matchedCenters)
                     } else {
-                        overlayManager.showPackSelectRoute(activePreset, displayFloor)
+                        overlayManager.hideAll()
                     }
                 }
                 return
