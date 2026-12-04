@@ -410,9 +410,26 @@ class OverlayCaptureService : Service() {
             lastFrameSignature = sig
             unchangedFrameCount = 0
 
-            val alreadyInDungeon = runState.currentFloor != null || runState.currentPackId != null
+            val alreadyInDungeon = runState.currentFloor != null || runState.currentPackId != null || runState.acquiredGiftIds.isNotEmpty()
             val result = analyzer.analyzeFrame(bitmap, scaledSafeLeft, scaledSafeRight, skipObsCheck = alreadyInDungeon)
             var stateChanged = false
+
+            if (result.isRunClearVisible) {
+                val hadRunData = runState.currentFloor != null ||
+                    runState.currentPackId != null ||
+                    runState.acquiredGiftIds.isNotEmpty()
+                runState = RunState()
+                nonMapFrameCount = 0
+                wasOnNodeEnterScreen = false
+                packSelectMissCount = 0
+                withContext(Dispatchers.Main) {
+                    overlayManager.hideAll()
+                }
+                if (hadRunData) {
+                    updateNotification("클리어 감지 · 새 판 자동 초기화 완료")
+                }
+                return
+            }
 
             if (result.newlyAcquiredGiftIds.isNotEmpty()) {
                 val merged = runState.acquiredGiftIds + result.newlyAcquiredGiftIds

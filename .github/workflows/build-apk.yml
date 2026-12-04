@@ -57,11 +57,13 @@ jobs:
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
-          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
-            echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > app/geodeonbar-ci.jks
-            export SIGNING_KEYSTORE_PATH="geodeonbar-ci.jks"
+          if [ -z "$SIGNING_KEYSTORE_BASE64" ]; then
+            echo "ERROR: SIGNING_KEYSTORE_BASE64 secret is required for release signing."
+            exit 1
           fi
-          gradle assembleDebug --no-daemon
+          echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > app/geodeonbar-ci.jks
+          export SIGNING_KEYSTORE_PATH="geodeonbar-ci.jks"
+          gradle assembleRelease --no-daemon
 
       - name: Remove temporary keystore
         if: always()
@@ -70,5 +72,5 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Geodeonbar-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Geodeonbar-release-apk
+          path: app/build/outputs/apk/release/app-release.apk

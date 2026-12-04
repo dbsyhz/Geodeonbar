@@ -87,12 +87,10 @@ class GiftOverlayManager(
 
         if (rootView == null) {
             createOverlayWindow(spec)
-        } else {
-            updateWindowPosition(spec)
         }
 
         renderGifts(gifts, acquiredGiftIds, targetGiftIds, spec)
-        updateWindowPosition(spec)
+        updateWindowPosition(spec, gifts.size)
     }
 
     fun showPackSelectRoute(preset: RoutePreset?, currentFloor: Int?) {
@@ -120,7 +118,7 @@ class GiftOverlayManager(
         val panel = routeOverlayView ?: LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             alpha = currentAlpha
-            setBackgroundResource(R.drawable.bg_limbus_overlay_bar)
+            setBackgroundResource(R.drawable.bg_rivet_status)
         }
         panel.setPadding(padH, padV, padH, padV)
         panel.removeAllViews()
@@ -141,12 +139,7 @@ class GiftOverlayManager(
             return
         }
 
-        val typeFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-        } else {
-            @Suppress("DEPRECATION")
-            WindowManager.LayoutParams.TYPE_PHONE
-        }
+        val typeFlag = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
 
         // 좌측 상단 '테마팩 관측' 버튼 바로 오른쪽 빈 공간에 배치
         val xFromLeft = maxOf(metrics.safeLeft + (h * 0.39f).toInt(), (h * 0.45f).toInt())
@@ -159,8 +152,7 @@ class GiftOverlayManager(
                 typeFlag,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                     WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT
             ).apply {
                 gravity = Gravity.TOP or Gravity.START
@@ -218,7 +210,7 @@ class GiftOverlayManager(
             alpha = currentAlpha
             minimumWidth = 0
             minimumHeight = 0
-            setBackgroundResource(R.drawable.bg_limbus_gift_dock)
+            setBackgroundResource(R.drawable.bg_rivet_gift_dock)
             setPadding(dockPadH, dockPadV, dockPadH, dockPadV)
         }
 
@@ -231,12 +223,7 @@ class GiftOverlayManager(
         }
         container.addView(columns)
 
-        val typeFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-        } else {
-            @Suppress("DEPRECATION")
-            WindowManager.LayoutParams.TYPE_PHONE
-        }
+        val typeFlag = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -244,8 +231,7 @@ class GiftOverlayManager(
             typeFlag,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
@@ -263,14 +249,17 @@ class GiftOverlayManager(
         layoutParams = params
     }
 
-    private fun updateWindowPosition(spec: ScreenLayoutCalculator.OverlayLayoutSpec) {
+    private fun updateWindowPosition(spec: ScreenLayoutCalculator.OverlayLayoutSpec, giftCount: Int) {
         val params = layoutParams ?: return
         val container = rootView ?: return
         val dockPadH = (spec.paddingPx * 1.3f).toInt().coerceAtLeast(6)
         val dockPadV = (spec.paddingPx * 1.3f).toInt().coerceAtLeast(6)
         container.setPadding(dockPadH, dockPadV, dockPadH, dockPadV)
-        params.width = WindowManager.LayoutParams.WRAP_CONTENT
-        params.height = WindowManager.LayoutParams.WRAP_CONTENT
+        val maxRowsPerCol = 8
+        val cols = if (giftCount > maxRowsPerCol) 2 else 1
+        val rows = minOf(giftCount, maxRowsPerCol).coerceAtLeast(1)
+        params.width = dockPadH * 2 + cols * spec.iconSizePx + (cols - 1) * spec.iconGapPx
+        params.height = dockPadV * 2 + rows * spec.iconSizePx + (rows - 1) * spec.iconGapPx
         params.x = spec.x
         params.y = spec.y
         container.requestLayout()

@@ -7,7 +7,7 @@ android {
     namespace = "com.limbus.giftoverlay"
     compileSdk = 35
 
-    val githubRepo = System.getenv("GITHUB_REPOSITORY")?.takeIf { it.contains("/") } ?: "dbsyhz/-"
+    val githubRepo = System.getenv("GITHUB_REPOSITORY")?.takeIf { it.contains("/") } ?: "dbsyhz/Geodeonbar"
 
     defaultConfig {
         applicationId = "com.limbus.giftoverlay"

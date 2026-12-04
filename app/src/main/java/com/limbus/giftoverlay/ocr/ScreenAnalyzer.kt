@@ -26,6 +26,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val isShopOrRestVisible: Boolean = false,
         val isPackSelectVisible: Boolean = false,
         val isNodeEnterVisible: Boolean = false,
+        val isRunClearVisible: Boolean = false,
         val newlyAcquiredGiftIds: Set<String> = emptySet(),
         val debugSummary: String = ""
     )
@@ -94,6 +95,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val mapDeferred = async { recognizeRect(frame, rois.mapFloorPack, boostContrast = true) }
         val shopDeferred = if (skipObsCheck) async { recognizeRect(frame, rois.shopHeader) } else null
         val enterDeferred = if (skipObsCheck) async { recognizeRect(frame, rois.enterButton, boostContrast = true) } else null
+        val victoryDeferred = if (skipObsCheck) async { recognizeRect(frame, rois.victoryHeader, boostContrast = true) } else null
         val obsDeferred = if (!skipObsCheck) async { recognizeRect(frame, rois.obsHeader) } else null
 
         // 1) 기프트 획득 팝업 우선 체크 ('E.G.O 기프트를 획득했습니다.')
@@ -143,8 +145,23 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             )
         }
 
-        // 4) 던전 맵/노드 입장 직전('입장' 버튼) 체크
+        // 4) 클리어 화면('전투 승리' / '우수 사원') 체크 -> 새 판 자동 초기화 트리거
         val mapText = mapDeferred.await()
+        val victoryText = victoryDeferred?.await().orEmpty()
+        val clearCheckText = "$mapText $victoryText"
+        val isRunClear = clearCheckText.contains("전투 승리") ||
+            clearCheckText.contains("전투승리") ||
+            clearCheckText.contains("우수 사원") ||
+            clearCheckText.contains("우수사원") ||
+            clearCheckText.contains("대미지 기여량")
+        if (isRunClear) {
+            return@coroutineScope DetectionResult(
+                isRunClearVisible = true,
+                debugSummary = "클리어 화면 감지 (새 판 자동 초기화)"
+            )
+        }
+
+        // 5) 던전 맵/노드 입장 직전('입장' 버튼) 체크
         val enterText = enterDeferred?.await().orEmpty()
         val isNodeEnter = enterText.contains("입장")
         val parsedFloor = floorRegex.find(mapText)?.groupValues?.getOrNull(1)?.toIntOrNull()?.takeIf { it in 1..15 }

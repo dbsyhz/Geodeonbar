@@ -25,7 +25,7 @@ import kotlin.math.sqrt
 class PackRepository(private val context: Context) {
 
     companion object {
-        private val REPO: String = BuildConfig.GITHUB_REPO.ifBlank { "dbsyhz/-" }
+        private val REPO: String = BuildConfig.GITHUB_REPO.ifBlank { "dbsyhz/Geodeonbar" }
         private val GITHUB_RAW_BASE_MAIN =
             "https://raw.githubusercontent.com/$REPO/main/app/src/main/assets/LimbusOverlay"
         private val GITHUB_RAW_BASE_MASTER =
@@ -137,7 +137,7 @@ class PackRepository(private val context: Context) {
     fun getAllPacks(): List<PackData> = config.packs
 
     /**
-     * GitHub 저장소(dbsyhz/-)에서 최신 packs.json 버전을 확인하고,
+     * GitHub 저장소(dbsyhz/Geodeonbar)에서 최신 packs.json 버전을 확인하고,
      * 새 버전이 있거나 누락된 아이콘이 있으면 백그라운드에서 자동 반영합니다.
      */
     fun syncFromGitHub(): SyncResult {
@@ -493,7 +493,7 @@ class PackRepository(private val context: Context) {
     }
 
     /**
-     * 로컬 캐시에 없으면 GitHub 저장소(dbsyhz/-)에서 즉시 받아 로컬에 캐싱한 뒤 반환합니다. (IO 스레드 전용)
+     * 로컬 캐시에 없으면 GitHub 저장소(dbsyhz/Geodeonbar)에서 즉시 받아 로컬에 캐싱한 뒤 반환합니다. (IO 스레드 전용)
      */
     fun loadGiftIconRemoteOrCache(gift: GiftData): Bitmap? {
         loadGiftIcon(gift)?.let { return it }
