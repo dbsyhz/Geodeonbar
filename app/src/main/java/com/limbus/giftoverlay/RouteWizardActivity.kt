@@ -725,6 +725,32 @@ class RouteWizardActivity : AppCompatActivity() {
         }
         refreshPackSelectionVisuals()
         renderGiftIcons()
+        if (currentFocusedPackId() == pack.packId) {
+            ensurePackCardVisible(pack.packId)
+        }
+    }
+
+    private fun ensurePackCardVisible(packId: String) {
+        binding.scrollPackList.post {
+            if (isFinishing || isDestroyed) return@post
+            val cardView = currentPackCards.firstOrNull { it.pack.packId == packId }?.cardView ?: return@post
+            val scroll = binding.scrollPackList
+            val rect = android.graphics.Rect(0, 0, cardView.width, cardView.height)
+            runCatching {
+                scroll.offsetDescendantRectToMyCoords(cardView, rect)
+            }.onFailure { return@post }
+            val marginBottom = dp(12)
+            val marginTop = dp(8)
+            val visibleTop = scroll.scrollY
+            val visibleBottom = scroll.scrollY + scroll.height
+            if (rect.bottom + marginBottom > visibleBottom) {
+                val targetY = (rect.bottom + marginBottom - scroll.height).coerceAtLeast(0)
+                scroll.smoothScrollTo(0, targetY)
+            } else if (rect.top - marginTop < visibleTop) {
+                val targetY = (rect.top - marginTop).coerceAtLeast(0)
+                scroll.smoothScrollTo(0, targetY)
+            }
+        }
     }
 
     private fun handleMultiPoolClick(
