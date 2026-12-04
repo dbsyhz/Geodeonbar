@@ -119,8 +119,8 @@ object ScreenLayoutCalculator {
 
         fun dp(value: Float): Int = (value * d).roundToInt()
 
-        val baseIconSize = (h * 0.090f).roundToInt().coerceIn(dp(36f), dp(60f))
-        val iconSize = (baseIconSize * clampedScale).roundToInt().coerceIn(dp(24f), dp(126f))
+        val baseIconSize = (h * 0.060f).roundToInt().coerceIn(dp(24f), dp(40f))
+        val iconSize = (baseIconSize * clampedScale).roundToInt().coerceIn(dp(16f), dp(84f))
         val iconGap = (iconSize * 0.12f).roundToInt().coerceIn(dp(2f), dp(10f))
         val padding = (iconSize * 0.16f).roundToInt().coerceIn(dp(3f), dp(14f))
         val borderWidth = (dp(1.5f) * clampedScale.coerceIn(0.85f, 1.5f)).roundToInt().coerceAtLeast(2)
@@ -209,17 +209,17 @@ object ScreenLayoutCalculator {
             h * 0.25f
         )
         val giftListBody = clampRect(
-            cx - refW * 0.28f,
-            h * 0.21f,
-            cx + refW * 0.04f,
-            h * 0.36f
+            cx - refW * 0.305f,
+            h * 0.220f,
+            cx - refW * 0.055f,
+            h * 0.345f
         )
 
-        val slotStartX = cx + refW * 0.003f
-        val slotStartY = h * 0.357f
+        val slotStartX = cx - refW * 0.006f
+        val slotStartY = h * 0.375f
         val slotSize = h * 0.128f
-        val slotStepX = h * 0.148f
-        val slotStepY = h * 0.148f
+        val slotStepX = h * 0.154f
+        val slotStepY = h * 0.154f
         val themeGiftSlots = buildList {
             for (r in 0..1) {
                 for (c in 0..4) {
@@ -231,10 +231,10 @@ object ScreenLayoutCalculator {
         }
 
         val ownedTabBox = clampRect(
-            cx - refW * 0.015f,
-            h * 0.155f,
+            cx - refW * 0.020f,
+            h * 0.175f,
             cx + refW * 0.095f,
-            h * 0.225f
+            h * 0.258f
         )
 
         return OcrRois(

@@ -52,13 +52,14 @@ class ScreenAnalyzer(private val repository: PackRepository) {
 
     private val enhanceGrayscalePaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
         val gray = ColorMatrix().apply { setSaturation(0f) }
-        val contrast = 1.65f
-        val brightness = 20f
+        // 128(중간 밝기) 기준 대비 강조: 어두운 배경은 더 선명하게, 시안/노랑/초록 배너는 흰색으로 날아가지 않도록 유지
+        val contrast = 1.35f
+        val offset = 128f * (1f - contrast)
         val contrastMatrix = ColorMatrix(
             floatArrayOf(
-                contrast, 0f, 0f, 0f, brightness,
-                0f, contrast, 0f, 0f, brightness,
-                0f, 0f, contrast, 0f, brightness,
+                contrast, 0f, 0f, 0f, offset,
+                0f, contrast, 0f, 0f, offset,
+                0f, 0f, contrast, 0f, offset,
                 0f, 0f, 0f, 1f, 0f
             )
         )
@@ -102,7 +103,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     }
                 }
 
-                val bodyText = recognizeRect(frame, rois.giftListBody, boostContrast = true)
+                val bodyText = recognizeRect(frame, rois.giftListBody, boostContrast = false)
                 val matchedGift = repository.matchGiftFromOcr(bodyText)
                 if (matchedGift != null) {
                     foundIds.add(matchedGift.id)
