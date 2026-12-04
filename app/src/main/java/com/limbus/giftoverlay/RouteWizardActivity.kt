@@ -740,7 +740,7 @@ class RouteWizardActivity : AppCompatActivity() {
     private fun ensurePackCardVisible(packId: String) {
         binding.scrollPackList.post {
             if (isFinishing || isDestroyed) return@post
-            val cardView = currentPackCards.firstOrNull { it.pack.packId == packId }?.cardView ?: return@post
+            val cardView = currentPackCards.firstOrNull { it.packId == packId }?.cardView ?: return@post
             val scroll = binding.scrollPackList
             val rect = android.graphics.Rect(0, 0, cardView.width, cardView.height)
             runCatching {
