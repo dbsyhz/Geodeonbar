@@ -257,7 +257,13 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 screen = ScreenKind.DUNGEON_MAP,
                 detectedFloor = parsedFloor,
                 detectedPackId = parsedPack?.packId,
-                debugSummary = "${parsedFloor ?: "?"}층 · ${parsedPack?.packName ?: "고유에깊 없음"}"
+                debugSummary = if (parsedPack == null) {
+                    // 팩이 안 잡힌 원인을 가리기 위해 읽은 원문을 함께 남긴다.
+                    // 원문이 비어 있으면 ROI/전처리 문제, 글자가 보이면 매칭 문제다.
+                    "${parsedFloor ?: "?"}층 · 팩 미인식 | OCR=\"${mapText.replace("\n", " ").trim().take(60)}\""
+                } else {
+                    "${parsedFloor ?: "?"}층 · ${parsedPack.packName}"
+                }
             )
         }
 

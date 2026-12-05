@@ -628,7 +628,11 @@ class OverlayCaptureService : Service() {
         }
 
         if (result.screen == ScreenKind.DUNGEON_MAP) {
-            val newPackId = result.detectedPackId
+            // 팩 이름 OCR 이 실패한 프레임에서 이미 알던 팩을 null 로 덮어쓰면
+            // pack 이 null -> 기프트 목록이 비어 showOrUpdate 가 오버레이를 숨긴다.
+            // 2층 이상에서는 직전 층의 팩이 남아 증상이 가려지지만, 1층은 테마팩 선택
+            // 화면에서 상태를 비우고 시작하므로 되돌릴 값이 없어 끝까지 안 뜬다.
+            val newPackId = result.detectedPackId ?: runState.currentPackId
             if (newPackId != runState.currentPackId ||
                 (result.detectedFloor != null && result.detectedFloor != runState.currentFloor)
             ) {
