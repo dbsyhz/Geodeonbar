@@ -46,6 +46,10 @@ object ScreenLayoutCalculator {
         val mapFloorPack: Rect,
         val acquireHeader: Rect,
         val acquireName: Rect,
+        /** 획득 팝업의 이름 플레이트(단색 배경 + 흰 굵은 글씨). 확정된 기프트만 들어 있다. */
+        val acquireNamePlate: Rect,
+        /** 획득 팝업의 큰 기프트 아이콘. 이름이 읽히지 않을 때 직접 대조한다. */
+        val acquireIcon: Rect,
         val obsHeader: Rect,
         val obsSlots: List<Rect>,
         val giftListHeader: Rect,
@@ -190,6 +194,24 @@ object ScreenLayoutCalculator {
             h * 0.78f
         )
 
+        // 3-1) 이름 플레이트만 좁게 따로 읽는다.
+        //      넓은 acquireName 에는 뒤에 깔린 선택 카드의 글자까지 섞여 들어와
+        //      고르지 않은 기프트가 등록될 수 있다. 플레이트에는 확정된 것만 있다.
+        val acquireNamePlate = clampRect(
+            cx - refW * 0.32f,
+            h * 0.565f,
+            cx - refW * 0.12f,
+            h * 0.725f
+        )
+
+        // 3-2) 팝업 중앙 아이콘. 이름 OCR 이 실패해도 아이콘으로 한 번 더 시도한다.
+        val acquireIcon = clampRect(
+            cx - refW * 0.285f,
+            h * 0.305f,
+            cx - refW * 0.150f,
+            h * 0.530f
+        )
+
         // 4) 시작 기프트 관측 화면 우측 패널 ('선택한 E.G.O 기프트' 및 3슬롯) - 우측 기준
         val rightAnchor = w - safeRight.toFloat()
         val obsHeader = clampRect(
@@ -225,7 +247,7 @@ object ScreenLayoutCalculator {
         val slotStepX = h * 0.154f
         val slotStepY = h * 0.154f
         val themeGiftSlots = buildList {
-            for (r in 0..1) {
+            for (r in 0..2) {
                 for (c in 0..4) {
                     val sx = slotStartX + c * slotStepX
                     val sy = slotStartY + r * slotStepY
@@ -265,6 +287,8 @@ object ScreenLayoutCalculator {
             mapFloorPack = mapFloorPack,
             acquireHeader = acquireHeader,
             acquireName = acquireName,
+            acquireNamePlate = acquireNamePlate,
+            acquireIcon = acquireIcon,
             obsHeader = obsHeader,
             obsSlots = obsSlots,
             giftListHeader = giftListHeader,

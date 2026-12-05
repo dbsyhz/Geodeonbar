@@ -11,6 +11,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import com.limbus.giftoverlay.data.PackRepository
+import com.limbus.giftoverlay.model.GiftData
 import com.limbus.giftoverlay.model.PackData
 import com.limbus.giftoverlay.util.ScreenLayoutCalculator
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -128,7 +129,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 var row0Matched = 0
 
                 for ((idx, slotRect) in rois.themeGiftSlots.withIndex()) {
-                    if (idx >= 5 && row0Matched < 4) break
+                    if (idx >= 5 && row0Matched == 0) break
                     val slotBmp = runCatching {
                         Bitmap.createBitmap(frame, slotRect.left, slotRect.top, slotRect.width(), slotRect.height())
                     }.getOrNull() ?: continue
@@ -162,16 +163,40 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val isAcquirePopup = acqHeaderText.contains("획득") &&
             (acqHeaderText.contains("기프트") || acqHeaderText.contains("E.G.O", ignoreCase = true) || acqHeaderText.contains("EGO", ignoreCase = true))
         if (isAcquirePopup) {
-            val giftNameText = recognizeRect(frame, rois.acquireName, boostContrast = true)
-            val foundIds = repository.matchAllGiftsFromOcr(giftNameText).toMutableSet()
-            if (foundIds.isEmpty()) {
-                repository.matchGiftFromOcr(giftNameText)?.let { foundIds.add(it.id) }
+            val foundIds = mutableSetOf<String>()
+            var via = ""
+
+            // (1) 이름 플레이트. 단색 배경 위 흰 굵은 글씨라 가장 잘 읽히고,
+            //     뒤에 깔린 선택 카드의 글자가 섞이지 않아 오등록이 없다.
+            val plateText = recognizeRect(frame, rois.acquireNamePlate, boostContrast = true)
+            repository.matchGiftFromOcr(plateText)?.let {
+                foundIds.add(it.id)
+                via = "이름"
             }
+
+            // (2) 플레이트가 실패하면 넓은 영역을 훑는다 (레이아웃이 다른 팝업 대비)
+            if (foundIds.isEmpty()) {
+                val giftNameText = recognizeRect(frame, rois.acquireName, boostContrast = true)
+                foundIds.addAll(repository.matchAllGiftsFromOcr(giftNameText))
+                if (foundIds.isEmpty()) {
+                    repository.matchGiftFromOcr(giftNameText)?.let { foundIds.add(it.id) }
+                }
+                if (foundIds.isNotEmpty()) via = "넓은영역"
+            }
+
+            // (3) 이름이 끝내 안 읽히면 팝업 중앙 아이콘을 직접 대조한다
+            if (foundIds.isEmpty()) {
+                matchIconInRect(frame, rois.acquireIcon)?.let {
+                    foundIds.add(it.id)
+                    via = "아이콘"
+                }
+            }
+
             if (foundIds.isNotEmpty()) {
                 return DetectionResult(
                     screen = ScreenKind.GIFT_ACQUIRE,
                     newlyAcquiredGiftIds = foundIds,
-                    debugSummary = "획득 감지: ${foundIds.size}개"
+                    debugSummary = "획득 감지: ${foundIds.size}개 ($via)"
                 )
             }
         }
@@ -297,6 +322,19 @@ class ScreenAnalyzer(private val repository: PackRepository) {
 
         // 어느 분기에도 걸리지 않음. 서비스는 이 결과로 가시성을 바꾸지 않는다.
         return DetectionResult(debugSummary = "인식된 화면 없음")
+    }
+
+    /** 지정한 영역의 그림을 전체 기프트 아이콘과 대조합니다. */
+    private fun matchIconInRect(frame: Bitmap, rect: Rect): GiftData? {
+        if (rect.width() < 8 || rect.height() < 8) return null
+        val bmp = runCatching {
+            Bitmap.createBitmap(frame, rect.left, rect.top, rect.width(), rect.height())
+        }.getOrNull() ?: return null
+        return try {
+            repository.matchGiftByIcon(bmp)
+        } finally {
+            bmp.recycle()
+        }
     }
 
     /**
