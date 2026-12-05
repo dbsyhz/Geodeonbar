@@ -1,0 +1,94 @@
+name: Release Geodeonbar APK
+
+# v 로 시작하는 태그를 밀면 서명된 릴리스 APK 를 빌드해 GitHub 릴리스로 올린다.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Download Limbus Company Korean fonts (KOTRA Bold + KOTRA Gothic)
+        run: |
+          mkdir -p app/src/main/res/font
+          python3 -m pip install --quiet fonttools
+          curl -fSL --retry 3 "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-10-21@1.1/KOTRA_BOLD-Bold.woff" -o /tmp/kotra_bold.woff
+          curl -fSL --retry 3 "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-10-21@1.0/KOTRA_GOTHIC.woff" -o /tmp/kotra_gothic.woff
+          python3 - << 'PYEOF'
+          from fontTools.ttLib import TTFont
+
+          def convert_woff_to_ttf(src, dst):
+              font = TTFont(src)
+              font.flavor = None
+              cmap = font.getBestCmap() or {}
+              assert 0xAC00 in cmap, f"Hangul glyphs missing in {src}"
+              font.save(dst)
+              print(f"Converted {src} -> {dst} (glyphs={len(cmap)})")
+
+          convert_woff_to_ttf("/tmp/kotra_bold.woff", "app/src/main/res/font/limbus_title.ttf")
+          convert_woff_to_ttf("/tmp/kotra_gothic.woff", "app/src/main/res/font/limbus_body.ttf")
+          PYEOF
+          ls -lh app/src/main/res/font/
+
+      - name: Strip remote-loaded icons from APK assets (keeps APK lightweight)
+        run: |
+          rm -rf app/src/main/assets/LimbusOverlay/icons
+          rm -rf app/src/main/assets/LimbusOverlay/pack_icons
+
+      - name: Decode signing keystore and build APK
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          if [ -z "$SIGNING_KEYSTORE_BASE64" ]; then
+            echo "ERROR: SIGNING_KEYSTORE_BASE64 secret is required for release signing."
+            exit 1
+          fi
+          echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > app/geodeonbar-ci.jks
+          export SIGNING_KEYSTORE_PATH="geodeonbar-ci.jks"
+          gradle assembleRelease --no-daemon
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f app/geodeonbar-ci.jks
+
+      - name: Rename APK to tag name
+        run: |
+          VERSION="${GITHUB_REF_NAME}"
+          cp app/build/outputs/apk/release/app-release.apk "Geodeonbar-${VERSION}.apk"
+          ls -lh "Geodeonbar-${VERSION}.apk"
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="${GITHUB_REF_NAME}"
+          NOTES_FILE="docs/release-notes/${VERSION}.md"
+          if [ -f "$NOTES_FILE" ]; then
+            gh release create "$VERSION" "Geodeonbar-${VERSION}.apk" \
+              --title "거던바 ${VERSION}" --notes-file "$NOTES_FILE"
+          else
+            gh release create "$VERSION" "Geodeonbar-${VERSION}.apk" \
+              --title "거던바 ${VERSION}" --generate-notes
+          fi
