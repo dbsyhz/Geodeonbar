@@ -125,7 +125,9 @@ object ScreenLayoutCalculator {
 
         fun dp(value: Float): Int = (value * d).roundToInt()
 
-        val baseIconSize = (h * 0.060f).roundToInt().coerceIn(dp(24f), dp(40f))
+        // 기본 아이콘 크기. 0.060 -> 0.066 (+10%). 상·하한도 같은 비율로 올려
+        // 클램프에 걸리는 기기(세로로 긴 태블릿 등)에서도 +10% 가 그대로 유지되게 한다.
+        val baseIconSize = (h * 0.066f).roundToInt().coerceIn(dp(26.4f), dp(44f))
         val iconSize = (baseIconSize * clampedScale).roundToInt().coerceIn(dp(16f), dp(84f))
         val iconGap = (iconSize * 0.12f).roundToInt().coerceIn(dp(2f), dp(10f))
         val padding = (iconSize * 0.16f).roundToInt().coerceIn(dp(3f), dp(14f))
