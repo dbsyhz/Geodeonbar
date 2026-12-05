@@ -12,13 +12,35 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.util.ScreenLayoutCalculator
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
 class ScreenAnalyzer(private val repository: PackRepository) {
+
+    /**
+     * 화면 종류. '판정 불가(UNKNOWN)'를 '맵이 아님'과 분리하는 것이 핵심이다.
+     * 서비스는 UNKNOWN 에서 가시성을 바꾸지 않으므로 OCR 한 번 실패로 깜빡이지 않는다.
+     */
+    enum class ScreenKind {
+        /** 어느 화면인지 못 알아봄 → 서비스는 현재 상태를 유지한다 */
+        UNKNOWN,
+        /** 'N층 탐사 중' 던전 맵 → 오버레이 표시 */
+        DUNGEON_MAP,
+        /** 상점·쉼터 → 오버레이 표시 */
+        SHOP_OR_REST,
+        /** 'N층 테마팩 선택' → 오버레이 숨김 + 계획한 팩에 황금 테두리 */
+        PACK_SELECT,
+        /** 노드 '입장' 버튼 → 오버레이 숨김 */
+        NODE_ENTER,
+        /** 시작 기프트 관측 → 오버레이 숨김 */
+        START_OBSERVE,
+        /** 기프트 획득 팝업 → 가시성은 유지하고 획득만 반영 */
+        GIFT_ACQUIRE,
+        /** 보유 기프트 목록 모달 → 가시성 유지, 일괄 동기화 */
+        OWNED_LIST,
+        /** 전투 승리·패배·우수 사원 → 새 판 자동 초기화 */
+        RUN_CLEAR,
+    }
 
     data class DetectedPackSlot(
         val packId: String,
@@ -26,13 +48,9 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     )
 
     data class DetectionResult(
+        val screen: ScreenKind = ScreenKind.UNKNOWN,
         val detectedFloor: Int? = null,
         val detectedPackId: String? = null,
-        val isDungeonMapVisible: Boolean = false,
-        val isShopOrRestVisible: Boolean = false,
-        val isPackSelectVisible: Boolean = false,
-        val isNodeEnterVisible: Boolean = false,
-        val isRunClearVisible: Boolean = false,
         val visiblePackSlots: List<DetectedPackSlot> = emptyList(),
         val newlyAcquiredGiftIds: Set<String> = emptySet(),
         /** 시작 관측·보유 목록처럼 '지금 먹은 것'이 아닌 일괄 등록이면 true (획득 애니메이션 제외용) */
@@ -45,6 +63,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     )
 
     private val floorRegex = Regex("""(\d{1,2})\s*층""")
+
+    private val SHOP_KEYWORDS = listOf("상점", "쉼터", "합성", "강화", "판매", "휴식", "회복", "새로고침", "인격 교체")
 
     // 재사용 Paint: 그레이스케일 + 대비 강조를 단일 ColorMatrix 패스로 합성 (매 프레임 객체 할당 제거)
     private val grayscalePaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
@@ -82,12 +102,18 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         colorFilter = ColorMatrixColorFilter(cm)
     }
 
+    /**
+     * OCR 은 ML Kit 클라이언트 하나를 공유하므로 process() 호출이 내부에서 직렬 처리된다.
+     * 따라서 async 로 띄워도 병렬이 되지 않으며, 조기 판정 시 cancel 해도 이미 큐에 들어간
+     * 작업은 취소되지 않는다. 그래서 우선순위대로 '필요한 것만 순차로' 호출한다.
+     * 가장 흔한 던전 맵 프레임은 OCR 6회 -> 4회로 줄고, 전투·상점 ROI 는 아예 돌지 않는다.
+     */
     suspend fun analyzeFrame(
         frame: Bitmap,
         safeLeft: Int,
         safeRight: Int,
         skipObsCheck: Boolean = false
-    ): DetectionResult = coroutineScope {
+    ): DetectionResult {
         val rois = ScreenLayoutCalculator.computeOcrRois(
             width = frame.width,
             height = frame.height,
@@ -95,7 +121,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             safeRight = safeRight
         )
 
-        // 0) 보유 E.G.O 기프트 목록 모달 우선 체크 (초고속 픽셀 검사로 주황 테두리가 있을 때만 OCR 실행)
+        // 0) 보유 E.G.O 기프트 목록 모달: 주황 테두리 픽셀 검사로 먼저 걸러 OCR 비용을 아낀다
         if (isOwnedTabActive(frame, rois.ownedTabBox)) {
             val listHeaderText = recognizeRect(frame, rois.giftListHeader)
             if (listHeaderText.contains("기프트") || listHeaderText.contains("보유")) {
@@ -119,33 +145,22 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 }
 
                 val bodyText = recognizeRect(frame, rois.giftListBody, boostContrast = false)
-                val matchedGift = repository.matchGiftFromOcr(bodyText)
-                if (matchedGift != null) {
-                    foundIds.add(matchedGift.id)
-                }
+                repository.matchGiftFromOcr(bodyText)?.let { foundIds.add(it.id) }
 
                 if (foundIds.isNotEmpty()) {
-                    return@coroutineScope DetectionResult(
+                    return DetectionResult(
+                        screen = ScreenKind.OWNED_LIST,
                         newlyAcquiredGiftIds = foundIds,
                         isBulkRegistration = true,
-                        isShopOrRestVisible = true,
                         debugSummary = "보유 기프트 ${foundIds.size}개 자동 동기화"
                     )
                 }
             }
         }
 
-        // 핵심 영역을 코루틴으로 병렬 OCR 실행 (1층 입장 후에는 시작 관측 OCR 자동 생략)
-        val acqDeferred = async { recognizeRect(frame, rois.acquireHeader, boostContrast = true) }
-        val packHeaderDeferred = async { recognizeRect(frame, rois.packSelectHeader, boostContrast = true) }
-        val mapDeferred = async { recognizeRect(frame, rois.mapFloorPack, boostContrast = true) }
-        val shopDeferred = if (skipObsCheck) async { recognizeRect(frame, rois.shopHeader) } else null
-        val enterDeferred = if (skipObsCheck) async { recognizeRect(frame, rois.enterButton, boostContrast = true) } else null
-        val victoryDeferred = if (skipObsCheck) async { recognizeRect(frame, rois.victoryHeader, customPaint = redGoldBoostPaint) } else null
-        val obsDeferred = if (!skipObsCheck) async { recognizeRect(frame, rois.obsHeader) } else null
-
-        // 1) 기프트 획득 팝업 우선 체크 ('E.G.O 기프트를 획득했습니다.')
-        val acqHeaderText = acqDeferred.await()
+        // 1) 기프트 획득 팝업 ('E.G.O 기프트를 획득했습니다.')
+        //    맵 HUD 가 팝업 뒤로 비쳐 보일 수 있으므로 맵보다 반드시 먼저 확인한다.
+        val acqHeaderText = recognizeRect(frame, rois.acquireHeader, boostContrast = true)
         val isAcquirePopup = acqHeaderText.contains("획득") &&
             (acqHeaderText.contains("기프트") || acqHeaderText.contains("E.G.O", ignoreCase = true) || acqHeaderText.contains("EGO", ignoreCase = true))
         if (isAcquirePopup) {
@@ -155,17 +170,17 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 repository.matchGiftFromOcr(giftNameText)?.let { foundIds.add(it.id) }
             }
             if (foundIds.isNotEmpty()) {
-                cancelAll(packHeaderDeferred, mapDeferred, shopDeferred, enterDeferred, victoryDeferred, obsDeferred)
-                return@coroutineScope DetectionResult(
+                return DetectionResult(
+                    screen = ScreenKind.GIFT_ACQUIRE,
                     newlyAcquiredGiftIds = foundIds,
                     debugSummary = "획득 감지: ${foundIds.size}개"
                 )
             }
         }
 
-        // 2) 시작 기프트 관측 화면 체크 (1층 진입 전에만 수행)
-        if (obsDeferred != null) {
-            val obsHeaderText = obsDeferred.await()
+        // 2) 시작 기프트 관측 화면 (1층 진입 전에만 수행)
+        if (!skipObsCheck) {
+            val obsHeaderText = recognizeRect(frame, rois.obsHeader)
             if (obsHeaderText.contains("선택한") && obsHeaderText.contains("기프트")) {
                 val foundIds = mutableSetOf<String>()
                 for (slotRect in rois.obsSlots) {
@@ -178,8 +193,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     }
                 }
                 if (foundIds.isNotEmpty()) {
-                    cancelAll(packHeaderDeferred, mapDeferred, shopDeferred, enterDeferred, victoryDeferred)
-                    return@coroutineScope DetectionResult(
+                    return DetectionResult(
+                        screen = ScreenKind.START_OBSERVE,
                         newlyAcquiredGiftIds = foundIds,
                         isBulkRegistration = true,
                         debugSummary = "시작 관측 기프트 ${foundIds.size}개 등록"
@@ -188,11 +203,10 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             }
         }
 
-        // 3) 테마팩 선택 화면 체크 ('N층 테마팩 선택') -> 화면에 뜬 각 팩 이름과 X 좌표까지 함께 인식
-        val packHeaderText = packHeaderDeferred.await()
+        // 3) 테마팩 선택 화면 ('N층 테마팩 선택') -> 화면에 뜬 각 팩 이름과 X 좌표까지 인식
+        val packHeaderText = recognizeRect(frame, rois.packSelectHeader, boostContrast = true)
         val packSelectFloor = floorRegex.find(packHeaderText)?.groupValues?.getOrNull(1)?.toIntOrNull()?.takeIf { it in 1..15 }
         if (packSelectFloor != null && (packHeaderText.contains("테마팩") || packHeaderText.contains("선택"))) {
-            cancelAll(mapDeferred, shopDeferred, enterDeferred, victoryDeferred)
             val stripRect = Rect(
                 0,
                 (frame.height * 0.58f).toInt().coerceIn(0, frame.height - 2),
@@ -209,66 +223,74 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     detectedSlots.add(DetectedPackSlot(matched.packId, cxRatio))
                 }
             }
-            return@coroutineScope DetectionResult(
+            return DetectionResult(
+                screen = ScreenKind.PACK_SELECT,
                 detectedFloor = packSelectFloor,
-                isPackSelectVisible = true,
                 visiblePackSlots = detectedSlots,
                 debugSummary = "${packSelectFloor}층 테마팩 선택 화면 (${detectedSlots.size}팩 인식)"
             )
         }
 
-        // 4) 클리어 화면('전투 승리' / '우수 사원') 체크 -> 새 판 자동 초기화 트리거
-        val mapText = mapDeferred.await()
-        val victoryText = victoryDeferred?.await().orEmpty()
-        val clearCheckText = "$mapText $victoryText"
-        val isRunClear = clearCheckText.contains("전투 승리") ||
-            clearCheckText.contains("전투승리") ||
-            clearCheckText.contains("전투 패배") ||
-            clearCheckText.contains("전투패배") ||
-            clearCheckText.contains("우수 사원") ||
-            clearCheckText.contains("우수사원") ||
-            clearCheckText.contains("대미지 기여량")
-        if (isRunClear) {
-            cancelAll(shopDeferred, enterDeferred)
-            return@coroutineScope DetectionResult(
-                isRunClearVisible = true,
+        // 4) 노드 '입장' 패널. 던전 맵 위에 겹쳐 뜨므로 맵보다 먼저 확인해야 한다.
+        if (skipObsCheck) {
+            val enterText = recognizeRect(frame, rois.enterButton, boostContrast = true)
+            if (enterText.contains("입장")) {
+                return DetectionResult(
+                    screen = ScreenKind.NODE_ENTER,
+                    debugSummary = "노드 입장 화면"
+                )
+            }
+        }
+
+        // 5) 던전 맵 ('N층 탐사 중' + 테마팩 이름). 여기서 끝나면 전투·상점 ROI 는 돌지 않는다.
+        val mapText = recognizeRect(frame, rois.mapFloorPack, boostContrast = true)
+        if (isRunClearText(mapText)) {
+            return DetectionResult(
+                screen = ScreenKind.RUN_CLEAR,
                 debugSummary = "클리어 화면 감지 (새 판 자동 초기화)"
             )
         }
-
-        // 5) 던전 맵/노드 입장 직전('입장' 버튼) 체크
-        val enterText = enterDeferred?.await().orEmpty()
-        val isNodeEnter = enterText.contains("입장")
         val parsedFloor = floorRegex.find(mapText)?.groupValues?.getOrNull(1)?.toIntOrNull()?.takeIf { it in 1..15 }
         val parsedPack = repository.matchPackFromOcr(mapText)
-        if (mapText.contains("탐사") || (parsedFloor != null && parsedPack != null) || isNodeEnter) {
-            cancelAll(shopDeferred)
-            return@coroutineScope DetectionResult(
+        if (mapText.contains("탐사") || (parsedFloor != null && parsedPack != null)) {
+            return DetectionResult(
+                screen = ScreenKind.DUNGEON_MAP,
                 detectedFloor = parsedFloor,
                 detectedPackId = parsedPack?.packId,
-                isDungeonMapVisible = true,
-                isNodeEnterVisible = isNodeEnter,
                 debugSummary = "${parsedFloor ?: "?"}층 · ${parsedPack?.packName ?: "고유에깊 없음"}"
             )
         }
-        val shopText = (shopDeferred?.await().orEmpty() + " " + packHeaderText + " " + mapText)
-        val shopKeywords = listOf("상점", "쉼터", "합성", "강화", "판매", "휴식", "회복", "새로고침", "인격 교체")
-        if (shopKeywords.any { shopText.contains(it) }) {
-            return@coroutineScope DetectionResult(
-                isShopOrRestVisible = true,
+
+        // 6) 전투 승리/패배/우수 사원 -> 새 판 자동 초기화
+        if (skipObsCheck) {
+            val victoryText = recognizeRect(frame, rois.victoryHeader, customPaint = redGoldBoostPaint)
+            if (isRunClearText(victoryText)) {
+                return DetectionResult(
+                    screen = ScreenKind.RUN_CLEAR,
+                    debugSummary = "클리어 화면 감지 (새 판 자동 초기화)"
+                )
+            }
+        }
+
+        // 7) 상점·쉼터
+        val shopText = if (skipObsCheck) recognizeRect(frame, rois.shopHeader) else ""
+        val shopHaystack = "$shopText $packHeaderText $mapText"
+        if (SHOP_KEYWORDS.any { shopHaystack.contains(it) }) {
+            return DetectionResult(
+                screen = ScreenKind.SHOP_OR_REST,
                 debugSummary = "상점/쉼터 화면"
             )
         }
 
-        // 어느 분기에도 걸리지 않은 경우도 기록 대상 ('왜 오버레이가 안 뜨지' 추적용)
-        DetectionResult(debugSummary = "인식된 화면 없음")
+        // 어느 분기에도 걸리지 않음. 서비스는 이 결과로 가시성을 바꾸지 않는다.
+        return DetectionResult(debugSummary = "인식된 화면 없음")
     }
 
-    private fun cancelAll(vararg jobs: Deferred<*>?) {
-        for (job in jobs) {
-            job?.cancel()
-        }
-    }
+    private fun isRunClearText(text: String): Boolean =
+        text.contains("전투 승리") || text.contains("전투승리") ||
+            text.contains("전투 패배") || text.contains("전투패배") ||
+            text.contains("우수 사원") || text.contains("우수사원") ||
+            text.contains("대미지 기여량")
 
     private suspend fun recognizeRect(
         source: Bitmap,
@@ -277,19 +299,16 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         customPaint: Paint? = null
     ): String {
         val prepared = prepareRoiForOcr(source, rect, boostContrast, customPaint) ?: return ""
-        return try {
-            val image = InputImage.fromBitmap(prepared.bitmap, 0)
-            suspendCancellableCoroutine { cont ->
-                recognizer.process(image)
-                    .addOnSuccessListener { result ->
-                        if (cont.isActive) cont.resume(result.text.orEmpty())
+        val image = InputImage.fromBitmap(prepared.bitmap, 0)
+        return suspendCancellableCoroutine { cont ->
+            recognizer.process(image)
+                .addOnCompleteListener { task ->
+                    // ML Kit 가 비트맵을 다 쓴 뒤에만 해제한다. 코루틴이 취소된 경우도 여기서 정리된다.
+                    prepared.bitmap.recycle()
+                    if (cont.isActive) {
+                        cont.resume(if (task.isSuccessful) task.result?.text.orEmpty() else "")
                     }
-                    .addOnFailureListener {
-                        if (cont.isActive) cont.resume("")
-                    }
-            }
-        } finally {
-            prepared.bitmap.recycle()
+                }
         }
     }
 
@@ -300,12 +319,18 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     ): List<Pair<String, Rect>> {
         val prepared = prepareRoiForOcr(source, rect, boostContrast) ?: return emptyList()
         val scale = prepared.scale
-        return try {
-            val image = InputImage.fromBitmap(prepared.bitmap, 0)
-            suspendCancellableCoroutine { cont ->
-                recognizer.process(image)
-                    .addOnSuccessListener { result ->
-                        if (!cont.isActive) return@addOnSuccessListener
+        val image = InputImage.fromBitmap(prepared.bitmap, 0)
+        return suspendCancellableCoroutine { cont ->
+            recognizer.process(image)
+                .addOnCompleteListener { task ->
+                    val result = task.result
+                    prepared.bitmap.recycle()
+                    if (!cont.isActive) return@addOnCompleteListener
+                    if (!task.isSuccessful || result == null) {
+                        cont.resume(emptyList())
+                        return@addOnCompleteListener
+                    }
+                    run {
                         val out = mutableListOf<Pair<String, Rect>>()
                         for (block in result.textBlocks) {
                             val box = block.boundingBox
@@ -333,12 +358,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                         }
                         cont.resume(out)
                     }
-                    .addOnFailureListener {
-                        if (cont.isActive) cont.resume(emptyList())
-                    }
-            }
-        } finally {
-            prepared.bitmap.recycle()
+                }
         }
     }
 

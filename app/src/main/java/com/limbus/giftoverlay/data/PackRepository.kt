@@ -4,11 +4,14 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.util.LruCache
 import com.google.gson.Gson
 import com.limbus.giftoverlay.BuildConfig
 import com.limbus.giftoverlay.model.GiftData
 import com.limbus.giftoverlay.model.PackConfig
 import com.limbus.giftoverlay.model.PackData
+import java.io.DataInputStream
+import java.io.DataOutputStream
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -37,6 +40,17 @@ class PackRepository(private val context: Context) {
         private const val MAX_JSON_BYTES = 5L * 1024L * 1024L
         private const val MAX_IMAGE_BYTES = 5L * 1024L * 1024L
         private const val MAX_APK_BYTES = 100L * 1024L * 1024L
+
+        /** 표시용 기프트 아이콘 캐시 예산 (KB) */
+        private const val ICON_CACHE_KB = 6 * 1024
+        /** 팩 커버 캐시 예산 (KB). 위저드 그리드가 120장을 훑으므로 상한이 필요하다. */
+        private const val PACK_IMAGE_CACHE_KB = 12 * 1024
+
+        /** 아이콘 매칭용 특징 벡터 파일 캐시 */
+        private const val FEATURE_CACHE_NAME = "icon_features.bin"
+        private const val FEATURE_CACHE_MAGIC = 0x47444246 // "GDBF"
+        private const val FEATURE_SPATIAL_LEN = 64 * 3
+        private const val FEATURE_HIST_LEN = 64
     }
 
     data class SyncResult(
@@ -69,8 +83,15 @@ class PackRepository(private val context: Context) {
 
     private val gson = Gson()
     private var config: PackConfig = PackConfig()
-    private val iconCache = ConcurrentHashMap<String, Bitmap>()
-    private val packImageCache = ConcurrentHashMap<String, Bitmap>()
+    // 상한 없는 Map 이었던 탓에 기프트 아이콘 200개(11.2MB) · 팩 커버 120개(32.5MB)가
+    // 그대로 쌓일 수 있었다. 바이트 예산 LruCache 로 바꿔 상한을 보장한다.
+    // 제거된 비트맵은 뷰가 아직 참조할 수 있으므로 recycle 하지 않고 GC 에 맡긴다.
+    private val iconCache = object : LruCache<String, Bitmap>(ICON_CACHE_KB) {
+        override fun sizeOf(key: String, value: Bitmap): Int = (value.allocationByteCount / 1024).coerceAtLeast(1)
+    }
+    private val packImageCache = object : LruCache<String, Bitmap>(PACK_IMAGE_CACHE_KB) {
+        override fun sizeOf(key: String, value: Bitmap): Int = (value.allocationByteCount / 1024).coerceAtLeast(1)
+    }
     private val failedPackRemote: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val failedGiftRemote: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private data class IconFeature(val spatial: FloatArray, val hist: FloatArray)
@@ -121,8 +142,8 @@ class PackRepository(private val context: Context) {
     }
 
     fun reload(): PackConfig {
-        iconCache.clear()
-        packImageCache.clear()
+        iconCache.evictAll()
+        packImageCache.evictAll()
         failedPackRemote.clear()
         failedGiftRemote.clear()
         iconVectorCache = null
@@ -433,7 +454,7 @@ class PackRepository(private val context: Context) {
     fun loadGiftIcon(gift: GiftData): Bitmap? {
         val rel = gift.icon.orEmpty()
         if (rel.isBlank()) return null
-        iconCache[rel]?.let { return it }
+        iconCache.get(rel)?.let { return it }
 
         val file = safeDataFile(rel)
         val bmp = if (file != null && file.exists()) {
@@ -445,7 +466,7 @@ class PackRepository(private val context: Context) {
                 }
             }.getOrNull()
         }
-        if (bmp != null) iconCache[rel] = bmp
+        if (bmp != null) iconCache.put(rel, bmp)
         return bmp
     }
 
@@ -453,7 +474,7 @@ class PackRepository(private val context: Context) {
         name.replace(Regex("""[\\/:*?"<>|]"""), "_").trim()
 
     fun loadPackImage(pack: PackData): Bitmap? {
-        packImageCache[pack.packId]?.let { return it }
+        packImageCache.get(pack.packId)?.let { return it }
 
         val baseName = safeFileName(pack.packName)
         val candidates = buildList {
@@ -474,7 +495,7 @@ class PackRepository(private val context: Context) {
             bmp = decodeSampledAsset("LimbusOverlay/$rel", 320, 440)
             if (bmp != null) break
         }
-        if (bmp != null) packImageCache[pack.packId] = bmp
+        if (bmp != null) packImageCache.put(pack.packId, bmp)
         return bmp
     }
 
@@ -682,20 +703,100 @@ class PackRepository(private val context: Context) {
         return bestGift
     }
 
+    /**
+     * 아이콘 매칭용 특징 벡터를 확보한다.
+     *
+     * 예전에는 전체 기프트 아이콘(200장, 128x128)을 디코딩해 표시용 캐시에 그대로 남겨
+     * 보유 목록 모달이 한 번 뜨면 11.2MB 가 영구히 올라갔다. 실제로 쓰는 건 기프트당
+     * 1KB 남짓한 8x8 특징 벡터뿐이므로, 한 번 계산해 파일(약 280KB)에 저장하고
+     * 이후에는 아이콘을 디코딩하지 않는다. packs.json 버전이 바뀌면 다시 만든다.
+     */
     private fun getOrBuildIconVectors(): List<Pair<GiftData, IconFeature>> {
         iconVectorCache?.let { return it }
-        val built = mutableListOf<Pair<GiftData, IconFeature>>()
-        val seenIds = mutableSetOf<String>()
+
+        val giftsById = LinkedHashMap<String, GiftData>()
         for (pack in config.packs) {
-            for (gift in pack.gifts) {
-                if (!seenIds.add(gift.id)) continue
-                val bmp = loadGiftIcon(gift) ?: continue
-                val feat = extractCenterFeature(bmp, isSlot = false) ?: continue
-                built.add(gift to feat)
+            for (gift in pack.gifts) giftsById.putIfAbsent(gift.id, gift)
+        }
+
+        readFeatureCache()?.let { cached ->
+            val restored = giftsById.values.mapNotNull { gift ->
+                cached[gift.id]?.let { gift to it }
+            }
+            if (restored.size >= (giftsById.size * 0.9f).toInt() && restored.isNotEmpty()) {
+                iconVectorCache = restored
+                return restored
             }
         }
+
+        val built = mutableListOf<Pair<GiftData, IconFeature>>()
+        for (gift in giftsById.values) {
+            // 표시용 캐시를 오염시키지 않고 디코딩한 뒤 즉시 해제한다
+            val bmp = decodeGiftIconUncached(gift) ?: continue
+            val feat = extractCenterFeature(bmp, isSlot = false)
+            bmp.recycle()
+            if (feat == null) continue
+            built.add(gift to feat)
+        }
         iconVectorCache = built
+        runCatching { writeFeatureCache(built) }
         return built
+    }
+
+    private fun decodeGiftIconUncached(gift: GiftData): Bitmap? {
+        val rel = gift.icon.orEmpty()
+        if (rel.isBlank()) return null
+        val file = safeDataFile(rel)
+        if (file != null && file.exists()) {
+            return runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull()
+        }
+        return runCatching {
+            context.assets.open("LimbusOverlay/$rel").use { BitmapFactory.decodeStream(it) }
+        }.getOrNull()
+    }
+
+    private fun featureCacheFile(): File = File(dataDir, FEATURE_CACHE_NAME)
+
+    private fun readFeatureCache(): Map<String, IconFeature>? = runCatching {
+        val f = featureCacheFile()
+        if (!f.exists()) return@runCatching null
+        DataInputStream(f.inputStream().buffered()).use { input ->
+            if (input.readInt() != FEATURE_CACHE_MAGIC) return@runCatching null
+            if (input.readInt() != config.version) return@runCatching null
+            val count = input.readInt()
+            if (count <= 0 || count > 10_000) return@runCatching null
+            val out = HashMap<String, IconFeature>(count * 2)
+            repeat(count) {
+                val id = input.readUTF()
+                val spatial = FloatArray(FEATURE_SPATIAL_LEN) { input.readFloat() }
+                val hist = FloatArray(FEATURE_HIST_LEN) { input.readFloat() }
+                out[id] = IconFeature(spatial, hist)
+            }
+            out
+        }
+    }.getOrNull()
+
+    private fun writeFeatureCache(entries: List<Pair<GiftData, IconFeature>>) {
+        if (entries.isEmpty()) return
+        if (!dataDir.exists()) dataDir.mkdirs()
+        val tmp = File.createTempFile("feat_", ".tmp", dataDir)
+        try {
+            DataOutputStream(tmp.outputStream().buffered()).use { out ->
+                out.writeInt(FEATURE_CACHE_MAGIC)
+                out.writeInt(config.version)
+                out.writeInt(entries.size)
+                for ((gift, feat) in entries) {
+                    out.writeUTF(gift.id)
+                    for (v in feat.spatial) out.writeFloat(v)
+                    for (v in feat.hist) out.writeFloat(v)
+                }
+            }
+            val target = featureCacheFile()
+            if (target.exists()) target.delete()
+            if (!tmp.renameTo(target)) tmp.delete()
+        } catch (_: Exception) {
+            tmp.delete()
+        }
     }
 
     private fun extractCenterFeature(src: Bitmap, isSlot: Boolean): IconFeature? {

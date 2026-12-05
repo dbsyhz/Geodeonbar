@@ -11,14 +11,21 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
+import android.media.Image
 import android.media.ImageReader
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
@@ -31,15 +38,13 @@ import com.limbus.giftoverlay.data.RoutePresetRepository
 import com.limbus.giftoverlay.model.RoutePreset
 import com.limbus.giftoverlay.model.RunState
 import com.limbus.giftoverlay.ocr.ScreenAnalyzer
+import com.limbus.giftoverlay.ocr.ScreenAnalyzer.ScreenKind
 import com.limbus.giftoverlay.overlay.GiftOverlayManager
 import com.limbus.giftoverlay.util.ScreenLayoutCalculator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.security.MessageDigest
@@ -68,8 +73,20 @@ class OverlayCaptureService : Service() {
 
         private const val CHANNEL_ID = "limbus_overlay_channel"
         private const val NOTIF_ID = 1001
-        private const val CAPTURE_INTERVAL_MS = 400L
         private const val TAG = "GeodeonbarOcr"
+
+        /** 프레임 콜백 스로틀. 화면이 바뀌면 이 간격 안에서 바로 처리된다(기존 폴링 400ms 대기 제거). */
+        private const val MIN_FRAME_INTERVAL_MS = 200L
+
+        /** 어느 화면인지 못 알아본 프레임이 이만큼 연속되면 그때만 숨긴다. */
+        private const val UNKNOWN_HIDE_STREAK = 8
+
+        /** dHash 해밍거리가 이 이하면 '같은 화면'으로 보고 OCR 을 건너뛴다. */
+        private const val DHASH_TOLERANCE = 4
+
+        /** 화면이 그대로여도 이 간격마다 한 번은 다시 판정한다(안전망). */
+        private const val DECIDED_RECHECK_MS = 2_000L
+        private const val UNKNOWN_RECHECK_MS = 600L
         // 획득 애니메이션을 재생할 유효 시간. 이 시간이 지난 기프트는 조용히 표시만 한다.
         private const val ACQUIRE_ANIM_WINDOW_MS = 2_000L
 
@@ -136,7 +153,6 @@ class OverlayCaptureService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var captureLoopJob: Job? = null
 
     private lateinit var repository: PackRepository
     private lateinit var routeRepository: RoutePresetRepository
@@ -149,12 +165,31 @@ class OverlayCaptureService : Service() {
     private var imageReader: ImageReader? = null
     private val captureLock = Any()
 
+    // 프레임 콜백 전용 스레드 (60fps 로 들어오는 콜백을 메인 스레드에서 받지 않도록)
+    private var captureThread: HandlerThread? = null
+    private var captureHandler: Handler? = null
+    @Volatile
+    private var frameInFlight = false
+    private var lastProcessedAtMs = 0L
+
+    // 프레임마다 새로 할당하지 않고 재사용한다 (기존에는 초당 약 15MB 할당)
+    private var reusableRaw: Bitmap? = null
+    private var reusableFrame: Bitmap? = null
+    private var dhashScratch: Bitmap? = null
+    private val dhashPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+        colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
+    }
+    private var lastDHash = 0L
+    private var hasLastDHash = false
+    private var nextForcedAnalyzeAtMs = 0L
+
     private var runState = RunState()
-    private var nonMapFrameCount = 0
-    private var wasOnNodeEnterScreen = false
-    private var packSelectMissCount = 0
-    private var lastFrameSignature = 0L
-    private var unchangedFrameCount = 0
+
+    // 화면 상태는 '확신한 전환'에서만 바뀐다. 판정 실패(UNKNOWN)로는 바뀌지 않으므로 깜빡이지 않는다.
+    private var overlayAllowed = false
+    private var unknownStreak = 0
+    private var packHighlightActive = false
+    private var prefetchedPackId: String? = null
     private var lastDebugSummary = ""
 
     private var keepStandbyNotification = true
@@ -225,10 +260,12 @@ class OverlayCaptureService : Service() {
 
             ACTION_RESET_RUN -> {
                 runState = RunState()
-                wasOnNodeEnterScreen = false
-                packSelectMissCount = 0
-                lastFrameSignature = 0L
-                unchangedFrameCount = 0
+                overlayAllowed = false
+                unknownStreak = 0
+                packHighlightActive = false
+                prefetchedPackId = null
+                hasLastDHash = false
+                nextForcedAnalyzeAtMs = 0L
                 lastDebugSummary = ""
                 overlayManager.hideAll()
                 updateNotification("새 판 초기화 완료 · 1층 진입 대기 중")
@@ -236,6 +273,7 @@ class OverlayCaptureService : Service() {
 
             ACTION_RELOAD_DATA -> {
                 repository.reload()
+                prefetchedPackId = null
                 activePreset = routeRepository.getSelectedPreset()
                 if (overlayManager.isVisible() && (runState.currentFloor != null || runState.currentPackId != null)) {
                     val pack = repository.getPackById(runState.currentPackId)
@@ -300,16 +338,75 @@ class OverlayCaptureService : Service() {
         // Android 14+(API 34+)에서는 createVirtualDisplay 호출 전에 반드시 콜백을 등록해야 크래시가 나지 않음
         projection.registerCallback(projectionCallback, mainHandler)
         mediaProjection = projection
-        createOrResizeVirtualDisplay()
 
-        captureLoopJob?.cancel()
-        captureLoopJob = serviceScope.launch {
-            while (isActive) {
-                runCatching { processLatestFrame() }
-                delay(CAPTURE_INTERVAL_MS)
+        // 폴링 대신 프레임이 생길 때 콜백으로 받는다. VirtualDisplay 는 화면이 바뀔 때 프레임을
+        // 내보내므로 전환 직후 첫 프레임을 즉시 받고, 화면이 멈춰 있으면 콜백 자체가 오지 않는다.
+        val thread = HandlerThread("GeodeonbarCapture").also { it.start() }
+        captureThread = thread
+        captureHandler = Handler(thread.looper)
+
+        createOrResizeVirtualDisplay()
+    }
+
+    private val frameListener = ImageReader.OnImageAvailableListener { reader ->
+        val image = runCatching { reader.acquireLatestImage() }.getOrNull()
+            ?: return@OnImageAvailableListener
+        val now = SystemClock.elapsedRealtime()
+        if (frameInFlight || now - lastProcessedAtMs < MIN_FRAME_INTERVAL_MS) {
+            // 버퍼를 비우지 않으면 VirtualDisplay 가 프레임 생산을 멈춘다.
+            image.close()
+            return@OnImageAvailableListener
+        }
+        val frame = try {
+            copyImageToReusableBitmap(image)
+        } finally {
+            image.close()
+        } ?: return@OnImageAvailableListener
+
+        lastProcessedAtMs = now
+        frameInFlight = true
+        serviceScope.launch {
+            try {
+                processFrame(frame)
+            } catch (_: Throwable) {
+                // 한 프레임 실패가 루프를 끊지 않도록 삼킨다
+            } finally {
+                frameInFlight = false
             }
         }
     }
+
+    /**
+     * ImageReader 의 rowStride 패딩을 포함한 크기로 비트맵 하나를 잡아두고 계속 재사용한다.
+     * 패딩이 없으면 복사 한 번으로 끝나고, 있으면 재사용 비트맵 두 개 사이에서만 blit 한다.
+     */
+    private fun copyImageToReusableBitmap(image: Image): Bitmap? = runCatching {
+        val plane = image.planes[0]
+        val buffer = plane.buffer
+        val pixelStride = plane.pixelStride.coerceAtLeast(1)
+        val paddedWidth = (plane.rowStride / pixelStride).coerceAtLeast(image.width)
+
+        var raw = reusableRaw
+        if (raw == null || raw.width != paddedWidth || raw.height != image.height) {
+            raw?.recycle()
+            raw = Bitmap.createBitmap(paddedWidth, image.height, Bitmap.Config.ARGB_8888)
+            reusableRaw = raw
+        }
+        buffer.rewind()
+        raw.copyPixelsFromBuffer(buffer)
+
+        if (paddedWidth == image.width) return@runCatching raw
+
+        var cropped = reusableFrame
+        if (cropped == null || cropped.width != image.width || cropped.height != image.height) {
+            cropped?.recycle()
+            cropped = Bitmap.createBitmap(image.width, image.height, Bitmap.Config.ARGB_8888)
+            reusableFrame = cropped
+        }
+        val src = Rect(0, 0, image.width, image.height)
+        Canvas(cropped).drawBitmap(raw, src, src, null)
+        cropped
+    }.getOrNull()
 
     private fun createOrResizeVirtualDisplay() {
         val projection = mediaProjection ?: return
@@ -322,8 +419,13 @@ class OverlayCaptureService : Service() {
 
         synchronized(captureLock) {
             val oldReader = imageReader
+            runCatching { oldReader?.setOnImageAvailableListener(null, null) }
             val newReader = ImageReader.newInstance(capW, capH, PixelFormat.RGBA_8888, 2)
+            newReader.setOnImageAvailableListener(frameListener, captureHandler)
             imageReader = newReader
+            // 해상도가 바뀌면 재사용 비트맵과 화면 해시를 초기화한다
+            hasLastDHash = false
+            nextForcedAnalyzeAtMs = 0L
 
             val existingDisplay = virtualDisplay
             if (existingDisplay != null) {
@@ -356,243 +458,257 @@ class OverlayCaptureService : Service() {
         }
     }
 
-    private suspend fun processLatestFrame() {
-        val image = synchronized(captureLock) {
-            runCatching { imageReader?.acquireLatestImage() }.getOrNull()
-        } ?: return
-        val bitmap = try {
-            val plane = image.planes[0]
-            val buffer = plane.buffer
-            val pixelStride = plane.pixelStride
-            val rowStride = plane.rowStride
-            val rowPadding = rowStride - pixelStride * image.width
-            val raw = Bitmap.createBitmap(
-                image.width + rowPadding / pixelStride,
-                image.height,
-                Bitmap.Config.ARGB_8888
-            )
-            raw.copyPixelsFromBuffer(buffer)
-            if (rowPadding > 0) {
-                Bitmap.createBitmap(raw, 0, 0, image.width, image.height).also { raw.recycle() }
-            } else {
-                raw
+    private suspend fun processFrame(bitmap: Bitmap) {
+        val metrics = ScreenLayoutCalculator.getSafeMetrics(this)
+        val sameOrientation = (bitmap.width >= bitmap.height) == (metrics.widthPx >= metrics.heightPx)
+        if (!sameOrientation) {
+            // 세로(메인)에서 시작한 뒤 가로(게임)로 전환됐는데 onConfigurationChanged 가 누락된 경우
+            createOrResizeVirtualDisplay()
+            withContext(Dispatchers.Main) {
+                overlayManager.refreshLayoutForOrientationChange()
             }
-        } catch (_: Throwable) {
-            null
-        } finally {
-            image.close()
-        } ?: return
+            return
+        }
 
-        try {
-            val metrics = ScreenLayoutCalculator.getSafeMetrics(this)
-            val sameOrientation = (bitmap.width >= bitmap.height) == (metrics.widthPx >= metrics.heightPx)
-            if (!sameOrientation) {
-                // 세로(메인)에서 시작 후 가로(게임)로 전환됐는데 onConfigurationChanged가 누락된 경우 즉시 가상 디스플레이 리사이즈
-                createOrResizeVirtualDisplay()
-                withContext(Dispatchers.Main) {
-                    overlayManager.refreshLayoutForOrientationChange()
-                            }
-                return
-            }
-            val scaleX = if (sameOrientation) {
-                bitmap.width.toFloat() / metrics.widthPx.coerceAtLeast(1)
-            } else {
-                bitmap.width.toFloat() / metrics.heightPx.coerceAtLeast(1)
-            }
-            val scaledSafeLeft = if (sameOrientation) (metrics.safeLeft * scaleX).toInt() else 0
-            val scaledSafeRight = if (sameOrientation) (metrics.safeRight * scaleX).toInt() else 0
+        val scaleX = bitmap.width.toFloat() / metrics.widthPx.coerceAtLeast(1)
+        val scaledSafeLeft = (metrics.safeLeft * scaleX).toInt()
+        val scaledSafeRight = (metrics.safeRight * scaleX).toInt()
 
-            // 초고속 픽셀 시그니처 비교: 화면 변화가 없으면 OCR 생략 (배터리 절감 + 빠른 폴링)
-            val sig = computeFrameSignature(bitmap)
-            if (sig == lastFrameSignature && unchangedFrameCount < 5) {
-                unchangedFrameCount++
-                return
-            }
-            lastFrameSignature = sig
-            unchangedFrameCount = 0
+        // 화면이 사실상 그대로면 OCR 을 돌리지 않는다. 상태가 sticky 라 건너뛰어도 안전하다.
+        val now = SystemClock.elapsedRealtime()
+        val hash = computeDHash(bitmap)
+        if (hasLastDHash && hammingDistance(hash, lastDHash) <= DHASH_TOLERANCE && now < nextForcedAnalyzeAtMs) {
+            return
+        }
+        lastDHash = hash
+        hasLastDHash = true
 
-            val alreadyInDungeon = runState.currentFloor != null || runState.currentPackId != null || runState.acquiredGiftIds.isNotEmpty()
-            val result = analyzer.analyzeFrame(bitmap, scaledSafeLeft, scaledSafeRight, skipObsCheck = alreadyInDungeon)
-            // OCR 판정 근거를 디버그 빌드에서만 기록 (판정이 바뀐 순간에만 1줄, 릴리스에서는 완전 제거)
-            if (BuildConfig.DEBUG && result.debugSummary.isNotBlank() && result.debugSummary != lastDebugSummary) {
-                lastDebugSummary = result.debugSummary
-                Log.d(TAG, result.debugSummary)
-            }
-            var stateChanged = false
+        val alreadyInDungeon = runState.currentFloor != null ||
+            runState.currentPackId != null ||
+            runState.acquiredGiftIds.isNotEmpty()
+        val result = analyzer.analyzeFrame(bitmap, scaledSafeLeft, scaledSafeRight, skipObsCheck = alreadyInDungeon)
 
-            if (result.isRunClearVisible) {
-                val hadRunData = runState.currentFloor != null ||
-                    runState.currentPackId != null ||
-                    runState.acquiredGiftIds.isNotEmpty()
-                runState = RunState()
-                nonMapFrameCount = 0
-                wasOnNodeEnterScreen = false
-                packSelectMissCount = 0
-                withContext(Dispatchers.Main) {
-                    overlayManager.hideAll()
+        // 판정된 화면이면 안전망 재검사 주기를 길게, 판정 실패면 짧게 잡는다
+        nextForcedAnalyzeAtMs = now + if (result.screen == ScreenKind.UNKNOWN) UNKNOWN_RECHECK_MS else DECIDED_RECHECK_MS
+
+        // OCR 판정 근거를 디버그 빌드에서만 기록 (판정이 바뀐 순간에만 1줄, 릴리스에서는 실행되지 않음)
+        if (BuildConfig.DEBUG && result.debugSummary.isNotBlank() && result.debugSummary != lastDebugSummary) {
+            lastDebugSummary = result.debugSummary
+            Log.d(TAG, result.debugSummary)
+        }
+
+        applyDetection(result)
+    }
+
+    /**
+     * 화면 종류에 따라 가시성 상태를 전이시킨다.
+     * 핵심 규칙: UNKNOWN(판정 불가)은 '맵이 아님'이 아니므로 가시성을 바꾸지 않는다.
+     * 예전에는 판정 실패 2프레임이면 숨겨서 OCR 이 한 번 흔들릴 때마다 깜빡였다.
+     */
+    private suspend fun applyDetection(result: ScreenAnalyzer.DetectionResult) {
+        if (result.screen == ScreenKind.RUN_CLEAR) {
+            val hadRunData = runState.currentFloor != null ||
+                runState.currentPackId != null ||
+                runState.acquiredGiftIds.isNotEmpty()
+            runState = RunState()
+            overlayAllowed = false
+            unknownStreak = 0
+            packHighlightActive = false
+            prefetchedPackId = null
+            withContext(Dispatchers.Main) {
+                overlayManager.hideAll()
+            }
+            if (hadRunData) {
+                updateNotification("전투 종료 감지 · 새 판 자동 초기화 완료")
+            }
+            return
+        }
+
+        var stateChanged = false
+
+        if (result.newlyAcquiredGiftIds.isNotEmpty()) {
+            val merged = runState.acquiredGiftIds + result.newlyAcquiredGiftIds
+            if (merged != runState.acquiredGiftIds) {
+                val addedIds = result.newlyAcquiredGiftIds - runState.acquiredGiftIds
+                // 시작 관측·보유 목록 일괄 등록은 '지금 먹은 것'이 아니므로 시각을 남기지 않아 애니메이션에서 제외된다
+                val stamps = if (result.isBulkRegistration) {
+                    runState.acquiredAtMs
+                } else {
+                    val stampedAt = SystemClock.elapsedRealtime()
+                    runState.acquiredAtMs + addedIds.associateWith { stampedAt }
                 }
-                if (hadRunData) {
-                    updateNotification("전투 종료 감지 · 새 판 자동 초기화 완료")
-                }
-                return
+                runState = runState.copy(acquiredGiftIds = merged, acquiredAtMs = stamps)
+                stateChanged = true
             }
+        }
 
-            if (result.newlyAcquiredGiftIds.isNotEmpty()) {
-                val merged = runState.acquiredGiftIds + result.newlyAcquiredGiftIds
-                if (merged != runState.acquiredGiftIds) {
-                    val addedIds = result.newlyAcquiredGiftIds - runState.acquiredGiftIds
-                    // 시작 관측·보유 목록 일괄 등록은 '지금 먹은 것'이 아니므로 시각을 남기지 않아 애니메이션에서 제외된다
-                    val stamps = if (result.isBulkRegistration) {
-                        runState.acquiredAtMs
-                    } else {
-                        val now = SystemClock.elapsedRealtime()
-                        runState.acquiredAtMs + addedIds.associateWith { now }
-                    }
-                    runState = runState.copy(acquiredGiftIds = merged, acquiredAtMs = stamps)
-                    stateChanged = true
-                }
+        when (result.screen) {
+            // 표시해야 하는 화면
+            ScreenKind.DUNGEON_MAP, ScreenKind.SHOP_OR_REST -> {
+                overlayAllowed = true
+                unknownStreak = 0
             }
-
-            if (result.isPackSelectVisible) {
-                nonMapFrameCount = 0
-                packSelectMissCount = 0
-                wasOnNodeEnterScreen = false
-                val displayFloor = result.detectedFloor ?: runState.currentFloor?.let { (it + 1).coerceAtMost(15) }
-                if (displayFloor == 1) {
-                    runState = runState.copy(currentFloor = null, currentPackId = null)
-                }
-                val plannedPackIds: Set<String> = when (displayFloor) {
-                    in 1..4 -> activePreset.floors.filter { it.floor == displayFloor }.map { it.packId }.toSet()
-                    in 5..10 -> activePreset.floors.filter { it.floor in 5..10 }.map { it.packId }.toSet()
-                    in 11..15 -> activePreset.floors.filter { it.floor in 11..15 }.map { it.packId }.toSet()
-                    else -> emptySet()
-                }
-                val matchedCenters = result.visiblePackSlots
-                    .filter { it.packId in plannedPackIds }
-                    .map { it.centerXRatio }
-
-                withContext(Dispatchers.Main) {
-                    if (matchedCenters.isNotEmpty()) {
-                        overlayManager.showPackHighlightFrames(matchedCenters)
-                    } else {
-                        overlayManager.hideAll()
-                    }
-                }
-                return
+            // 확실히 숨겨야 하는 화면
+            ScreenKind.PACK_SELECT, ScreenKind.NODE_ENTER, ScreenKind.START_OBSERVE -> {
+                overlayAllowed = false
+                unknownStreak = 0
             }
-
-            if (result.isNodeEnterVisible) {
-                nonMapFrameCount = 0
-                wasOnNodeEnterScreen = true
-                withContext(Dispatchers.Main) {
-                    overlayManager.hideAll()
-                }
-                return
+            // 획득 팝업·보유 목록은 맵 위에 겹쳐 뜨는 것이므로 가시성을 건드리지 않는다
+            ScreenKind.GIFT_ACQUIRE, ScreenKind.OWNED_LIST -> {
+                unknownStreak = 0
             }
-
-            // 획득 팝업 프레임은 맵/상점 플래그가 모두 false 라 예전에는 렌더를 건너뛰었다.
-            // 그 프레임이 유일하게 stateChanged=true 인 프레임이므로 반드시 포함해야 획득 표시와 애니메이션이 나온다.
-            val keepOverlayVisible = result.isDungeonMapVisible ||
-                result.isShopOrRestVisible ||
-                result.newlyAcquiredGiftIds.isNotEmpty()
-            if (keepOverlayVisible) {
-                nonMapFrameCount = 0
-                if (result.isShopOrRestVisible) {
-                    wasOnNodeEnterScreen = false
-                }
-                val newPackId = result.detectedPackId
-                if (result.isDungeonMapVisible &&
-                    (newPackId != runState.currentPackId ||
-                        (result.detectedFloor != null && result.detectedFloor != runState.currentFloor))
-                ) {
-                    val updatedFloor = result.detectedFloor ?: runState.currentFloor
-                    runState = runState.copy(
-                        currentFloor = updatedFloor,
-                        currentPackId = newPackId
-                    )
-                    stateChanged = true
-                }
-            } else {
-                nonMapFrameCount++
-            }
-
-            val pack = repository.getPackById(runState.currentPackId)
-            if (pack != null && pack.gifts.isNotEmpty()) {
-                for (g in pack.gifts) {
-                    if (repository.loadGiftIcon(g) == null) {
-                        repository.loadGiftIconRemoteOrCache(g)
-                    }
+            ScreenKind.UNKNOWN -> {
+                unknownStreak++
+                if (unknownStreak >= UNKNOWN_HIDE_STREAK) {
+                    overlayAllowed = false
                 }
             }
-            val targetGiftIds = routeRepository.getTargetGiftIdsForPack(activePreset, pack?.packId, runState.currentFloor)
+            ScreenKind.RUN_CLEAR -> Unit
+        }
 
-            val hasEnteredFloor = runState.currentFloor != null || runState.currentPackId != null
-            if (keepOverlayVisible && hasEnteredFloor) {
-                if (stateChanged || !overlayManager.isVisible()) {
-                    val animDeadline = SystemClock.elapsedRealtime() - ACQUIRE_ANIM_WINDOW_MS
-                    val justAcquired = runState.acquiredAtMs
-                        .filterValues { it >= animDeadline }
-                        .keys
-                    withContext(Dispatchers.Main) {
-                        overlayManager.showOrUpdate(
-                            pack,
-                            runState.acquiredGiftIds,
-                            targetGiftIds = targetGiftIds,
-                            showEmptyMessage = false,
-                            justAcquiredGiftIds = justAcquired
-                        )
-                    }
-                }
-            } else if (overlayManager.isPackSelectRouteVisible()) {
-                // 팩 선택 루트 안내가 떠 있을 때는 1~2프레임 OCR 흔들림으로 깜빡이지 않도록 3프레임 연속 미감지 시 숨김
-                packSelectMissCount++
-                if (packSelectMissCount >= 3) {
-                    packSelectMissCount = 0
-                    withContext(Dispatchers.Main) {
-                        overlayManager.hideAll()
-                    }
-                }
-            } else if (!hasEnteredFloor || wasOnNodeEnterScreen || nonMapFrameCount >= 2) {
-                wasOnNodeEnterScreen = false
-                withContext(Dispatchers.Main) {
-                    overlayManager.hideAll()
-                }
-            }
-
-            if (stateChanged) {
-                updateNotification(
-                    "${runState.currentFloor ?: "?"}층 · ${pack?.packName ?: "고유에깊 없음"} (보유 ${runState.acquiredGiftIds.size}개)"
+        if (result.screen == ScreenKind.DUNGEON_MAP) {
+            val newPackId = result.detectedPackId
+            if (newPackId != runState.currentPackId ||
+                (result.detectedFloor != null && result.detectedFloor != runState.currentFloor)
+            ) {
+                runState = runState.copy(
+                    currentFloor = result.detectedFloor ?: runState.currentFloor,
+                    currentPackId = newPackId
                 )
+                stateChanged = true
             }
-        } finally {
-            bitmap.recycle()
+        }
+
+        // 테마팩 선택 화면: 오버레이 대신 계획한 팩에 황금 테두리를 띄운다
+        if (result.screen == ScreenKind.PACK_SELECT) {
+            val displayFloor = result.detectedFloor ?: runState.currentFloor?.let { (it + 1).coerceAtMost(15) }
+            if (displayFloor == 1) {
+                runState = runState.copy(currentFloor = null, currentPackId = null)
+            }
+            val plannedPackIds: Set<String> = when (displayFloor) {
+                in 1..4 -> activePreset.floors.filter { it.floor == displayFloor }.map { it.packId }.toSet()
+                in 5..10 -> activePreset.floors.filter { it.floor in 5..10 }.map { it.packId }.toSet()
+                in 11..15 -> activePreset.floors.filter { it.floor in 11..15 }.map { it.packId }.toSet()
+                else -> emptySet()
+            }
+            val matchedCenters = result.visiblePackSlots
+                .filter { it.packId in plannedPackIds }
+                .map { it.centerXRatio }
+
+            packHighlightActive = matchedCenters.isNotEmpty()
+            withContext(Dispatchers.Main) {
+                if (matchedCenters.isNotEmpty()) {
+                    overlayManager.showPackHighlightFrames(matchedCenters)
+                } else {
+                    overlayManager.hideAll()
+                }
+            }
+            return
+        }
+
+        // 팩 선택을 확실히 벗어난 경우에만 하이라이트를 거둔다 (UNKNOWN 으로는 거두지 않음)
+        if (packHighlightActive && result.screen != ScreenKind.UNKNOWN) {
+            packHighlightActive = false
+            withContext(Dispatchers.Main) {
+                overlayManager.hideAll()
+            }
+        }
+
+        val pack = repository.getPackById(runState.currentPackId)
+        // 아이콘 선행 로드는 팩이 바뀔 때만. 예전에는 매 프레임 전체 기프트를 훑었다.
+        if (pack != null && pack.packId != prefetchedPackId) {
+            prefetchedPackId = pack.packId
+            for (g in pack.gifts) {
+                if (repository.loadGiftIcon(g) == null) {
+                    repository.loadGiftIconRemoteOrCache(g)
+                }
+            }
+        }
+        val targetGiftIds = routeRepository.getTargetGiftIdsForPack(activePreset, pack?.packId, runState.currentFloor)
+        val hasEnteredFloor = runState.currentFloor != null || runState.currentPackId != null
+
+        if (overlayAllowed && hasEnteredFloor) {
+            if (stateChanged || !overlayManager.isVisible()) {
+                val animDeadline = SystemClock.elapsedRealtime() - ACQUIRE_ANIM_WINDOW_MS
+                val justAcquired = runState.acquiredAtMs
+                    .filterValues { it >= animDeadline }
+                    .keys
+                withContext(Dispatchers.Main) {
+                    overlayManager.showOrUpdate(
+                        pack,
+                        runState.acquiredGiftIds,
+                        targetGiftIds = targetGiftIds,
+                        showEmptyMessage = false,
+                        justAcquiredGiftIds = justAcquired
+                    )
+                }
+            }
+        } else if (overlayManager.isVisible()) {
+            withContext(Dispatchers.Main) {
+                overlayManager.hideAll()
+            }
+        }
+
+        if (stateChanged) {
+            updateNotification(
+                "${runState.currentFloor ?: "?"}층 · ${pack?.packName ?: "고유에깊 없음"} (보유 ${runState.acquiredGiftIds.size}개)"
+            )
         }
     }
 
-    private fun computeFrameSignature(bmp: Bitmap): Long {
-        val w = bmp.width
-        val h = bmp.height
-        if (w < 8 || h < 8) return 0L
-        var hash = 1125899906842597L
-        for (ry in 1..4) {
-            val y = (h * ry) / 5
-            for (rx in 1..6) {
-                val x = (w * rx) / 7
-                // 미세한 1~2bit 노이즈를 무시하도록 상위 5비트만 양자화
-                val px = bmp.getPixel(x, y) and 0x00F8F8F8
-                hash = hash * 31L + px.toLong()
+    /**
+     * 9x8 그레이스케일로 줄여 인접 픽셀 밝기 비교로 64비트 dHash 를 만든다.
+     * 기존 24픽셀 시그니처는 너무 거칠어 화염·광원 노이즈에 쉽게 달라졌고,
+     * 5프레임 상한 때문에 가만히 있어도 주기적으로 OCR 이 다시 돌았다.
+     */
+    private fun computeDHash(bmp: Bitmap): Long {
+        if (bmp.width < 9 || bmp.height < 8) return 0L
+        var scratch = dhashScratch
+        if (scratch == null) {
+            scratch = Bitmap.createBitmap(9, 8, Bitmap.Config.ARGB_8888)
+            dhashScratch = scratch
+        }
+        Canvas(scratch).drawBitmap(
+            bmp,
+            Rect(0, 0, bmp.width, bmp.height),
+            Rect(0, 0, 9, 8),
+            dhashPaint
+        )
+        val px = IntArray(72)
+        scratch.getPixels(px, 0, 9, 0, 0, 9, 8)
+        var hash = 0L
+        var bit = 0
+        for (y in 0 until 8) {
+            for (x in 0 until 8) {
+                val left = px[y * 9 + x] and 0xFF
+                val right = px[y * 9 + x + 1] and 0xFF
+                if (left > right) hash = hash or (1L shl bit)
+                bit++
             }
         }
         return hash
     }
 
+    private fun hammingDistance(a: Long, b: Long): Int = java.lang.Long.bitCount(a xor b)
+
     private fun stopProjectionResources() {
-        captureLoopJob?.cancel()
-        captureLoopJob = null
+        runCatching { imageReader?.setOnImageAvailableListener(null, null) }
         runCatching { virtualDisplay?.release() }
         virtualDisplay = null
         runCatching { imageReader?.close() }
         imageReader = null
+        runCatching { captureThread?.quitSafely() }
+        captureThread = null
+        captureHandler = null
+        frameInFlight = false
+        hasLastDHash = false
+        nextForcedAnalyzeAtMs = 0L
+        reusableRaw?.recycle()
+        reusableRaw = null
+        reusableFrame?.recycle()
+        reusableFrame = null
+        dhashScratch?.recycle()
+        dhashScratch = null
         runCatching { mediaProjection?.unregisterCallback(projectionCallback) }
         runCatching { mediaProjection?.stop() }
         mediaProjection = null
