@@ -30,8 +30,14 @@ class GiftOverlayManager(
     private val repository: PackRepository
 ) {
     companion object {
-        /** 한 줄 개수 상한. 메인 화면 슬라이더(0~5)가 1~6 으로 매핑된다. */
-        const val MAX_PER_ROW = 6
+        /** 기본 한 줄 개수. 기프트가 많은 팩에서도 한 줄에 들어가도록 넉넉히 잡는다. */
+        const val DEFAULT_PER_ROW = 8
+
+        /**
+         * 한 줄 개수 상한. 메인 화면 슬라이더(0~11)가 1~12 로 매핑된다.
+         * 기프트가 가장 많은 팩(워프특급 살인사건 BokGak, 12개)도 한 줄에 담을 수 있다.
+         */
+        const val MAX_PER_ROW = 12
     }
 
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -44,8 +50,8 @@ class GiftOverlayManager(
 
     private var currentAlpha: Float = 1.0f
     private var currentSizeProgress: Int = 30
-    /** 한 줄에 배치할 아이콘 개수 (1 = 기존 세로 1열) */
-    private var currentPerRow: Int = 1
+    /** 한 줄에 배치할 아이콘 개수 (1 이면 세로 1열) */
+    private var currentPerRow: Int = DEFAULT_PER_ROW
     private var lastPack: PackData? = null
     private var lastAcquiredIds: Set<String> = emptySet()
     private var lastTargetIds: Set<String> = emptySet()

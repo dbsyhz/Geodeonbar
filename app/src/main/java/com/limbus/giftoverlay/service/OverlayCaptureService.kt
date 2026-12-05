@@ -276,7 +276,7 @@ class OverlayCaptureService : Service() {
                 }
                 val prefs = getSharedPreferences("geodeonbar_prefs", Context.MODE_PRIVATE)
                 val savedSize = prefs.getInt("overlay_size_progress", 30)
-                val savedPerRow = prefs.getInt("overlay_per_row", 1)
+                val savedPerRow = prefs.getInt("overlay_per_row", GiftOverlayManager.DEFAULT_PER_ROW)
                 val alpha = intent.getFloatExtra(EXTRA_ALPHA, 1.0f)
                 val sizeProgress = intent.getIntExtra(EXTRA_SIZE_PROGRESS, savedSize)
                 overlayManager.setAlpha(alpha)
@@ -303,7 +303,7 @@ class OverlayCaptureService : Service() {
             }
 
             ACTION_SET_PER_ROW -> {
-                overlayManager.setPerRow(intent.getIntExtra(EXTRA_PER_ROW, 1))
+                overlayManager.setPerRow(intent.getIntExtra(EXTRA_PER_ROW, GiftOverlayManager.DEFAULT_PER_ROW))
             }
 
 

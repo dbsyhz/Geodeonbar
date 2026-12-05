@@ -23,6 +23,7 @@ import androidx.core.content.FileProvider
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.data.RoutePresetRepository
 import com.limbus.giftoverlay.databinding.ActivityMainBinding
+import com.limbus.giftoverlay.overlay.GiftOverlayManager.Companion.DEFAULT_PER_ROW
 import com.limbus.giftoverlay.overlay.GiftOverlayManager.Companion.MAX_PER_ROW
 import com.limbus.giftoverlay.service.OverlayCaptureService
 import com.limbus.giftoverlay.util.LimbusButtonEffects
@@ -45,7 +46,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var routeRepository: RoutePresetRepository
     private var currentAlpha: Float = 1.0f
     private var currentSizeProgress: Int = 30
-    private var currentPerRow: Int = 1
+    private var currentPerRow: Int = DEFAULT_PER_ROW
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private val notificationPermissionLauncher = registerForActivityResult(
@@ -84,7 +85,7 @@ class MainActivity : AppCompatActivity() {
         currentSizeProgress = prefs.getInt("overlay_size_progress", 30).coerceIn(0, 100)
         binding.seekOverlaySize.progress = currentSizeProgress
         binding.tvSizeLabel.text = "오버레이 크기 $currentSizeProgress"
-        currentPerRow = prefs.getInt("overlay_per_row", 1).coerceIn(1, MAX_PER_ROW)
+        currentPerRow = prefs.getInt("overlay_per_row", DEFAULT_PER_ROW).coerceIn(1, MAX_PER_ROW)
         binding.seekPerRow.progress = currentPerRow - 1
         binding.tvPerRowLabel.text = "한 줄에 ${currentPerRow}개"
         updateSliderResetIcons()
@@ -226,8 +227,8 @@ class MainActivity : AppCompatActivity() {
         binding.btnResetPerRow.setOnClickListener { v ->
             v.rotation = 0f
             v.animate().rotation(-360f).setDuration(320L).setInterpolator(DecelerateInterpolator()).start()
-            binding.seekPerRow.progress = 0
-            applyPerRow(1, persist = true)
+            binding.seekPerRow.progress = DEFAULT_PER_ROW - 1
+            applyPerRow(DEFAULT_PER_ROW, persist = true)
         }
 
         binding.btnResetAlpha.setOnClickListener { v ->
@@ -274,7 +275,7 @@ class MainActivity : AppCompatActivity() {
     private fun updateSliderResetIcons() {
         binding.btnResetAlpha.alpha = if (binding.seekAlpha.progress == 70) 0.30f else 1.0f
         binding.btnResetSize.alpha = if (currentSizeProgress == 30) 0.30f else 1.0f
-        binding.btnResetPerRow.alpha = if (currentPerRow == 1) 0.30f else 1.0f
+        binding.btnResetPerRow.alpha = if (currentPerRow == DEFAULT_PER_ROW) 0.30f else 1.0f
     }
 
     private fun applyPerRow(value: Int, persist: Boolean) {
