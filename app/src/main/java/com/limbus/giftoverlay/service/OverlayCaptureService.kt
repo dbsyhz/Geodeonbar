@@ -21,7 +21,9 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.util.Log
 import androidx.core.app.NotificationCompat
+import com.limbus.giftoverlay.BuildConfig
 import com.limbus.giftoverlay.MainActivity
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.data.RoutePresetRepository
@@ -67,6 +69,7 @@ class OverlayCaptureService : Service() {
         private const val CHANNEL_ID = "limbus_overlay_channel"
         private const val NOTIF_ID = 1001
         private const val CAPTURE_INTERVAL_MS = 400L
+        private const val TAG = "GeodeonbarOcr"
 
 
         private const val SEC_PREFS = "geodeonbar_internal_sec"
@@ -150,6 +153,7 @@ class OverlayCaptureService : Service() {
     private var packSelectMissCount = 0
     private var lastFrameSignature = 0L
     private var unchangedFrameCount = 0
+    private var lastDebugSummary = ""
 
     private var keepStandbyNotification = true
 
@@ -223,6 +227,7 @@ class OverlayCaptureService : Service() {
                 packSelectMissCount = 0
                 lastFrameSignature = 0L
                 unchangedFrameCount = 0
+                lastDebugSummary = ""
                 overlayManager.hideAll()
                 updateNotification("새 판 초기화 완료 · 1층 진입 대기 중")
             }
@@ -412,6 +417,11 @@ class OverlayCaptureService : Service() {
 
             val alreadyInDungeon = runState.currentFloor != null || runState.currentPackId != null || runState.acquiredGiftIds.isNotEmpty()
             val result = analyzer.analyzeFrame(bitmap, scaledSafeLeft, scaledSafeRight, skipObsCheck = alreadyInDungeon)
+            // OCR 판정 근거를 디버그 빌드에서만 기록 (판정이 바뀐 순간에만 1줄, 릴리스에서는 완전 제거)
+            if (BuildConfig.DEBUG && result.debugSummary.isNotBlank() && result.debugSummary != lastDebugSummary) {
+                lastDebugSummary = result.debugSummary
+                Log.d(TAG, result.debugSummary)
+            }
             var stateChanged = false
 
             if (result.isRunClearVisible) {

@@ -256,7 +256,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             )
         }
 
-        DetectionResult()
+        // 어느 분기에도 걸리지 않은 경우도 기록 대상 ('왜 오버레이가 안 뜨지' 추적용)
+        DetectionResult(debugSummary = "인식된 화면 없음")
     }
 
     private fun cancelAll(vararg jobs: Deferred<*>?) {
