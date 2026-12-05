@@ -71,8 +71,6 @@ class RoutePresetRepository(private val context: Context) {
         routesFile.writeText(gson.toJson(store), Charsets.UTF_8)
     }
 
-    fun getSelectedSlotIndex(): Int = loadStore().selectedSlotIndex
-
     fun setSelectedSlotIndex(index: Int) {
         val store = loadStore()
         saveStore(store.copy(selectedSlotIndex = index.coerceIn(0, SLOT_COUNT - 1)))

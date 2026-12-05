@@ -15,7 +15,7 @@
 - **패치 시 코드 수정 없이 데이터 추가**: 기기 내 `Android/data/com.limbus.giftoverlay/files/LimbusOverlay/` 폴더의 `packs.json`과 `icons/` 폴더에 파일만 추가한 뒤 앱에서 `JSON 다시 로드` 클릭
 
 ## 빌드 및 설치 방법 (Android Studio)
-1. 압축 해제 후 **Android Studio (Ladybug 이상 권장)**에서 `LimbusGiftOverlay` 폴더 열기
+1. 저장소를 클론한 뒤 **Android Studio (Ladybug 이상 권장)**에서 저장소 루트 폴더 열기
 2. Gradle 동기화 완료 후 상단 메뉴 `Build > Build Bundle(s) / APK(s) > Build APK(s)` 실행
 3. 갤럭시 S26 울트라를 USB로 연결(개발자 옵션 > USB 디버깅 허용)하거나 생성된 `app-debug.apk`를 폰으로 옮겨 설치
 4. 앱 실행 후 **1. 다른 앱 위에 표시 권한 허용** → **2. 오버레이 및 자동 인식 시작** → 림버스 컴퍼니 실행

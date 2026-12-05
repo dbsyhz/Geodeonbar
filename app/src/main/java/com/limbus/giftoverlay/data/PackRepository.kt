@@ -76,16 +76,16 @@ class PackRepository(private val context: Context) {
     private data class IconFeature(val spatial: FloatArray, val hist: FloatArray)
     private var iconVectorCache: List<Pair<GiftData, IconFeature>>? = null
 
-    val dataDir: File
+    private val dataDir: File
         get() = File(context.getExternalFilesDir(null), "LimbusOverlay")
 
-    val iconsDir: File
+    private val iconsDir: File
         get() = File(dataDir, "icons")
 
-    val packIconsDir: File
+    private val packIconsDir: File
         get() = File(dataDir, "pack_icons")
 
-    val jsonFile: File
+    private val jsonFile: File
         get() = File(dataDir, "packs.json")
 
     /**
@@ -131,8 +131,6 @@ class PackRepository(private val context: Context) {
             .getOrNull() ?: PackConfig()
         return config
     }
-
-    fun getVersion(): Int = config.version
 
     fun getAllPacks(): List<PackData> = config.packs
 
@@ -429,18 +427,6 @@ class PackRepository(private val context: Context) {
         }.getOrDefault(false)
     }
 
-    fun countDownloadedIcons(): Int {
-        val extNames = iconsDir.listFiles { f -> f.isFile && f.name.endsWith(".png", ignoreCase = true) }
-            ?.map { it.name }
-            .orEmpty()
-        val assetNames = runCatching {
-            context.assets.list("LimbusOverlay/icons")
-                ?.filter { it.endsWith(".png", ignoreCase = true) }
-                .orEmpty()
-        }.getOrDefault(emptyList())
-        return (extNames + assetNames).toSet().size
-    }
-
     fun getPackById(packId: String?): PackData? =
         config.packs.firstOrNull { it.packId == packId }
 
@@ -463,7 +449,7 @@ class PackRepository(private val context: Context) {
         return bmp
     }
 
-    fun safeFileName(name: String): String =
+    private fun safeFileName(name: String): String =
         name.replace(Regex("""[\\/:*?"<>|]"""), "_").trim()
 
     fun loadPackImage(pack: PackData): Bitmap? {

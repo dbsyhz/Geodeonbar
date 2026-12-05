@@ -14,7 +14,6 @@ import android.text.TextUtils
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
-import android.view.View
 import android.view.ViewGroup
 import android.view.animation.OvershootInterpolator
 import android.widget.EditText
@@ -619,7 +618,6 @@ class RouteListActivity : AppCompatActivity() {
             val intent = Intent(this@RouteListActivity, RouteWizardActivity::class.java).apply {
                 putExtra(RouteWizardActivity.EXTRA_SLOT_INDEX, slot.slotIndex)
                 putExtra(RouteWizardActivity.EXTRA_ROUTE_NAME, chosenName)
-                putExtra(RouteWizardActivity.EXTRA_MAX_FLOOR, 15)
             }
             startActivity(intent)
         }.apply {
