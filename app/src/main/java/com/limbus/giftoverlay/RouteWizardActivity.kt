@@ -2,7 +2,6 @@ package com.limbus.giftoverlay
 
 import android.content.Context
 import android.graphics.Color
-import android.graphics.PorterDuff
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -36,7 +35,6 @@ class RouteWizardActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_SLOT_INDEX = "slot_index"
         const val EXTRA_ROUTE_NAME = "route_name"
-        const val EXTRA_MAX_FLOOR = "max_floor"
         private const val MIN_GRID_COLUMNS = 4
         private const val TARGET_CARD_WIDTH_DP = 64
         private const val PACK_CARD_ASPECT_RATIO = 1.32f

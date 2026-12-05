@@ -20,7 +20,6 @@ data class GiftData(
     @SerializedName("id") val id: String,
     @SerializedName("name") val name: String,
     @SerializedName("aliases") val aliases: List<String> = emptyList(),
-    @SerializedName("tier") val tier: Int = 2,
     @SerializedName("icon") val icon: String = ""
 )
 

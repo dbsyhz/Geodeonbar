@@ -24,7 +24,6 @@ import android.widget.TextView
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.model.GiftData
 import com.limbus.giftoverlay.model.PackData
-import com.limbus.giftoverlay.model.RoutePreset
 import com.limbus.giftoverlay.util.ScreenLayoutCalculator
 
 class GiftOverlayManager(
@@ -36,16 +35,12 @@ class GiftOverlayManager(
     private var columnsLayout: LinearLayout? = null
     private var layoutParams: WindowManager.LayoutParams? = null
 
-    private var routeOverlayView: LinearLayout? = null
-    private var routeOverlayParams: WindowManager.LayoutParams? = null
     private val packHighlightViews = mutableListOf<GoldenPackFrameView>()
     private var lastHighlightXRatios: List<Float> = emptyList()
 
     private var currentAlpha: Float = 1.0f
     private var currentSizeProgress: Int = 30
     private var lastPack: PackData? = null
-    private var lastRoutePreset: RoutePreset? = null
-    private var lastRouteFloor: Int? = null
     private var lastAcquiredIds: Set<String> = emptySet()
     private var seenAcquiredIds: Set<String> = emptySet()
     private var lastTargetIds: Set<String> = emptySet()
@@ -53,12 +48,11 @@ class GiftOverlayManager(
 
     fun isVisible(): Boolean = rootView != null
 
-    fun isPackSelectRouteVisible(): Boolean = routeOverlayView != null || packHighlightViews.isNotEmpty()
+    fun isPackSelectRouteVisible(): Boolean = packHighlightViews.isNotEmpty()
 
     fun setAlpha(alpha: Float) {
         currentAlpha = alpha.coerceIn(0.30f, 1.0f)
         rootView?.alpha = currentAlpha
-        routeOverlayView?.alpha = currentAlpha
         packHighlightViews.forEach { it.alpha = currentAlpha }
     }
 
@@ -66,9 +60,6 @@ class GiftOverlayManager(
         currentSizeProgress = progress.coerceIn(0, 100)
         if (rootView != null && (lastPack != null || lastShowEmptyMessage)) {
             showOrUpdate(lastPack, lastAcquiredIds, lastTargetIds, lastShowEmptyMessage)
-        }
-        if (routeOverlayView != null && lastRoutePreset != null) {
-            showPackSelectRoute(lastRoutePreset, lastRouteFloor)
         }
     }
 
@@ -80,7 +71,7 @@ class GiftOverlayManager(
         targetGiftIds: Set<String> = emptySet(),
         showEmptyMessage: Boolean = false
     ) {
-        hidePackSelectRoute()
+        hidePackHighlights()
         if (acquiredGiftIds.isEmpty()) {
             seenAcquiredIds = emptySet()
         }
@@ -108,99 +99,8 @@ class GiftOverlayManager(
         updateWindowPosition(spec, gifts.size)
     }
 
-    fun showPackSelectRoute(preset: RoutePreset?, currentFloor: Int?) {
-        hide()
-        hidePackHighlights()
-        if (currentFloor == null || currentFloor !in 1..4) {
-            hidePackSelectRoute()
-            return
-        }
-        val currentPlan = preset?.floors?.firstOrNull { it.floor == currentFloor }
-        lastRoutePreset = preset
-        lastRouteFloor = currentFloor
-        val packName = repository.getPackById(currentPlan?.packId)?.packName
-        if (packName.isNullOrBlank()) {
-            hidePackSelectRoute()
-            return
-        }
-
-        val metrics = ScreenLayoutCalculator.getSafeMetrics(context)
-        val h = metrics.heightPx.toFloat()
-        val scale = currentSizeScale()
-        val pad = (h * 0.014f * scale).toInt().coerceAtLeast(6)
-
-        val padH = (pad * 2.2f).toInt().coerceAtLeast(16)
-        val padV = (pad * 1.0f).toInt().coerceAtLeast(8)
-        val panel = routeOverlayView ?: LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            alpha = currentAlpha
-            setBackgroundResource(R.drawable.bg_rivet_btn_dark)
-        }
-        panel.gravity = Gravity.CENTER
-        panel.setPadding(padH, padV, padH, padV)
-        panel.removeAllViews()
-
-        val tv = TextView(context).apply {
-            text = packName
-            textSize = (14.5f * scale).coerceIn(11f, 26f)
-            typeface = runCatching { ResourcesCompat.getFont(context, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT
-            setTextColor(Color.parseColor("#F7DFA8"))
-            setShadowLayer(3f, 0f, 1.5f, Color.BLACK)
-            gravity = Gravity.CENTER
-            includeFontPadding = false
-            maxLines = 1
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        }
-        panel.addView(tv)
-
-        if (panel.childCount == 0) {
-            hidePackSelectRoute()
-            return
-        }
-
-        val typeFlag = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-
-        // 좌측 상단 '테마팩 관측' 버튼 바로 오른쪽 빈 공간에 배치
-        val xFromLeft = maxOf(metrics.safeLeft + (h * 0.39f).toInt(), (h * 0.45f).toInt())
-        val yFromTop = (h * 0.030f).toInt()
-
-        if (routeOverlayView == null) {
-            val params = WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                typeFlag,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                PixelFormat.TRANSLUCENT
-            ).apply {
-                gravity = Gravity.TOP or Gravity.START
-                x = xFromLeft
-                y = yFromTop
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    layoutInDisplayCutoutMode =
-                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                }
-            }
-            runCatching { windowManager.addView(panel, params) }
-            routeOverlayView = panel
-            routeOverlayParams = params
-        } else {
-            routeOverlayParams?.let { params ->
-                params.x = xFromLeft
-                params.y = yFromTop
-                runCatching { windowManager.updateViewLayout(panel, params) }
-            }
-        }
-    }
-
     fun showPackHighlightFrames(centerXRatios: List<Float>) {
         hide()
-        hidePackSelectRouteOnly()
         if (centerXRatios.isEmpty()) {
             hidePackHighlights()
             return
@@ -259,19 +159,6 @@ class GiftOverlayManager(
         lastHighlightXRatios = emptyList()
     }
 
-    private fun hidePackSelectRouteOnly() {
-        routeOverlayView?.let { v ->
-            runCatching { windowManager.removeView(v) }
-        }
-        routeOverlayView = null
-        routeOverlayParams = null
-    }
-
-    fun hidePackSelectRoute() {
-        hidePackSelectRouteOnly()
-        hidePackHighlights()
-    }
-
     fun refreshLayoutForOrientationChange() {
         if (rootView != null && (lastPack != null || lastShowEmptyMessage)) {
             showOrUpdate(lastPack, lastAcquiredIds, lastTargetIds, lastShowEmptyMessage)
@@ -289,7 +176,7 @@ class GiftOverlayManager(
 
     fun hideAll() {
         hide()
-        hidePackSelectRoute()
+        hidePackHighlights()
     }
 
     private fun createOverlayWindow(spec: ScreenLayoutCalculator.OverlayLayoutSpec) {
