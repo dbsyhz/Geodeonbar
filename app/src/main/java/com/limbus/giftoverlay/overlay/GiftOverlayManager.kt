@@ -30,8 +30,8 @@ class GiftOverlayManager(
     private val repository: PackRepository
 ) {
     companion object {
-        /** 기본 한 줄 개수. 기프트가 많은 팩에서도 한 줄에 들어가도록 넉넉히 잡는다. */
-        const val DEFAULT_PER_ROW = 8
+        /** 기본 한 줄 개수. 1 이면 위에서 아래로 내려가는 세로 1열. */
+        const val DEFAULT_PER_ROW = 1
 
         /**
          * 한 줄 개수 상한. 메인 화면 슬라이더(0~11)가 1~12 로 매핑된다.
@@ -230,8 +230,7 @@ class GiftOverlayManager(
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
-            // 아래를 기준으로 붙인다. 기프트 수에 따라 행이 늘어도 위로만 자란다.
-            gravity = Gravity.BOTTOM or Gravity.START
+            gravity = Gravity.TOP or Gravity.START
             x = spec.x
             y = spec.y
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

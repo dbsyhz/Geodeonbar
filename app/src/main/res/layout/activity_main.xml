@@ -232,7 +232,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:gravity="start|center_vertical"
-                        android:text="한 줄에 8개"
+                        android:text="한 줄에 1개"
                         android:textColor="#E8D4AE"
                         android:textSize="16sp" />
 
@@ -253,7 +253,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:max="11"
-                    android:progress="7"
+                    android:progress="0"
                     android:progressBackgroundTint="#4A3A29"
                     android:progressTint="#D4A559"
                     android:thumbTint="#F4DAA2" />

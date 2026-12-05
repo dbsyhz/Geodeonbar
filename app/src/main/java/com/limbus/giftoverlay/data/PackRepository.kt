@@ -663,23 +663,6 @@ class PackRepository(private val context: Context) {
         matchGiftByIcon(slotBitmap, getOrBuildIconVectors(), 0.72f, 0.05f)
 
     /**
-     * 후보를 특정 팩의 기프트로 한정해 비교합니다.
-     * 던전 맵 좌상단 보유 기프트 바처럼 아이콘이 작고 등급 표식이 겹치는 자리에서는
-     * 전체 265개와 비교하면 오탐이 생기므로, 지금 층 팩의 기프트만 대상으로 봅니다.
-     */
-    fun matchGiftByIconAmong(
-        slotBitmap: Bitmap,
-        candidates: List<GiftData>,
-        minScore: Float = 0.80f,
-        minMargin: Float = 0.07f
-    ): GiftData? {
-        if (candidates.isEmpty()) return null
-        val wanted = candidates.map { it.id }.toSet()
-        val vectors = getOrBuildIconVectors().filter { it.first.id in wanted }
-        return matchGiftByIcon(slotBitmap, vectors, minScore, minMargin)
-    }
-
-    /**
      * 점수가 임계값을 넘는 것만으로는 부족합니다. 8x8 특징은 거칠어서 빈 칸이나
      * 두 아이콘에 걸친 영역도 어딘가와 비슷한 점수가 나옵니다. 그래서 1등과 2등의
      * 격차(minMargin)까지 요구해, 어느 쪽인지 애매하면 등록하지 않습니다.
