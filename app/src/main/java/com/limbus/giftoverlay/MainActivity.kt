@@ -358,8 +358,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun launchScreenCapturePrompt() {
         val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        // createConfigForDefaultDisplay() 는 '전체 화면'으로 고정해 사용자의 선택지를 없앤다.
+        // createConfigForUserChoice() 를 쓰면 시스템 선택기에 '전체 화면'과 '단일 앱'이
+        // 모두 떠서 사용자가 매번 고를 수 있다. Android 13 이하에는 단일 앱 캡처가 없어
+        // 전체 화면만 가능하다.
         val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            mpm.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+            mpm.createScreenCaptureIntent(MediaProjectionConfig.createConfigForUserChoice())
         } else {
             mpm.createScreenCaptureIntent()
         }

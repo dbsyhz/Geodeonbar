@@ -30,6 +30,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import com.limbus.giftoverlay.BuildConfig
 import com.limbus.giftoverlay.MainActivity
@@ -49,6 +50,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.security.MessageDigest
 import java.security.SecureRandom
+import kotlin.math.abs
 
 class OverlayCaptureService : Service() {
 
@@ -171,6 +173,13 @@ class OverlayCaptureService : Service() {
     @Volatile
     private var frameInFlight = false
     private var lastProcessedAtMs = 0L
+    private var lastOrientationFixAtMs = 0L
+
+    // '단일 앱' 캡처에서는 캡처 대상 크기가 화면 크기와 다르다. 0 이면 전체 화면 캡처.
+    private var capturedContentWidth = 0
+    private var capturedContentHeight = 0
+    @Volatile
+    private var capturedContentVisible = true
 
     // 프레임마다 새로 할당하지 않고 재사용한다 (기존에는 초당 약 15MB 할당)
     private var reusableRaw: Bitmap? = null
@@ -195,6 +204,40 @@ class OverlayCaptureService : Service() {
     private var keepStandbyNotification = true
 
     private val projectionCallback = object : MediaProjection.Callback() {
+        /**
+         * '단일 앱' 캡처에서 대상 앱 창 크기가 바뀔 때 호출된다(Android 14+).
+         * 가상 디스플레이를 이 크기에 맞추지 않으면 프레임에 레터박스가 끼어
+         * 비율 기반 OCR 좌표가 전부 어긋난다.
+         */
+        @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+        override fun onCapturedContentResize(width: Int, height: Int) {
+            if (width <= 0 || height <= 0) return
+            mainHandler.post {
+                if (capturedContentWidth == width && capturedContentHeight == height) return@post
+                capturedContentWidth = width
+                capturedContentHeight = height
+                createOrResizeVirtualDisplay()
+                overlayManager.refreshLayoutForOrientationChange()
+            }
+        }
+
+        /**
+         * 캡처 대상 앱이 화면에서 사라졌는지 알려준다(Android 14+).
+         * 단일 앱 캡처에서 다른 앱으로 전환하면 오버레이를 즉시 거둔다.
+         */
+        @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+        override fun onCapturedContentVisibilityChanged(isVisible: Boolean) {
+            capturedContentVisible = isVisible
+            if (!isVisible) {
+                mainHandler.post {
+                    overlayAllowed = false
+                    unknownStreak = 0
+                    packHighlightActive = false
+                    overlayManager.hideAll()
+                }
+            }
+        }
+
         override fun onStop() {
             mainHandler.post {
                 stopProjectionResources()
@@ -411,10 +454,13 @@ class OverlayCaptureService : Service() {
     private fun createOrResizeVirtualDisplay() {
         val projection = mediaProjection ?: return
         val metrics = ScreenLayoutCalculator.getSafeMetrics(this)
+        // 단일 앱 캡처면 대상 창 크기, 전체 화면 캡처면 디스플레이 크기를 기준으로 잡는다
+        val srcW = if (capturedContentWidth > 0) capturedContentWidth else metrics.widthPx
+        val srcH = if (capturedContentHeight > 0) capturedContentHeight else metrics.heightPx
         // 고해상도(S26 Ultra QHD+)에서도 메모리·배터리 절약을 위해 가로 최대 1280px 기준으로 다운스케일 캡처
-        val scale = if (metrics.widthPx > 1280) 1280f / metrics.widthPx else 1f
-        val capW = (metrics.widthPx * scale).toInt().coerceAtLeast(320)
-        val capH = (metrics.heightPx * scale).toInt().coerceAtLeast(180)
+        val scale = if (srcW > 1280) 1280f / srcW else 1f
+        val capW = (srcW * scale).toInt().coerceAtLeast(320)
+        val capH = (srcH * scale).toInt().coerceAtLeast(180)
         val dpi = resources.displayMetrics.densityDpi
 
         synchronized(captureLock) {
@@ -459,20 +505,35 @@ class OverlayCaptureService : Service() {
     }
 
     private suspend fun processFrame(bitmap: Bitmap) {
+        if (!capturedContentVisible) {
+            // 단일 앱 캡처에서 대상 앱이 화면에 없는 상태
+            return
+        }
+
         val metrics = ScreenLayoutCalculator.getSafeMetrics(this)
         val sameOrientation = (bitmap.width >= bitmap.height) == (metrics.widthPx >= metrics.heightPx)
         if (!sameOrientation) {
-            // 세로(메인)에서 시작한 뒤 가로(게임)로 전환됐는데 onConfigurationChanged 가 누락된 경우
-            createOrResizeVirtualDisplay()
-            withContext(Dispatchers.Main) {
-                overlayManager.refreshLayoutForOrientationChange()
+            // 세로(메인)에서 시작한 뒤 가로(게임)로 전환됐는데 onConfigurationChanged 가 누락된 경우.
+            // 단일 앱 캡처에서는 비율이 계속 다를 수 있으므로 재조정을 1초에 한 번으로 제한한다.
+            val nowMs = SystemClock.elapsedRealtime()
+            if (nowMs - lastOrientationFixAtMs > 1_000L) {
+                lastOrientationFixAtMs = nowMs
+                createOrResizeVirtualDisplay()
+                withContext(Dispatchers.Main) {
+                    overlayManager.refreshLayoutForOrientationChange()
+                }
             }
             return
         }
 
+        // 캡처 영역이 화면 전체와 같은 비율일 때만 펀치홀 인셋을 반영한다.
+        // 단일 앱 캡처는 창 영역이라 인셋을 그대로 적용하면 OCR 좌표가 틀어진다.
+        val frameAspect = bitmap.width.toFloat() / bitmap.height.coerceAtLeast(1)
+        val displayAspect = metrics.widthPx.toFloat() / metrics.heightPx.coerceAtLeast(1)
+        val coversWholeDisplay = abs(frameAspect - displayAspect) < 0.02f
         val scaleX = bitmap.width.toFloat() / metrics.widthPx.coerceAtLeast(1)
-        val scaledSafeLeft = (metrics.safeLeft * scaleX).toInt()
-        val scaledSafeRight = (metrics.safeRight * scaleX).toInt()
+        val scaledSafeLeft = if (coversWholeDisplay) (metrics.safeLeft * scaleX).toInt() else 0
+        val scaledSafeRight = if (coversWholeDisplay) (metrics.safeRight * scaleX).toInt() else 0
 
         // 화면이 사실상 그대로면 OCR 을 돌리지 않는다. 상태가 sticky 라 건너뛰어도 안전하다.
         val now = SystemClock.elapsedRealtime()
@@ -701,6 +762,10 @@ class OverlayCaptureService : Service() {
         captureThread = null
         captureHandler = null
         frameInFlight = false
+        capturedContentWidth = 0
+        capturedContentHeight = 0
+        capturedContentVisible = true
+        lastOrientationFixAtMs = 0L
         hasLastDHash = false
         nextForcedAnalyzeAtMs = 0L
         reusableRaw?.recycle()
