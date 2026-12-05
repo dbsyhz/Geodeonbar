@@ -29,20 +29,6 @@ class GiftOverlayManager(
     private val context: Context,
     private val repository: PackRepository
 ) {
-    companion object {
-        /**
-         * 세로 한 줄(열)에 쌓을 기본 개수. 위에서 아래로 채우고,
-         * 이 개수를 넘으면 오른쪽에 새 열이 붙는다.
-         */
-        const val DEFAULT_PER_COLUMN = 8
-
-        /**
-         * 세로 한 줄 개수 상한. 메인 화면 슬라이더(0~11)가 1~12 로 매핑된다.
-         * 기프트가 가장 많은 팩(워프특급 살인사건 BokGak, 12개)도 한 열에 담을 수 있다.
-         */
-        const val MAX_PER_COLUMN = 12
-    }
-
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private var rootView: FrameLayout? = null
     private var columnsLayout: LinearLayout? = null
@@ -53,8 +39,6 @@ class GiftOverlayManager(
 
     private var currentAlpha: Float = 1.0f
     private var currentSizeProgress: Int = 30
-    /** 세로 한 줄(열)에 쌓을 아이콘 개수. 넘치면 오른쪽에 새 열이 생긴다. */
-    private var currentPerColumn: Int = DEFAULT_PER_COLUMN
     private var lastPack: PackData? = null
     private var lastAcquiredIds: Set<String> = emptySet()
     private var lastTargetIds: Set<String> = emptySet()
@@ -72,15 +56,6 @@ class GiftOverlayManager(
 
     fun setSizeProgress(progress: Int) {
         currentSizeProgress = progress.coerceIn(0, 100)
-        if (rootView != null && (lastPack != null || lastShowEmptyMessage)) {
-            showOrUpdate(lastPack, lastAcquiredIds, lastTargetIds, lastShowEmptyMessage)
-        }
-    }
-
-    fun setPerColumn(perColumn: Int) {
-        val clamped = perColumn.coerceIn(1, MAX_PER_COLUMN)
-        if (clamped == currentPerColumn) return
-        currentPerColumn = clamped
         if (rootView != null && (lastPack != null || lastShowEmptyMessage)) {
             showOrUpdate(lastPack, lastAcquiredIds, lastTargetIds, lastShowEmptyMessage)
         }
@@ -252,7 +227,7 @@ class GiftOverlayManager(
         val params = layoutParams ?: return
         val container = rootView ?: return
         container.setPadding(0, 0, 0, 0)
-        val perColumn = currentPerColumn.coerceIn(1, MAX_PER_COLUMN)
+        val perColumn = spec.perColumn
         val rows = minOf(giftCount, perColumn).coerceAtLeast(1)
         val cols = ((giftCount + perColumn - 1) / perColumn).coerceAtLeast(1)
         params.width = cols * spec.iconSizePx + (cols - 1) * spec.iconGapPx
@@ -271,7 +246,7 @@ class GiftOverlayManager(
     ) {
         val container = columnsLayout ?: return
         container.removeAllViews()
-        val perColumn = currentPerColumn.coerceIn(1, MAX_PER_COLUMN)
+        val perColumn = spec.perColumn
         val colCount = ((gifts.size + perColumn - 1) / perColumn).coerceAtLeast(1)
 
         val colViews = List(colCount) { colIdx ->

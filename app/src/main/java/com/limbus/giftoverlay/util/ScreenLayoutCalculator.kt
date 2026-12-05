@@ -19,6 +19,19 @@ import kotlin.math.roundToInt
  */
 object ScreenLayoutCalculator {
 
+    /**
+     * 하단 인격 아이콘 바의 윗변 비율. 1080p 스크린샷에서 육각 초상화 테두리가
+     * y=922 부터 시작하는 것을 실측해 얻었다(922/1080 = 0.853).
+     */
+    private const val PORTRAIT_BAR_TOP_RATIO = 0.853f
+
+    /** 인격 바와 오버레이 사이에 남겨 둘 여백 */
+    private const val PORTRAIT_BAR_MARGIN_RATIO = 0.012f
+
+    /** 세로 한 줄 개수 상한. 기하 계산이 터무니없는 값을 내놓지 않도록 하는 안전장치. */
+    private const val MAX_PER_COLUMN = 20
+
+
     data class SafeMetrics(
         val widthPx: Int,
         val heightPx: Int,
@@ -39,7 +52,9 @@ object ScreenLayoutCalculator {
         val iconGapPx: Int,
         val paddingPx: Int,
         val maxColumns: Int,
-        val borderWidthPx: Int
+        val borderWidthPx: Int,
+        /** 인격 아이콘 바 위까지 들어가는 세로 한 줄 개수. 아이콘 크기에서 자동 계산된다. */
+        val perColumn: Int
     )
 
     data class OcrRois(
@@ -141,6 +156,14 @@ object ScreenLayoutCalculator {
         // 아래로 내려가며 나열한다.
         val y = (h * 0.25f).roundToInt()
 
+        // 아래로 내려갈 수 있는 한계는 하단 인격 아이콘 바의 윗변이다.
+        // n 개를 쌓으면 높이가 n*icon + (n-1)*gap 이므로, 이를 가용 높이에 맞춘다.
+        val usableBottom = h * (PORTRAIT_BAR_TOP_RATIO - PORTRAIT_BAR_MARGIN_RATIO)
+        val availableHeight = (usableBottom - y).coerceAtLeast(iconSize.toFloat())
+        val perColumn = ((availableHeight + iconGap) / (iconSize + iconGap))
+            .toInt()
+            .coerceIn(1, MAX_PER_COLUMN)
+
         return OverlayLayoutSpec(
             x = x,
             y = y,
@@ -148,7 +171,8 @@ object ScreenLayoutCalculator {
             iconGapPx = iconGap,
             paddingPx = padding,
             maxColumns = maxColumns,
-            borderWidthPx = borderWidth
+            borderWidthPx = borderWidth,
+            perColumn = perColumn
         )
     }
 

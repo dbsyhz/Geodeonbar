@@ -23,8 +23,6 @@ import androidx.core.content.FileProvider
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.data.RoutePresetRepository
 import com.limbus.giftoverlay.databinding.ActivityMainBinding
-import com.limbus.giftoverlay.overlay.GiftOverlayManager.Companion.DEFAULT_PER_COLUMN
-import com.limbus.giftoverlay.overlay.GiftOverlayManager.Companion.MAX_PER_COLUMN
 import com.limbus.giftoverlay.service.OverlayCaptureService
 import com.limbus.giftoverlay.util.LimbusButtonEffects
 import kotlin.math.roundToInt
@@ -47,7 +45,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var routeRepository: RoutePresetRepository
     private var currentAlpha: Float = 1.0f
     private var currentSizeProgress: Int = 30
-    private var currentPerColumn: Int = DEFAULT_PER_COLUMN
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private val notificationPermissionLauncher = registerForActivityResult(
@@ -66,7 +63,6 @@ class MainActivity : AppCompatActivity() {
                 putExtra(OverlayCaptureService.EXTRA_RESULT_DATA, result.data)
                 putExtra(OverlayCaptureService.EXTRA_ALPHA, currentAlpha)
                 putExtra(OverlayCaptureService.EXTRA_SIZE_PROGRESS, currentSizeProgress)
-                putExtra(OverlayCaptureService.EXTRA_PER_COLUMN, currentPerColumn)
             }
             ContextCompat.startForegroundService(this, intent)
             binding.tvStatus.text = "실행 중"
@@ -86,20 +82,16 @@ class MainActivity : AppCompatActivity() {
         currentSizeProgress = prefs.getInt("overlay_size_progress", 30).coerceIn(0, 100)
         binding.seekOverlaySize.progress = currentSizeProgress
         binding.tvSizeLabel.text = "오버레이 크기 $currentSizeProgress"
-        currentPerColumn = prefs.getInt("overlay_per_column", DEFAULT_PER_COLUMN).coerceIn(1, MAX_PER_COLUMN)
         // 불투명도만 저장되지 않아 앱을 껐다 켜면 항상 100% 로 돌아가고 있었다.
         currentAlpha = prefs.getFloat("overlay_alpha", 1.0f).coerceIn(0.30f, 1.0f)
         binding.seekAlpha.progress = ((currentAlpha * 100f).roundToInt() - 30).coerceIn(0, 70)
         binding.tvAlphaLabel.text = "불투명도 ${(currentAlpha * 100f).roundToInt()}%"
-        binding.seekPerColumn.progress = currentPerColumn - 1
-        binding.tvPerColumnLabel.text = "세로 한 줄에 ${currentPerColumn}개"
         updateSliderResetIcons()
         setupListeners()
         LimbusButtonEffects.applyToAllButtons(binding.root)
         val resetRadiusPx = 14f * resources.displayMetrics.density
         LimbusButtonEffects.attachFlameEffectToView(binding.btnResetAlpha, resetRadiusPx)
         LimbusButtonEffects.attachFlameEffectToView(binding.btnResetSize, resetRadiusPx)
-        LimbusButtonEffects.attachFlameEffectToView(binding.btnResetPerColumn, resetRadiusPx)
         updateRouteButtonLabel()
         OverlayCaptureService.showStandbyNotification(this)
         val isAutoStart = intent?.getBooleanExtra(OverlayCaptureService.EXTRA_AUTO_START, false) == true &&
@@ -227,21 +219,6 @@ class MainActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
         })
 
-        binding.seekPerColumn.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                applyPerColumn(progress + 1, persist = fromUser)
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-        })
-
-        binding.btnResetPerColumn.setOnClickListener { v ->
-            v.rotation = 0f
-            v.animate().rotation(-360f).setDuration(320L).setInterpolator(DecelerateInterpolator()).start()
-            binding.seekPerColumn.progress = DEFAULT_PER_COLUMN - 1
-            applyPerColumn(DEFAULT_PER_COLUMN, persist = true)
-        }
-
         binding.btnResetAlpha.setOnClickListener { v ->
             v.rotation = 0f
             v.animate().rotation(-360f).setDuration(320L).setInterpolator(DecelerateInterpolator()).start()
@@ -290,28 +267,6 @@ class MainActivity : AppCompatActivity() {
     private fun updateSliderResetIcons() {
         binding.btnResetAlpha.alpha = if (binding.seekAlpha.progress == 70) 0.30f else 1.0f
         binding.btnResetSize.alpha = if (currentSizeProgress == 30) 0.30f else 1.0f
-        binding.btnResetPerColumn.alpha = if (currentPerColumn == DEFAULT_PER_COLUMN) 0.30f else 1.0f
-    }
-
-    private fun applyPerColumn(value: Int, persist: Boolean) {
-        currentPerColumn = value.coerceIn(1, MAX_PER_COLUMN)
-        binding.tvPerColumnLabel.text = "세로 한 줄에 ${currentPerColumn}개"
-        updateSliderResetIcons()
-        if (persist) {
-            getSharedPreferences("geodeonbar_prefs", Context.MODE_PRIVATE)
-                .edit()
-                .putInt("overlay_per_column", currentPerColumn)
-                .apply()
-        }
-        if (OverlayCaptureService.isServiceRunning) {
-            runCatching {
-                startService(
-                    Intent(this, OverlayCaptureService::class.java)
-                        .setAction(OverlayCaptureService.ACTION_SET_PER_COLUMN)
-                        .putExtra(OverlayCaptureService.EXTRA_PER_COLUMN, currentPerColumn)
-                )
-            }
-        }
     }
 
     private fun checkGitHubAutoUpdate() {
