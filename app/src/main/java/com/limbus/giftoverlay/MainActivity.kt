@@ -23,8 +23,8 @@ import androidx.core.content.FileProvider
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.data.RoutePresetRepository
 import com.limbus.giftoverlay.databinding.ActivityMainBinding
-import com.limbus.giftoverlay.overlay.GiftOverlayManager.Companion.DEFAULT_PER_ROW
-import com.limbus.giftoverlay.overlay.GiftOverlayManager.Companion.MAX_PER_ROW
+import com.limbus.giftoverlay.overlay.GiftOverlayManager.Companion.DEFAULT_PER_COLUMN
+import com.limbus.giftoverlay.overlay.GiftOverlayManager.Companion.MAX_PER_COLUMN
 import com.limbus.giftoverlay.service.OverlayCaptureService
 import com.limbus.giftoverlay.util.LimbusButtonEffects
 import kotlinx.coroutines.CoroutineScope
@@ -46,7 +46,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var routeRepository: RoutePresetRepository
     private var currentAlpha: Float = 1.0f
     private var currentSizeProgress: Int = 30
-    private var currentPerRow: Int = DEFAULT_PER_ROW
+    private var currentPerColumn: Int = DEFAULT_PER_COLUMN
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private val notificationPermissionLauncher = registerForActivityResult(
@@ -65,7 +65,7 @@ class MainActivity : AppCompatActivity() {
                 putExtra(OverlayCaptureService.EXTRA_RESULT_DATA, result.data)
                 putExtra(OverlayCaptureService.EXTRA_ALPHA, currentAlpha)
                 putExtra(OverlayCaptureService.EXTRA_SIZE_PROGRESS, currentSizeProgress)
-                putExtra(OverlayCaptureService.EXTRA_PER_ROW, currentPerRow)
+                putExtra(OverlayCaptureService.EXTRA_PER_COLUMN, currentPerColumn)
             }
             ContextCompat.startForegroundService(this, intent)
             binding.tvStatus.text = "실행 중"
@@ -85,16 +85,16 @@ class MainActivity : AppCompatActivity() {
         currentSizeProgress = prefs.getInt("overlay_size_progress", 30).coerceIn(0, 100)
         binding.seekOverlaySize.progress = currentSizeProgress
         binding.tvSizeLabel.text = "오버레이 크기 $currentSizeProgress"
-        currentPerRow = prefs.getInt("overlay_per_row", DEFAULT_PER_ROW).coerceIn(1, MAX_PER_ROW)
-        binding.seekPerRow.progress = currentPerRow - 1
-        binding.tvPerRowLabel.text = "한 줄에 ${currentPerRow}개"
+        currentPerColumn = prefs.getInt("overlay_per_column", DEFAULT_PER_COLUMN).coerceIn(1, MAX_PER_COLUMN)
+        binding.seekPerColumn.progress = currentPerColumn - 1
+        binding.tvPerColumnLabel.text = "세로 한 줄에 ${currentPerColumn}개"
         updateSliderResetIcons()
         setupListeners()
         LimbusButtonEffects.applyToAllButtons(binding.root)
         val resetRadiusPx = 14f * resources.displayMetrics.density
         LimbusButtonEffects.attachFlameEffectToView(binding.btnResetAlpha, resetRadiusPx)
         LimbusButtonEffects.attachFlameEffectToView(binding.btnResetSize, resetRadiusPx)
-        LimbusButtonEffects.attachFlameEffectToView(binding.btnResetPerRow, resetRadiusPx)
+        LimbusButtonEffects.attachFlameEffectToView(binding.btnResetPerColumn, resetRadiusPx)
         updateRouteButtonLabel()
         OverlayCaptureService.showStandbyNotification(this)
         val isAutoStart = intent?.getBooleanExtra(OverlayCaptureService.EXTRA_AUTO_START, false) == true &&
@@ -216,19 +216,19 @@ class MainActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
         })
 
-        binding.seekPerRow.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+        binding.seekPerColumn.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                applyPerRow(progress + 1, persist = fromUser)
+                applyPerColumn(progress + 1, persist = fromUser)
             }
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
         })
 
-        binding.btnResetPerRow.setOnClickListener { v ->
+        binding.btnResetPerColumn.setOnClickListener { v ->
             v.rotation = 0f
             v.animate().rotation(-360f).setDuration(320L).setInterpolator(DecelerateInterpolator()).start()
-            binding.seekPerRow.progress = DEFAULT_PER_ROW - 1
-            applyPerRow(DEFAULT_PER_ROW, persist = true)
+            binding.seekPerColumn.progress = DEFAULT_PER_COLUMN - 1
+            applyPerColumn(DEFAULT_PER_COLUMN, persist = true)
         }
 
         binding.btnResetAlpha.setOnClickListener { v ->
@@ -275,25 +275,25 @@ class MainActivity : AppCompatActivity() {
     private fun updateSliderResetIcons() {
         binding.btnResetAlpha.alpha = if (binding.seekAlpha.progress == 70) 0.30f else 1.0f
         binding.btnResetSize.alpha = if (currentSizeProgress == 30) 0.30f else 1.0f
-        binding.btnResetPerRow.alpha = if (currentPerRow == DEFAULT_PER_ROW) 0.30f else 1.0f
+        binding.btnResetPerColumn.alpha = if (currentPerColumn == DEFAULT_PER_COLUMN) 0.30f else 1.0f
     }
 
-    private fun applyPerRow(value: Int, persist: Boolean) {
-        currentPerRow = value.coerceIn(1, MAX_PER_ROW)
-        binding.tvPerRowLabel.text = "한 줄에 ${currentPerRow}개"
+    private fun applyPerColumn(value: Int, persist: Boolean) {
+        currentPerColumn = value.coerceIn(1, MAX_PER_COLUMN)
+        binding.tvPerColumnLabel.text = "세로 한 줄에 ${currentPerColumn}개"
         updateSliderResetIcons()
         if (persist) {
             getSharedPreferences("geodeonbar_prefs", Context.MODE_PRIVATE)
                 .edit()
-                .putInt("overlay_per_row", currentPerRow)
+                .putInt("overlay_per_column", currentPerColumn)
                 .apply()
         }
         if (OverlayCaptureService.isServiceRunning) {
             runCatching {
                 startService(
                     Intent(this, OverlayCaptureService::class.java)
-                        .setAction(OverlayCaptureService.ACTION_SET_PER_ROW)
-                        .putExtra(OverlayCaptureService.EXTRA_PER_ROW, currentPerRow)
+                        .setAction(OverlayCaptureService.ACTION_SET_PER_COLUMN)
+                        .putExtra(OverlayCaptureService.EXTRA_PER_COLUMN, currentPerColumn)
                 )
             }
         }
