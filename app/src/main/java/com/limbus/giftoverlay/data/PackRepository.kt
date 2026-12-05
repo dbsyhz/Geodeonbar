@@ -678,13 +678,31 @@ class PackRepository(private val context: Context) {
      * 보유 E.G.O 기프트 화면의 '테마 팩 한정' 슬롯 이미지를 내장 아이콘들과 비교해 가장 일치하는 기프트를 찾습니다.
      * 투명 배경 보정 + 8x8 공간 유사도 + 64빈 색상 히스토그램 결합으로 크기·위치 오차에 강하게 매칭합니다.
      */
-    fun matchGiftByIcon(slotBitmap: Bitmap): GiftData? {
+    fun matchGiftByIcon(slotBitmap: Bitmap): GiftData? =
+        matchGiftByIcon(slotBitmap, getOrBuildIconVectors(), 0.62f)
+
+    /**
+     * 후보를 특정 팩의 기프트로 한정해 비교합니다.
+     * 던전 맵 좌상단 보유 기프트 바처럼 아이콘이 작고 등급 표식이 겹치는 자리에서는
+     * 전체 265개와 비교하면 오탐이 생기므로, 지금 층 팩의 기프트만 대상으로 봅니다.
+     */
+    fun matchGiftByIconAmong(slotBitmap: Bitmap, candidates: List<GiftData>, minScore: Float = 0.70f): GiftData? {
+        if (candidates.isEmpty()) return null
+        val wanted = candidates.map { it.id }.toSet()
+        val vectors = getOrBuildIconVectors().filter { it.first.id in wanted }
+        return matchGiftByIcon(slotBitmap, vectors, minScore)
+    }
+
+    private fun matchGiftByIcon(
+        slotBitmap: Bitmap,
+        vectors: List<Pair<GiftData, IconFeature>>,
+        minScore: Float
+    ): GiftData? {
         val slotFeat = extractCenterFeature(slotBitmap, isSlot = true) ?: return null
-        val vectors = getOrBuildIconVectors()
         if (vectors.isEmpty()) return null
 
         var bestGift: GiftData? = null
-        var bestScore = 0.62f
+        var bestScore = minScore
         for ((gift, feat) in vectors) {
             var spatialDot = 0f
             for (i in slotFeat.spatial.indices) {

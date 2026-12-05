@@ -54,6 +54,10 @@ object ScreenLayoutCalculator {
         val ownedTabBox: Rect,
         val packSelectHeader: Rect,
         val shopHeader: Rect,
+        /** 상점 좌측 '기프트 강화/합성/판매·수감자 회복' 버튼 군집. 밝은 글씨라 가장 잘 읽힌다. */
+        val shopPanel: Rect,
+        /** 던전 맵 좌상단 보유 기프트 바. 획득 경로와 무관하게 보유분이 전부 보인다. */
+        val ownedGiftBarSlots: List<Rect>,
         val enterButton: Rect,
         val victoryHeader: Rect
     )
@@ -237,6 +241,26 @@ object ScreenLayoutCalculator {
             h * 0.258f
         )
 
+        // 7) 던전 맵 좌상단 보유 기프트 바 (2행 x 10열).
+        //    상점 구매처럼 획득 팝업이 뜨지 않는 경로로 얻은 기프트도 여기에는 나타난다.
+        //    실제 스크린샷에서 측정한 값: 2행, 칸 간격 화면 높이의 약 4.6%, 칸 크기 약 3.9%.
+        //    칸 경계를 정확히 맞추려 들면 기기·해상도마다 어긋나므로, 칸의 절반씩 겹치는
+        //    슬라이딩 윈도우로 훑는다. 후보가 지금 층 팩의 기프트 몇 개뿐이라 비용이 작고,
+        //    아이콘 특징 비교는 중앙 58%만 쓰므로 약간의 정렬 오차를 견딘다.
+        val barLeft = leftAnchor + h * 0.045f
+        val barRight = leftAnchor + h * 0.545f
+        val barSlot = h * 0.039f
+        val barStride = h * 0.0231f
+        val ownedGiftBarSlots = buildList {
+            for (rowY in listOf(h * 0.0435f, h * 0.0898f)) {
+                var sx = barLeft
+                while (sx + barSlot <= barRight) {
+                    add(clampRect(sx, rowY, sx + barSlot, rowY + barSlot))
+                    sx += barStride
+                }
+            }
+        }
+
         return OcrRois(
             mapFloorPack = mapFloorPack,
             acquireHeader = acquireHeader,
@@ -247,8 +271,11 @@ object ScreenLayoutCalculator {
             giftListBody = giftListBody,
             themeGiftSlots = themeGiftSlots,
             ownedTabBox = ownedTabBox,
-            packSelectHeader = clampRect(cx - refW * 0.24f, h * 0.01f, cx + refW * 0.24f, h * 0.145f),
-            shopHeader = clampRect(0f, h * 0.01f, leftAnchor + h * 0.65f, h * 0.135f),
+            packSelectHeader = clampRect(cx - refW * 0.24f, h * 0.01f, cx + refW * 0.24f, h * 0.18f),
+            // 기존 0.135h 에서 제목('특별한 상점')이 아래쪽에서 잘려 OCR 이 실패했다
+            shopHeader = clampRect(0f, h * 0.01f, leftAnchor + h * 0.70f, h * 0.20f),
+            shopPanel = clampRect(leftAnchor + h * 0.12f, h * 0.40f, leftAnchor + h * 0.72f, h * 0.68f),
+            ownedGiftBarSlots = ownedGiftBarSlots,
             enterButton = clampRect(rightAnchor - h * 0.46f, h * 0.72f, rightAnchor, h * 0.90f),
             victoryHeader = clampRect(cx + refW * 0.05f, h * 0.05f, rightAnchor, h * 0.27f)
         )

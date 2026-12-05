@@ -11,6 +11,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import com.limbus.giftoverlay.data.PackRepository
+import com.limbus.giftoverlay.model.PackData
 import com.limbus.giftoverlay.util.ScreenLayoutCalculator
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -249,16 +250,20 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val parsedFloor = floorRegex.find(mapText)?.groupValues?.getOrNull(1)?.toIntOrNull()?.takeIf { it in 1..15 }
         val parsedPack = repository.matchPackFromOcr(mapText)
         if (mapText.contains("탐사") || (parsedFloor != null && parsedPack != null)) {
+            // 좌상단 보유 기프트 바를 지금 층 팩의 기프트와만 대조한다.
+            // 상점 구매처럼 획득 팝업이 뜨지 않는 경로로 얻은 기프트도 여기서 잡힌다.
+            val ownedFromBar = parsedPack?.let { scanOwnedGiftBar(frame, rois.ownedGiftBarSlots, it) }.orEmpty()
             return DetectionResult(
                 screen = ScreenKind.DUNGEON_MAP,
                 detectedFloor = parsedFloor,
                 detectedPackId = parsedPack?.packId,
+                newlyAcquiredGiftIds = ownedFromBar,
                 debugSummary = if (parsedPack == null) {
                     // 팩이 안 잡힌 원인을 가리기 위해 읽은 원문을 함께 남긴다.
                     // 원문이 비어 있으면 ROI/전처리 문제, 글자가 보이면 매칭 문제다.
                     "${parsedFloor ?: "?"}층 · 팩 미인식 | OCR=\"${mapText.replace("\n", " ").trim().take(60)}\""
                 } else {
-                    "${parsedFloor ?: "?"}층 · ${parsedPack.packName}"
+                    "${parsedFloor ?: "?"}층 · ${parsedPack.packName} (바에서 ${ownedFromBar.size}개 보유 확인)"
                 }
             )
         }
@@ -275,8 +280,14 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         }
 
         // 7) 상점·쉼터
-        val shopText = if (skipObsCheck) recognizeRect(frame, rois.shopHeader) else ""
-        val shopHaystack = "$shopText $packHeaderText $mapText"
+        // '특별한 상점' 제목은 어두운 배경 위 붉은 글씨라 대비 보정 없이는 거의 읽히지 않는다
+        val shopText = recognizeRect(frame, rois.shopHeader, boostContrast = true)
+        var shopHaystack = "$shopText $packHeaderText $mapText"
+        if (!SHOP_KEYWORDS.any { shopHaystack.contains(it) }) {
+            // 제목이 실패하면 좌측 버튼 군집('기프트 강화 / 합성 / 판매')을 본다.
+            // 밝은 글씨라 이쪽이 가장 안정적이다.
+            shopHaystack += " " + recognizeRect(frame, rois.shopPanel, boostContrast = true)
+        }
         if (SHOP_KEYWORDS.any { shopHaystack.contains(it) }) {
             return DetectionResult(
                 screen = ScreenKind.SHOP_OR_REST,
@@ -286,6 +297,28 @@ class ScreenAnalyzer(private val repository: PackRepository) {
 
         // 어느 분기에도 걸리지 않음. 서비스는 이 결과로 가시성을 바꾸지 않는다.
         return DetectionResult(debugSummary = "인식된 화면 없음")
+    }
+
+    /**
+     * 던전 맵 좌상단 보유 기프트 바의 각 칸을 지금 층 팩의 기프트 아이콘과 대조합니다.
+     * 후보가 팩당 몇 개뿐이라 오탐 위험이 낮고, OCR 을 쓰지 않아 비용도 작습니다.
+     */
+    private fun scanOwnedGiftBar(frame: Bitmap, slots: List<Rect>, pack: PackData): Set<String> {
+        if (pack.gifts.isEmpty()) return emptySet()
+        val found = mutableSetOf<String>()
+        for (rect in slots) {
+            if (rect.width() < 8 || rect.height() < 8) continue
+            val slotBmp = runCatching {
+                Bitmap.createBitmap(frame, rect.left, rect.top, rect.width(), rect.height())
+            }.getOrNull() ?: continue
+            val matched = try {
+                repository.matchGiftByIconAmong(slotBmp, pack.gifts)
+            } finally {
+                slotBmp.recycle()
+            }
+            if (matched != null) found.add(matched.id)
+        }
+        return found
     }
 
     private fun isRunClearText(text: String): Boolean =
