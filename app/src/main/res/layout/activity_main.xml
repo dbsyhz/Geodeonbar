@@ -148,7 +148,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:gravity="start|center_vertical"
-                        android:text="투명도 100%"
+                        android:text="불투명도 100%"
                         android:textColor="#E8D4AE"
                         android:textSize="16sp" />
 
@@ -157,7 +157,7 @@
                         android:layout_width="28dp"
                         android:layout_height="28dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="투명도 초기화"
+                        android:contentDescription="불투명도 초기화"
                         android:padding="4dp"
                         android:src="@drawable/ic_reset_route"
                         app:tint="#E8D4AE" />

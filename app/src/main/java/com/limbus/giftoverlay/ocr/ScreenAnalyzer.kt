@@ -49,6 +49,9 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         OWNED_LIST,
         /** 전투 승리·패배·우수 사원 → 새 판 자동 초기화 */
         RUN_CLEAR,
+
+        /** 층 보스 클리어 후 보상 E.G.O 기프트 선택 화면 → 오버레이 표시 */
+        REWARD_SELECT,
     }
 
     data class DetectedPackSlot(
@@ -187,6 +190,16 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val isAcquirePopup = acqHeaderText.contains("획득") &&
             (acqHeaderText.contains("기프트") || acqHeaderText.contains("E.G.O", ignoreCase = true) || acqHeaderText.contains("EGO", ignoreCase = true))
         if (isAcquirePopup) {
+            // 층 보스 보상 선택 화면은 카드마다 '획득 E.G.O 기프트' 라벨을 달고 있어
+            // 같은 ROI 에 그대로 걸린다. 여기서 이름을 읽으면 아직 고르지도 않은
+            // 기프트가 획득 처리된다. 팝업 문장이 읽히면 팝업이 우선이다.
+            if (!hasAcquireSentence(acqHeaderText) && looksLikeRewardSelect(acqHeaderText)) {
+                return DetectionResult(
+                    screen = ScreenKind.REWARD_SELECT,
+                    debugSummary = "보상 기프트 선택 화면"
+                )
+            }
+
             val foundIds = mutableSetOf<String>()
             var via = ""
 
@@ -385,6 +398,22 @@ class ScreenAnalyzer(private val repository: PackRepository) {
 
         // 어느 분기에도 걸리지 않음. 서비스는 이 결과로 가시성을 바꾸지 않는다.
         return DetectionResult(debugSummary = "인식된 화면 없음")
+    }
+
+    /** 진짜 획득 팝업은 'E.G.O 기프트를 획득했습니다.' 라는 문장이다. */
+    private fun hasAcquireSentence(headerText: String): Boolean {
+        val flat = headerText.replace(" ", "")
+        return flat.contains("획득했") || flat.contains("했습니다")
+    }
+
+    /**
+     * 보상 선택 화면의 라벨은 '획득 E.G.O 기프트' 라 '획득' 이 앞에 오고,
+     * 카드 수만큼 반복된다. 팝업 문장에서는 둘 다 일어나지 않는다.
+     */
+    private fun looksLikeRewardSelect(headerText: String): Boolean {
+        val flat = headerText.replace(" ", "").replace(".", "").uppercase()
+        if (flat.contains("획득EGO") || flat.contains("획득EG0")) return true
+        return Regex("기프트").findAll(flat).count() >= 2
     }
 
     /**

@@ -603,7 +603,7 @@ class OverlayCaptureService : Service() {
 
         when (result.screen) {
             // 표시해야 하는 화면
-            ScreenKind.DUNGEON_MAP, ScreenKind.SHOP_OR_REST -> {
+            ScreenKind.DUNGEON_MAP, ScreenKind.SHOP_OR_REST, ScreenKind.REWARD_SELECT -> {
                 overlayAllowed = true
                 unknownStreak = 0
             }

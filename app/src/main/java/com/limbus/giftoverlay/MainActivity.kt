@@ -27,6 +27,7 @@ import com.limbus.giftoverlay.overlay.GiftOverlayManager.Companion.DEFAULT_PER_C
 import com.limbus.giftoverlay.overlay.GiftOverlayManager.Companion.MAX_PER_COLUMN
 import com.limbus.giftoverlay.service.OverlayCaptureService
 import com.limbus.giftoverlay.util.LimbusButtonEffects
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -86,6 +87,10 @@ class MainActivity : AppCompatActivity() {
         binding.seekOverlaySize.progress = currentSizeProgress
         binding.tvSizeLabel.text = "오버레이 크기 $currentSizeProgress"
         currentPerColumn = prefs.getInt("overlay_per_column", DEFAULT_PER_COLUMN).coerceIn(1, MAX_PER_COLUMN)
+        // 불투명도만 저장되지 않아 앱을 껐다 켜면 항상 100% 로 돌아가고 있었다.
+        currentAlpha = prefs.getFloat("overlay_alpha", 1.0f).coerceIn(0.30f, 1.0f)
+        binding.seekAlpha.progress = ((currentAlpha * 100f).roundToInt() - 30).coerceIn(0, 70)
+        binding.tvAlphaLabel.text = "불투명도 ${(currentAlpha * 100f).roundToInt()}%"
         binding.seekPerColumn.progress = currentPerColumn - 1
         binding.tvPerColumnLabel.text = "세로 한 줄에 ${currentPerColumn}개"
         updateSliderResetIcons()
@@ -177,15 +182,21 @@ class MainActivity : AppCompatActivity() {
         binding.seekAlpha.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 currentAlpha = (30 + progress) / 100f
-                binding.tvAlphaLabel.text = "투명도 ${(currentAlpha * 100).toInt()}%"
+                binding.tvAlphaLabel.text = "불투명도 ${(currentAlpha * 100).roundToInt()}%"
                 updateSliderResetIcons()
-                if (fromUser && OverlayCaptureService.isServiceRunning) {
-                    runCatching {
-                        startService(
-                            Intent(this@MainActivity, OverlayCaptureService::class.java)
-                                .setAction(OverlayCaptureService.ACTION_SET_ALPHA)
-                                .putExtra(OverlayCaptureService.EXTRA_ALPHA, currentAlpha)
-                        )
+                if (fromUser) {
+                    getSharedPreferences("geodeonbar_prefs", Context.MODE_PRIVATE)
+                        .edit()
+                        .putFloat("overlay_alpha", currentAlpha)
+                        .apply()
+                    if (OverlayCaptureService.isServiceRunning) {
+                        runCatching {
+                            startService(
+                                Intent(this@MainActivity, OverlayCaptureService::class.java)
+                                    .setAction(OverlayCaptureService.ACTION_SET_ALPHA)
+                                    .putExtra(OverlayCaptureService.EXTRA_ALPHA, currentAlpha)
+                            )
+                        }
                     }
                 }
             }
@@ -236,7 +247,11 @@ class MainActivity : AppCompatActivity() {
             v.animate().rotation(-360f).setDuration(320L).setInterpolator(DecelerateInterpolator()).start()
             currentAlpha = 1.0f
             binding.seekAlpha.progress = 70
-            binding.tvAlphaLabel.text = "투명도 100%"
+            binding.tvAlphaLabel.text = "불투명도 100%"
+            getSharedPreferences("geodeonbar_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .putFloat("overlay_alpha", 1.0f)
+                .apply()
             updateSliderResetIcons()
             if (OverlayCaptureService.isServiceRunning) {
                 runCatching {

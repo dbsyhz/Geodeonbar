@@ -294,16 +294,19 @@ class GiftOverlayManager(
             val isAcquired = acquiredGiftIds.contains(gift.id)
             val isTarget = !isAcquired && targetGiftIds.contains(gift.id)
 
+            // 색에 투명도를 섞지 않는다. 반투명하게 보이는 정도는 투명도 슬라이더
+            // (rootView.alpha) 하나로만 정한다. 예전에는 여기에 0x66~0xAA 가 박혀 있어서
+            // 슬라이더를 100% 로 올려도 실제로는 40~67% 까지밖에 진해지지 않았다.
             val bgColor = when {
                 // 획득: 어두운 이끼색. 아이콘이 채움 영역을 거의 덮으므로 둥근 모서리에만 비친다.
-                isAcquired -> Color.parseColor("#AA1C3320")
-                isTarget -> Color.parseColor("#66523912")
-                else -> Color.parseColor("#881E1E26")
+                isAcquired -> Color.parseColor("#FF1C3320")
+                isTarget -> Color.parseColor("#FF523912")
+                else -> Color.parseColor("#FF1E1E26")
             }
             val borderColor = when {
-                isAcquired -> Color.parseColor("#888C6F3F")
+                isAcquired -> Color.parseColor("#FF8C6F3F")
                 isTarget -> Color.parseColor("#FFF7D070")
-                else -> Color.parseColor("#66C9A96E")
+                else -> Color.parseColor("#FFC9A96E")
             }
             val strokePx = if (isTarget) (spec.borderWidthPx * 1.4f).toInt().coerceAtLeast(3) else spec.borderWidthPx
 
@@ -355,7 +358,7 @@ class GiftOverlayManager(
                     typeface = runCatching { ResourcesCompat.getFont(context, R.font.limbus_body) }.getOrNull() ?: Typeface.DEFAULT
                     setTextColor(
                         when {
-                            isAcquired -> Color.parseColor("#88A8C2A4")
+                            isAcquired -> Color.parseColor("#FFA8C2A4")
                             isTarget -> Color.parseColor("#FFF4CC")
                             else -> Color.parseColor("#F0E6D2")
                         }
