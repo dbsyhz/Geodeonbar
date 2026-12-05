@@ -60,12 +60,6 @@ object ScreenLayoutCalculator {
         val shopHeader: Rect,
         /** 상점 좌측 '기프트 강화/합성/판매·수감자 회복' 버튼 군집. 밝은 글씨라 가장 잘 읽힌다. */
         val shopPanel: Rect,
-        val themeGiftSlots: List<Rect>,
-        val ownedTabBox: Rect,
-        val packSelectHeader: Rect,
-        val shopHeader: Rect,
-        /** 상점 좌측 '기프트 강화/합성/판매·수감자 회복' 버튼 군집. 밝은 글씨라 가장 잘 읽힌다. */
-        val shopPanel: Rect,
         val enterButton: Rect,
         val victoryHeader: Rect
     )
