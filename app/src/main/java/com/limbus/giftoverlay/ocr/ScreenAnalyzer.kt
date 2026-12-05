@@ -36,6 +36,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         NODE_ENTER,
         /** 전투 배치(인격 선택) 화면 → 오버레이 숨김 */
         BATTLE_SETUP,
+        /** 이벤트·연출 화면(SKIP 버튼) → 오버레이 숨김 */
+        EVENT_SCENE,
         /** 시작 기프트 관측 → 오버레이 숨김 */
         START_OBSERVE,
         /** 기프트 획득 팝업 → 가시성은 유지하고 획득만 반영 */
@@ -266,6 +268,13 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 return DetectionResult(
                     screen = ScreenKind.BATTLE_SETUP,
                     debugSummary = "전투 배치 화면"
+                )
+            }
+            // 이벤트·연출 화면: 같은 자리에 'SKIP' 버튼이 크게 뜬다
+            if (enterText.contains("SKIP", ignoreCase = true)) {
+                return DetectionResult(
+                    screen = ScreenKind.EVENT_SCENE,
+                    debugSummary = "이벤트/연출 화면"
                 )
             }
             if (enterText.contains("입장")) {

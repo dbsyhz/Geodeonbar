@@ -608,7 +608,10 @@ class OverlayCaptureService : Service() {
                 unknownStreak = 0
             }
             // 확실히 숨겨야 하는 화면
-            ScreenKind.PACK_SELECT, ScreenKind.START_OBSERVE, ScreenKind.BATTLE_SETUP -> {
+            ScreenKind.PACK_SELECT,
+            ScreenKind.START_OBSERVE,
+            ScreenKind.BATTLE_SETUP,
+            ScreenKind.EVENT_SCENE -> {
                 overlayAllowed = false
                 unknownStreak = 0
             }
