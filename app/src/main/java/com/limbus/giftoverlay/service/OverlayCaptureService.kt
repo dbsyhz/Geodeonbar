@@ -600,11 +600,18 @@ class OverlayCaptureService : Service() {
                 unknownStreak = 0
             }
             // 확실히 숨겨야 하는 화면
-            ScreenKind.PACK_SELECT, ScreenKind.NODE_ENTER, ScreenKind.START_OBSERVE -> {
+            ScreenKind.PACK_SELECT, ScreenKind.START_OBSERVE -> {
                 overlayAllowed = false
                 unknownStreak = 0
             }
-            // 획득 팝업·보유 목록은 맵 위에 겹쳐 뜨는 것이므로 가시성을 건드리지 않는다
+            // 노드 '입장' 패널은 던전 맵 위에 오른쪽으로 겹쳐 뜨고, 오버레이는 좌측 벽에
+            // 붙으므로 서로 가리지 않는다. 예전에는 여기서 가시성을 꺼버렸는데,
+            // 맵(켜짐) -> 입장(꺼짐) -> 상점 순서에서 상점 인식이 한 번 실패하면
+            // UNKNOWN 은 상태를 바꾸지 않으므로 오버레이가 영영 돌아오지 않았다.
+            // 그래서 여기서는 상태를 유지한다. 전투로 들어간 경우는 UNKNOWN 이
+            // UNKNOWN_HIDE_STREAK 만큼 쌓이면 꺼진다.
+            ScreenKind.NODE_ENTER,
+            // 획득 팝업·보유 목록도 맵 위에 겹쳐 뜨는 것이므로 가시성을 건드리지 않는다
             ScreenKind.GIFT_ACQUIRE, ScreenKind.OWNED_LIST -> {
                 unknownStreak = 0
             }
