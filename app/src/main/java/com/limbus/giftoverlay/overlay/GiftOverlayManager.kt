@@ -195,14 +195,13 @@ class GiftOverlayManager(
     }
 
     private fun createOverlayWindow(spec: ScreenLayoutCalculator.OverlayLayoutSpec) {
-        val dockPadH = (spec.paddingPx * 1.3f).toInt().coerceAtLeast(6)
-        val dockPadV = (spec.paddingPx * 1.3f).toInt().coerceAtLeast(6)
         val container = FrameLayout(context).apply {
             alpha = currentAlpha
             minimumWidth = 0
             minimumHeight = 0
-            setBackgroundResource(R.drawable.bg_rivet_gift_dock)
-            setPadding(dockPadH, dockPadV, dockPadH, dockPadV)
+            // 묶음을 감싸던 황동색 독 프레임(bg_rivet_gift_dock)을 쓰지 않는다.
+            // 배경이 없으므로 안쪽 여백도 두지 않아 창이 아이콘에 딱 맞는다.
+            setPadding(0, 0, 0, 0)
             // 획득 시 1.18배로 커지는 셀이 잘리지 않도록. 독 패딩(아이콘 크기의 약 20%)이
             // 확대분(약 9%)을 흡수하므로 창 크기는 그대로 두어도 된다.
             clipChildren = false
@@ -249,14 +248,12 @@ class GiftOverlayManager(
     private fun updateWindowPosition(spec: ScreenLayoutCalculator.OverlayLayoutSpec, giftCount: Int) {
         val params = layoutParams ?: return
         val container = rootView ?: return
-        val dockPadH = (spec.paddingPx * 1.3f).toInt().coerceAtLeast(6)
-        val dockPadV = (spec.paddingPx * 1.3f).toInt().coerceAtLeast(6)
-        container.setPadding(dockPadH, dockPadV, dockPadH, dockPadV)
+        container.setPadding(0, 0, 0, 0)
         val perRow = currentPerRow.coerceIn(1, MAX_PER_ROW)
         val cols = minOf(giftCount, perRow).coerceAtLeast(1)
         val rows = ((giftCount + perRow - 1) / perRow).coerceAtLeast(1)
-        params.width = dockPadH * 2 + cols * spec.iconSizePx + (cols - 1) * spec.iconGapPx
-        params.height = dockPadV * 2 + rows * spec.iconSizePx + (rows - 1) * spec.iconGapPx
+        params.width = cols * spec.iconSizePx + (cols - 1) * spec.iconGapPx
+        params.height = rows * spec.iconSizePx + (rows - 1) * spec.iconGapPx
         params.x = spec.x
         params.y = spec.y
         container.requestLayout()
