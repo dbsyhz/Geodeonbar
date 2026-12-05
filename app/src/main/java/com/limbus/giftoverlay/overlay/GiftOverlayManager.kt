@@ -292,7 +292,8 @@ class GiftOverlayManager(
             val isTarget = !isAcquired && targetGiftIds.contains(gift.id)
 
             val bgColor = when {
-                isAcquired -> Color.parseColor("#AA161210")
+                // 획득: 어두운 이끼색. 아이콘이 채움 영역을 거의 덮으므로 둥근 모서리에만 비친다.
+                isAcquired -> Color.parseColor("#AA1C3320")
                 isTarget -> Color.parseColor("#66523912")
                 else -> Color.parseColor("#881E1E26")
             }
@@ -330,7 +331,10 @@ class GiftOverlayManager(
                     scaleType = ImageView.ScaleType.CENTER_CROP
                     setImageBitmap(bmp)
                     if (isAcquired) {
-                        setColorFilter(Color.parseColor("#99000000"), PorterDuff.Mode.SRC_ATOP)
+                        // 순수 검정(#99000000)으로 어둡게만 하던 것을 아주 옅은 초록으로 바꾼다.
+                        // 아이콘 전체를 덮는 필터라 색 변화가 실제로 보이는 건 여기다.
+                        // 체크 표시에 더해 색으로도 획득 여부가 구분된다.
+                        setColorFilter(Color.parseColor("#990E2B16"), PorterDuff.Mode.SRC_ATOP)
                     } else {
                         clearColorFilter()
                     }
@@ -348,7 +352,7 @@ class GiftOverlayManager(
                     typeface = runCatching { ResourcesCompat.getFont(context, R.font.limbus_body) }.getOrNull() ?: Typeface.DEFAULT
                     setTextColor(
                         when {
-                            isAcquired -> Color.parseColor("#88C8BCA6")
+                            isAcquired -> Color.parseColor("#88A8C2A4")
                             isTarget -> Color.parseColor("#FFF4CC")
                             else -> Color.parseColor("#F0E6D2")
                         }
