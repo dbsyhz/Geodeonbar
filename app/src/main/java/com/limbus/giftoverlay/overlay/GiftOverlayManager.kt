@@ -30,8 +30,11 @@ class GiftOverlayManager(
     private val repository: PackRepository
 ) {
     companion object {
-        /** 기본 한 줄 개수. 1 이면 위에서 아래로 내려가는 세로 1열. */
-        const val DEFAULT_PER_ROW = 1
+        /**
+         * 기본 한 줄 개수. 좌측 상단을 기준으로 한 줄을 채우고 아래로 내려간다.
+         * 기프트가 8개를 넘으면 두 번째 줄이 아래에 붙는다.
+         */
+        const val DEFAULT_PER_ROW = 8
 
         /**
          * 한 줄 개수 상한. 메인 화면 슬라이더(0~11)가 1~12 로 매핑된다.
