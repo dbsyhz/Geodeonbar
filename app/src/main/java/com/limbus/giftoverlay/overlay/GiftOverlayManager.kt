@@ -29,6 +29,11 @@ class GiftOverlayManager(
     private val context: Context,
     private val repository: PackRepository
 ) {
+    companion object {
+        /** 한 줄 개수 상한. 메인 화면 슬라이더(0~5)가 1~6 으로 매핑된다. */
+        const val MAX_PER_ROW = 6
+    }
+
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private var rootView: FrameLayout? = null
     private var columnsLayout: LinearLayout? = null
@@ -39,6 +44,8 @@ class GiftOverlayManager(
 
     private var currentAlpha: Float = 1.0f
     private var currentSizeProgress: Int = 30
+    /** 한 줄에 배치할 아이콘 개수 (1 = 기존 세로 1열) */
+    private var currentPerRow: Int = 1
     private var lastPack: PackData? = null
     private var lastAcquiredIds: Set<String> = emptySet()
     private var lastTargetIds: Set<String> = emptySet()
@@ -56,6 +63,15 @@ class GiftOverlayManager(
 
     fun setSizeProgress(progress: Int) {
         currentSizeProgress = progress.coerceIn(0, 100)
+        if (rootView != null && (lastPack != null || lastShowEmptyMessage)) {
+            showOrUpdate(lastPack, lastAcquiredIds, lastTargetIds, lastShowEmptyMessage)
+        }
+    }
+
+    fun setPerRow(perRow: Int) {
+        val clamped = perRow.coerceIn(1, MAX_PER_ROW)
+        if (clamped == currentPerRow) return
+        currentPerRow = clamped
         if (rootView != null && (lastPack != null || lastShowEmptyMessage)) {
             showOrUpdate(lastPack, lastAcquiredIds, lastTargetIds, lastShowEmptyMessage)
         }
@@ -188,7 +204,7 @@ class GiftOverlayManager(
         }
 
         val columns = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
+            orientation = LinearLayout.VERTICAL
             clipChildren = false
             clipToPadding = false
             layoutParams = FrameLayout.LayoutParams(
@@ -230,9 +246,9 @@ class GiftOverlayManager(
         val dockPadH = (spec.paddingPx * 1.3f).toInt().coerceAtLeast(6)
         val dockPadV = (spec.paddingPx * 1.3f).toInt().coerceAtLeast(6)
         container.setPadding(dockPadH, dockPadV, dockPadH, dockPadV)
-        val maxRowsPerCol = 5
-        val cols = if (giftCount > maxRowsPerCol) 2 else 1
-        val rows = minOf(giftCount, maxRowsPerCol).coerceAtLeast(1)
+        val perRow = currentPerRow.coerceIn(1, MAX_PER_ROW)
+        val cols = minOf(giftCount, perRow).coerceAtLeast(1)
+        val rows = ((giftCount + perRow - 1) / perRow).coerceAtLeast(1)
         params.width = dockPadH * 2 + cols * spec.iconSizePx + (cols - 1) * spec.iconGapPx
         params.height = dockPadV * 2 + rows * spec.iconSizePx + (rows - 1) * spec.iconGapPx
         params.x = spec.x
@@ -247,28 +263,28 @@ class GiftOverlayManager(
         targetGiftIds: Set<String>,
         spec: ScreenLayoutCalculator.OverlayLayoutSpec
     ) {
-        val columns = columnsLayout ?: return
-        columns.removeAllViews()
-        val maxRowsPerCol = 5
-        val colCount = if (gifts.size > maxRowsPerCol) 2 else 1
+        val container = columnsLayout ?: return
+        container.removeAllViews()
+        val perRow = currentPerRow.coerceIn(1, MAX_PER_ROW)
+        val rowCount = ((gifts.size + perRow - 1) / perRow).coerceAtLeast(1)
 
-        val colViews = List(colCount) { colIdx ->
+        val rowViews = List(rowCount) { rowIdx ->
             LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
+                orientation = LinearLayout.HORIZONTAL
                 clipChildren = false
                 clipToPadding = false
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
-                    if (colIdx > 0) marginStart = spec.iconGapPx
+                    if (rowIdx > 0) topMargin = spec.iconGapPx
                 }
-            }.also { columns.addView(it) }
+            }.also { container.addView(it) }
         }
 
         gifts.forEachIndexed { idx, gift ->
-            val col = (idx / maxRowsPerCol).coerceAtMost(colCount - 1)
-            val row = idx % maxRowsPerCol
+            val row = (idx / perRow).coerceAtMost(rowCount - 1)
+            val col = idx % perRow
             val isAcquired = acquiredGiftIds.contains(gift.id)
             val isTarget = !isAcquired && targetGiftIds.contains(gift.id)
 
@@ -289,7 +305,7 @@ class GiftOverlayManager(
                 clipChildren = false
                 clipToPadding = false
                 layoutParams = LinearLayout.LayoutParams(spec.iconSizePx, spec.iconSizePx).apply {
-                    if (row > 0) topMargin = spec.iconGapPx
+                    if (col > 0) marginStart = spec.iconGapPx
                 }
                 background = GradientDrawable().apply {
                     setColor(bgColor)
@@ -339,7 +355,7 @@ class GiftOverlayManager(
                 cell.addView(tv)
             }
 
-            colViews[col].addView(cell)
+            rowViews[row].addView(cell)
 
             if (isTarget) {
                 val starSize = (spec.iconSizePx * 0.34f).toInt().coerceAtLeast(10)

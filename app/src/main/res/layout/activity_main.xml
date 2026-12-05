@@ -216,6 +216,48 @@
                     android:progressTint="#D4A559"
                     android:thumbTint="#F4DAA2" />
 
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="6dp">
+
+                    <TextView
+                        android:id="@+id/tvPerRowLabel"
+                        android:fontFamily="@font/limbus_title"
+                        app:fontFamily="@font/limbus_title"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="start|center_vertical"
+                        android:text="한 줄에 1개"
+                        android:textColor="#E8D4AE"
+                        android:textSize="16sp" />
+
+                    <ImageView
+                        android:id="@+id/btnResetPerRow"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="한 줄 개수 초기화"
+                        android:padding="4dp"
+                        android:src="@drawable/ic_reset_route"
+                        app:tint="#E8D4AE" />
+                </LinearLayout>
+
+                <SeekBar
+                    android:id="@+id/seekPerRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:max="5"
+                    android:progress="0"
+                    android:progressBackgroundTint="#4A3A29"
+                    android:progressTint="#D4A559"
+                    android:thumbTint="#F4DAA2" />
+
                 <TextView
                     android:id="@+id/tvStatus"
                     android:fontFamily="@font/limbus_title"

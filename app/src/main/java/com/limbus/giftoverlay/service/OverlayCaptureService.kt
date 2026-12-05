@@ -61,6 +61,7 @@ class OverlayCaptureService : Service() {
         const val ACTION_RELOAD_DATA = "com.limbus.giftoverlay.ACTION_RELOAD_DATA"
         const val ACTION_SET_ALPHA = "com.limbus.giftoverlay.ACTION_SET_ALPHA"
         const val ACTION_SET_SIZE = "com.limbus.giftoverlay.action.SET_SIZE"
+        const val ACTION_SET_PER_ROW = "com.limbus.giftoverlay.action.SET_PER_ROW"
         const val ACTION_DISMISS_NOTIF = "com.limbus.giftoverlay.ACTION_DISMISS_NOTIF"
         const val EXTRA_AUTO_START = "auto_start"
         const val EXTRA_AUTO_START_TOKEN = "auto_start_token"
@@ -69,6 +70,7 @@ class OverlayCaptureService : Service() {
         const val EXTRA_RESULT_DATA = "result_data"
         const val EXTRA_ALPHA = "alpha"
         const val EXTRA_SIZE_PROGRESS = "size_progress"
+        const val EXTRA_PER_ROW = "per_row"
 
         @Volatile
         var isServiceRunning: Boolean = false
@@ -274,10 +276,12 @@ class OverlayCaptureService : Service() {
                 }
                 val prefs = getSharedPreferences("geodeonbar_prefs", Context.MODE_PRIVATE)
                 val savedSize = prefs.getInt("overlay_size_progress", 30)
+                val savedPerRow = prefs.getInt("overlay_per_row", 1)
                 val alpha = intent.getFloatExtra(EXTRA_ALPHA, 1.0f)
                 val sizeProgress = intent.getIntExtra(EXTRA_SIZE_PROGRESS, savedSize)
                 overlayManager.setAlpha(alpha)
                 overlayManager.setSizeProgress(sizeProgress)
+                overlayManager.setPerRow(intent.getIntExtra(EXTRA_PER_ROW, savedPerRow))
                 overlayManager.hideAll()
                 if (resultCode == Activity.RESULT_OK && data != null) {
                     isServiceRunning = true
@@ -296,6 +300,10 @@ class OverlayCaptureService : Service() {
             ACTION_SET_SIZE -> {
                 val sizeProgress = intent.getIntExtra(EXTRA_SIZE_PROGRESS, 30)
                 overlayManager.setSizeProgress(sizeProgress)
+            }
+
+            ACTION_SET_PER_ROW -> {
+                overlayManager.setPerRow(intent.getIntExtra(EXTRA_PER_ROW, 1))
             }
 
 
