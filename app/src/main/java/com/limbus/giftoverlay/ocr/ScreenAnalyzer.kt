@@ -71,7 +71,14 @@ class ScreenAnalyzer(private val repository: PackRepository) {
 
     private val floorRegex = Regex("""(\d{1,2})\s*층""")
 
-    private val SHOP_KEYWORDS = listOf("상점", "쉼터", "합성", "강화", "판매", "휴식", "회복", "새로고침", "인격 교체")
+    /** 상점·쉼터 화면에만 나오는 고유어. 한 번만 읽혀도 상점으로 본다. */
+    private val SHOP_STRONG_KEYWORDS = listOf("상점", "쉼터", "합성", "새로고침", "인격 교체")
+
+    /**
+     * 이벤트 서사 본문에도 흔히 섞이는 일반어('강화 인간', '체력을 회복' 등).
+     * shopPanel ROI 가 이벤트 대사창 위에 겹치므로, 이 단어 하나만으로는 상점이라 판단하지 않는다.
+     */
+    private val SHOP_WEAK_KEYWORDS = listOf("강화", "판매", "휴식", "회복")
 
     private val BATTLE_SETUP_KEYWORDS = listOf("전투 인원", "전투인원", "전투 시작", "전투시작", "선택 초기화", "선택초기화")
 
@@ -100,6 +107,11 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         gray.postConcat(contrastMatrix)
         colorFilter = ColorMatrixColorFilter(gray)
     }
+
+    // ROI 밝기 분포에 맞춰 매번 값을 바꿔 쓰는 오토레벨 필터 (객체는 재사용)
+    private val autoLevelPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val autoLevelMatrix = ColorMatrix()
+    private var lumaRowBuf = IntArray(0)
 
     // 붉은색('전투 패배')과 금색('전투 승리') 글자가 어두운 배경 위에서 선명하게 드러나도록 R 채널 가중 모노크롬 필터
     private val redGoldBoostPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
@@ -266,6 +278,16 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             )
         }
 
+        // 3-1) 이벤트 선택지 화면: 우측 패널 제목이 '선택지'.
+        //      위 팩 선택 ROI 가 같은 가로 띠를 이미 덮으므로 OCR 을 더 돌리지 않는다.
+        //      (victoryHeader 의 붉은/금색 강조 필터로는 브라스 바까지 함께 흰색으로 날아가 읽히지 않는다)
+        if (skipObsCheck && packHeaderText.contains("선택지")) {
+            return DetectionResult(
+                screen = ScreenKind.EVENT_SCENE,
+                debugSummary = "이벤트 선택지 화면"
+            )
+        }
+
         // 4) 화면 우하단 버튼 영역 한 번으로 '노드 입장'과 '전투 배치'를 함께 가른다.
         //    둘 다 던전 맵 위에 겹쳐 뜨므로 맵보다 먼저 확인해야 한다.
         if (skipObsCheck) {
@@ -343,25 +365,18 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     debugSummary = "클리어 화면 감지 (새 판 자동 초기화)"
                 )
             }
-            // 이벤트 선택지 화면: 우측 패널 제목이 '선택지'. SKIP 이 흐려져 안 읽힐 때의 대비책.
-            if (victoryText.contains("선택지")) {
-                return DetectionResult(
-                    screen = ScreenKind.EVENT_SCENE,
-                    debugSummary = "이벤트 선택지 화면"
-                )
-            }
         }
 
         // 7) 상점·쉼터
         // '특별한 상점' 제목은 어두운 배경 위 붉은 글씨라 대비 보정 없이는 거의 읽히지 않는다
         val shopText = recognizeRect(frame, rois.shopHeader, boostContrast = true)
         var shopHaystack = "$shopText $packHeaderText $mapText"
-        if (!SHOP_KEYWORDS.any { shopHaystack.contains(it) }) {
+        if (!hasShopEvidence(shopHaystack)) {
             // 제목이 실패하면 좌측 버튼 군집('기프트 강화 / 합성 / 판매')을 본다.
             // 밝은 글씨라 이쪽이 가장 안정적이다.
             shopHaystack += " " + recognizeRect(frame, rois.shopPanel, boostContrast = true)
         }
-        if (SHOP_KEYWORDS.any { shopHaystack.contains(it) }) {
+        if (hasShopEvidence(shopHaystack)) {
             return DetectionResult(
                 screen = ScreenKind.SHOP_OR_REST,
                 debugSummary = "상점/쉼터 화면"
@@ -370,6 +385,16 @@ class ScreenAnalyzer(private val repository: PackRepository) {
 
         // 어느 분기에도 걸리지 않음. 서비스는 이 결과로 가시성을 바꾸지 않는다.
         return DetectionResult(debugSummary = "인식된 화면 없음")
+    }
+
+    /**
+     * 상점 판정. 고유어 하나면 충분하고, 일반어는 2개 이상 함께 읽혀야 인정한다.
+     * shopPanel ROI 가 이벤트 대사창과 겹쳐서, '강화 인간' 같은 서사 문장 하나로
+     * 상점이 되어 버리면 이벤트 화면에서 오버레이가 켜진다.
+     */
+    private fun hasShopEvidence(text: String): Boolean {
+        if (SHOP_STRONG_KEYWORDS.any { text.contains(it) }) return true
+        return SHOP_WEAK_KEYWORDS.count { text.contains(it) } >= 2
     }
 
     /** 로그용: 어떤 기프트가 잡혔는지 이름으로 보여준다 (오탐 추적용). */
@@ -500,9 +525,77 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val out = runCatching { Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888) }.getOrNull()
             ?: return null
         val canvas = Canvas(out)
-        val paint = customPaint ?: if (boostContrast) enhanceGrayscalePaint else grayscalePaint
+        val paint = customPaint
+            ?: (if (boostContrast) buildAutoLevelPaint(source, left, top, right, bottom) else null)
+            ?: if (boostContrast) enhanceGrayscalePaint else grayscalePaint
         canvas.drawBitmap(source, Rect(left, top, right, bottom), Rect(0, 0, outW, outH), paint)
         return PreparedRoi(out, scale)
+    }
+
+    /**
+     * ROI 전체가 어두우면(흐려진 SKIP 버튼처럼 어두운 판 위 회색 글씨) 128 기준 고정 대비 필터는
+     * 전부 검정으로 눌러 버려 글자가 사라진다. 그런 ROI 는 실제 밝기 분포를 0..255 로 펴 준다.
+     * 이미 충분히 밝거나 명암 차가 거의 없으면 null 을 돌려 기본 필터를 쓰게 한다.
+     */
+    private fun buildAutoLevelPaint(source: Bitmap, left: Int, top: Int, right: Int, bottom: Int): Paint? {
+        val w = right - left
+        val h = bottom - top
+        if (w < 8 || h < 8) return null
+        if (lumaRowBuf.size < w) lumaRowBuf = IntArray(w)
+
+        val hist = IntArray(AUTO_LEVEL_BINS)
+        var samples = 0
+        val rowStep = (h / AUTO_LEVEL_ROWS).coerceAtLeast(1)
+        val colStep = (w / AUTO_LEVEL_COLS).coerceAtLeast(1)
+        var y = top
+        while (y < bottom) {
+            source.getPixels(lumaRowBuf, 0, w, left, y, w, 1)
+            var i = 0
+            while (i < w) {
+                val px = lumaRowBuf[i]
+                val luma = (((px shr 16) and 0xFF) * 77 +
+                    ((px shr 8) and 0xFF) * 151 +
+                    (px and 0xFF) * 28) shr 8
+                hist[(luma * AUTO_LEVEL_BINS) shr 8]++
+                samples++
+                i += colStep
+            }
+            y += rowStep
+        }
+        if (samples < 32) return null
+
+        // 양 끝 2% 를 잘라내 단일 픽셀 노이즈에 휘둘리지 않게 한다
+        val cut = samples * 2 / 100
+        var acc = 0
+        var loBin = 0
+        while (loBin < AUTO_LEVEL_BINS - 1 && acc + hist[loBin] <= cut) {
+            acc += hist[loBin]
+            loBin++
+        }
+        acc = 0
+        var hiBin = AUTO_LEVEL_BINS - 1
+        while (hiBin > 0 && acc + hist[hiBin] <= cut) {
+            acc += hist[hiBin]
+            hiBin--
+        }
+
+        val binSize = 256 / AUTO_LEVEL_BINS
+        val lo = loBin * binSize
+        val hi = (hiBin + 1) * binSize - 1
+        if (hi >= DARK_ROI_MAX_LUMA || hi - lo < MIN_AUTO_LEVEL_SPAN) return null
+
+        val scale = 255f / (hi - lo)
+        val offset = -lo * scale
+        autoLevelMatrix.set(
+            floatArrayOf(
+                0.299f * scale, 0.587f * scale, 0.114f * scale, 0f, offset,
+                0.299f * scale, 0.587f * scale, 0.114f * scale, 0f, offset,
+                0.299f * scale, 0.587f * scale, 0.114f * scale, 0f, offset,
+                0f, 0f, 0f, 1f, 0f
+            )
+        )
+        autoLevelPaint.colorFilter = ColorMatrixColorFilter(autoLevelMatrix)
+        return autoLevelPaint
     }
 
     private fun isOwnedTabActive(frame: Bitmap, rect: Rect): Boolean {
@@ -530,5 +623,18 @@ class ScreenAnalyzer(private val repository: PackRepository) {
 
     fun close() {
         recognizer.close()
+    }
+
+    private companion object {
+        /** 오토레벨 히스토그램 해상도와 표본 격자 */
+        const val AUTO_LEVEL_BINS = 32
+        const val AUTO_LEVEL_ROWS = 24
+        const val AUTO_LEVEL_COLS = 48
+
+        /** 이 밝기보다 밝은 픽셀이 있으면 평범한 ROI 로 보고 기본 필터를 쓴다 */
+        const val DARK_ROI_MAX_LUMA = 110
+
+        /** 명암 차가 이보다 작으면 늘려 봐야 노이즈만 커진다 */
+        const val MIN_AUTO_LEVEL_SPAN = 10
     }
 }
