@@ -42,7 +42,7 @@ class GiftOverlayManager(
     private var currentSizeProgress: Int = 30
     private var lastPack: PackData? = null
     private var lastAcquiredIds: Set<String> = emptySet()
-    private var seenAcquiredIds: Set<String> = emptySet()
+    private var seenAnimatedIds: Set<String> = emptySet()
     private var lastTargetIds: Set<String> = emptySet()
     private var lastShowEmptyMessage: Boolean = false
 
@@ -69,14 +69,16 @@ class GiftOverlayManager(
         pack: PackData?,
         acquiredGiftIds: Set<String>,
         targetGiftIds: Set<String> = emptySet(),
-        showEmptyMessage: Boolean = false
+        showEmptyMessage: Boolean = false,
+        justAcquiredGiftIds: Set<String> = emptySet()
     ) {
         hidePackHighlights()
         if (acquiredGiftIds.isEmpty()) {
-            seenAcquiredIds = emptySet()
+            seenAnimatedIds = emptySet()
         }
-        val newlyAcquiredIds = acquiredGiftIds - seenAcquiredIds
-        seenAcquiredIds = seenAcquiredIds + acquiredGiftIds
+        // 획득 시각은 서비스가 판단한다. 여기서는 같은 기프트가 두 번 튀지 않도록만 막는다.
+        val newlyAcquiredIds = justAcquiredGiftIds - seenAnimatedIds
+        seenAnimatedIds = seenAnimatedIds + justAcquiredGiftIds
         lastPack = pack
         lastAcquiredIds = acquiredGiftIds
         lastTargetIds = targetGiftIds
@@ -188,10 +190,16 @@ class GiftOverlayManager(
             minimumHeight = 0
             setBackgroundResource(R.drawable.bg_rivet_gift_dock)
             setPadding(dockPadH, dockPadV, dockPadH, dockPadV)
+            // 획득 시 1.18배로 커지는 셀이 잘리지 않도록. 독 패딩(아이콘 크기의 약 20%)이
+            // 확대분(약 9%)을 흡수하므로 창 크기는 그대로 두어도 된다.
+            clipChildren = false
+            clipToPadding = false
         }
 
         val columns = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
+            clipChildren = false
+            clipToPadding = false
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT
@@ -257,6 +265,8 @@ class GiftOverlayManager(
         val colViews = List(colCount) { colIdx ->
             LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
+                clipChildren = false
+                clipToPadding = false
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -286,6 +296,9 @@ class GiftOverlayManager(
             val strokePx = if (isTarget) (spec.borderWidthPx * 1.4f).toInt().coerceAtLeast(3) else spec.borderWidthPx
 
             val cell = FrameLayout(context).apply {
+                // 체크 아이콘이 1.85배에서 줄어드는 연출이 셀 경계에서 잘리지 않도록
+                clipChildren = false
+                clipToPadding = false
                 layoutParams = LinearLayout.LayoutParams(spec.iconSizePx, spec.iconSizePx).apply {
                     if (row > 0) topMargin = spec.iconGapPx
                 }
@@ -336,6 +349,9 @@ class GiftOverlayManager(
                 }
                 cell.addView(tv)
             }
+
+            // 애니메이션을 시작하기 전에 셀을 창에 붙인다 (ViewPropertyAnimator 가 즉시 동작하도록)
+            colViews[col].addView(cell)
 
             if (isTarget) {
                 val starSize = (spec.iconSizePx * 0.34f).toInt().coerceAtLeast(10)
@@ -408,7 +424,6 @@ class GiftOverlayManager(
                 }
             }
 
-            colViews[col].addView(cell)
         }
     }
 }

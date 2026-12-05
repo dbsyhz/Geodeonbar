@@ -21,6 +21,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.limbus.giftoverlay.BuildConfig
@@ -69,6 +70,8 @@ class OverlayCaptureService : Service() {
         private const val NOTIF_ID = 1001
         private const val CAPTURE_INTERVAL_MS = 400L
         private const val TAG = "GeodeonbarOcr"
+        // 획득 애니메이션을 재생할 유효 시간. 이 시간이 지난 기프트는 조용히 표시만 한다.
+        private const val ACQUIRE_ANIM_WINDOW_MS = 2_000L
 
 
         private const val SEC_PREFS = "geodeonbar_internal_sec"
@@ -437,7 +440,15 @@ class OverlayCaptureService : Service() {
             if (result.newlyAcquiredGiftIds.isNotEmpty()) {
                 val merged = runState.acquiredGiftIds + result.newlyAcquiredGiftIds
                 if (merged != runState.acquiredGiftIds) {
-                    runState = runState.copy(acquiredGiftIds = merged)
+                    val addedIds = result.newlyAcquiredGiftIds - runState.acquiredGiftIds
+                    // 시작 관측·보유 목록 일괄 등록은 '지금 먹은 것'이 아니므로 시각을 남기지 않아 애니메이션에서 제외된다
+                    val stamps = if (result.isBulkRegistration) {
+                        runState.acquiredAtMs
+                    } else {
+                        val now = SystemClock.elapsedRealtime()
+                        runState.acquiredAtMs + addedIds.associateWith { now }
+                    }
+                    runState = runState.copy(acquiredGiftIds = merged, acquiredAtMs = stamps)
                     stateChanged = true
                 }
             }
@@ -479,7 +490,11 @@ class OverlayCaptureService : Service() {
                 return
             }
 
-            val keepOverlayVisible = result.isDungeonMapVisible || result.isShopOrRestVisible
+            // 획득 팝업 프레임은 맵/상점 플래그가 모두 false 라 예전에는 렌더를 건너뛰었다.
+            // 그 프레임이 유일하게 stateChanged=true 인 프레임이므로 반드시 포함해야 획득 표시와 애니메이션이 나온다.
+            val keepOverlayVisible = result.isDungeonMapVisible ||
+                result.isShopOrRestVisible ||
+                result.newlyAcquiredGiftIds.isNotEmpty()
             if (keepOverlayVisible) {
                 nonMapFrameCount = 0
                 if (result.isShopOrRestVisible) {
@@ -514,12 +529,17 @@ class OverlayCaptureService : Service() {
             val hasEnteredFloor = runState.currentFloor != null || runState.currentPackId != null
             if (keepOverlayVisible && hasEnteredFloor) {
                 if (stateChanged || !overlayManager.isVisible()) {
+                    val animDeadline = SystemClock.elapsedRealtime() - ACQUIRE_ANIM_WINDOW_MS
+                    val justAcquired = runState.acquiredAtMs
+                        .filterValues { it >= animDeadline }
+                        .keys
                     withContext(Dispatchers.Main) {
                         overlayManager.showOrUpdate(
                             pack,
                             runState.acquiredGiftIds,
                             targetGiftIds = targetGiftIds,
-                            showEmptyMessage = false
+                            showEmptyMessage = false,
+                            justAcquiredGiftIds = justAcquired
                         )
                     }
                 }

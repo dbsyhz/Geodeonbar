@@ -35,6 +35,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val isRunClearVisible: Boolean = false,
         val visiblePackSlots: List<DetectedPackSlot> = emptyList(),
         val newlyAcquiredGiftIds: Set<String> = emptySet(),
+        /** 시작 관측·보유 목록처럼 '지금 먹은 것'이 아닌 일괄 등록이면 true (획득 애니메이션 제외용) */
+        val isBulkRegistration: Boolean = false,
         val debugSummary: String = ""
     )
 
@@ -125,6 +127,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 if (foundIds.isNotEmpty()) {
                     return@coroutineScope DetectionResult(
                         newlyAcquiredGiftIds = foundIds,
+                        isBulkRegistration = true,
                         isShopOrRestVisible = true,
                         debugSummary = "보유 기프트 ${foundIds.size}개 자동 동기화"
                     )
@@ -178,6 +181,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     cancelAll(packHeaderDeferred, mapDeferred, shopDeferred, enterDeferred, victoryDeferred)
                     return@coroutineScope DetectionResult(
                         newlyAcquiredGiftIds = foundIds,
+                        isBulkRegistration = true,
                         debugSummary = "시작 관측 기프트 ${foundIds.size}개 등록"
                     )
                 }

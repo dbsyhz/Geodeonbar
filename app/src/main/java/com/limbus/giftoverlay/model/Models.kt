@@ -44,5 +44,7 @@ data class RoutePresetStore(
 data class RunState(
     val currentFloor: Int? = null,
     val currentPackId: String? = null,
-    val acquiredGiftIds: Set<String> = emptySet()
+    val acquiredGiftIds: Set<String> = emptySet(),
+    /** 기프트 ID -> 실제 획득을 감지한 elapsedRealtime. 일괄 등록분은 담지 않는다. */
+    val acquiredAtMs: Map<String, Long> = emptyMap()
 )
