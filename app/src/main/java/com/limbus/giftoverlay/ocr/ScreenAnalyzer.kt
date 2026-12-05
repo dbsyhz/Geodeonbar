@@ -164,7 +164,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     return DetectionResult(
                         screen = ScreenKind.OWNED_LIST,
                         newlyAcquiredGiftIds = foundIds,
-                        debugSummary = "보유 기프트 ${foundIds.size}개 자동 동기화"
+                        debugSummary = "보유 목록 동기화: ${describeIds(foundIds)}"
                     )
                 }
             }
@@ -187,14 +187,15 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 via = "이름"
             }
 
-            // (2) 플레이트가 실패하면 넓은 영역을 훑는다 (레이아웃이 다른 팝업 대비)
+            // (2) 플레이트가 실패하면 넓은 영역을 훑는다 (레이아웃이 다른 팝업 대비).
+            //     이 영역에는 뒤에 깔린 선택 카드 글자가 섞이므로, 걸리는 것을 모두
+            //     등록하던 matchAllGiftsFromOcr 대신 가장 잘 맞는 하나만 받는다.
             if (foundIds.isEmpty()) {
                 val giftNameText = recognizeRect(frame, rois.acquireName, boostContrast = true)
-                foundIds.addAll(repository.matchAllGiftsFromOcr(giftNameText))
-                if (foundIds.isEmpty()) {
-                    repository.matchGiftFromOcr(giftNameText)?.let { foundIds.add(it.id) }
+                repository.matchGiftFromOcr(giftNameText)?.let {
+                    foundIds.add(it.id)
+                    via = "넓은영역"
                 }
-                if (foundIds.isNotEmpty()) via = "넓은영역"
             }
 
             // (3) 이름이 끝내 안 읽히면 팝업 중앙 아이콘을 직접 대조한다
@@ -331,7 +332,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     // 원문이 비어 있으면 ROI/전처리 문제, 글자가 보이면 매칭 문제다.
                     "${parsedFloor ?: "?"}층 · 팩 미인식 | OCR=\"${mapText.replace("\n", " ").trim().take(60)}\""
                 } else {
-                    "${parsedFloor ?: "?"}층 · ${parsedPack.packName} (바에서 ${ownedFromBar.size}개 보유 확인)"
+                    "${parsedFloor ?: "?"}층 · ${parsedPack.packName} (바: ${describeIds(ownedFromBar)})"
                 }
             )
         }
@@ -372,6 +373,16 @@ class ScreenAnalyzer(private val repository: PackRepository) {
 
         // 어느 분기에도 걸리지 않음. 서비스는 이 결과로 가시성을 바꾸지 않는다.
         return DetectionResult(debugSummary = "인식된 화면 없음")
+    }
+
+    /** 로그용: 어떤 기프트가 잡혔는지 이름으로 보여준다 (오탐 추적용). */
+    private fun describeIds(ids: Set<String>): String {
+        if (ids.isEmpty()) return "0개"
+        val names = ids.mapNotNull { id ->
+            repository.getAllPacks().firstNotNullOfOrNull { p -> p.gifts.firstOrNull { it.id == id }?.name }
+        }
+        val shown = names.take(4).joinToString(", ")
+        return if (names.size > 4) "${ids.size}개 [$shown …]" else "${ids.size}개 [$shown]"
     }
 
     /** 지정한 영역의 그림을 전체 기프트 아이콘과 대조합니다. */

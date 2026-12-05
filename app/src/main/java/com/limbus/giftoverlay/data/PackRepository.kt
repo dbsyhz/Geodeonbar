@@ -656,53 +656,46 @@ class PackRepository(private val context: Context) {
     }
 
     /**
-     * 보유 E.G.O 기프트 목록 화면처럼 여러 기프트 이름이 한 번에 들어오는 OCR 텍스트에서
-     * 일치하는 모든 기프트 ID를 찾아 반환합니다.
-     */
-    fun matchAllGiftsFromOcr(ocrText: String): Set<String> {
-        val normFull = normalize(ocrText)
-        if (normFull.length < 2) return emptySet()
-        val matched = mutableSetOf<String>()
-        for (pack in config.packs) {
-            for (gift in pack.gifts) {
-                val candidates = (listOf(gift.name) + gift.aliases).map { normalize(it) }
-                if (candidates.any { cand -> cand.length >= 2 && normFull.contains(cand) }) {
-                    matched.add(gift.id)
-                }
-            }
-        }
-        return matched
-    }
-
-    /**
      * 보유 E.G.O 기프트 화면의 '테마 팩 한정' 슬롯 이미지를 내장 아이콘들과 비교해 가장 일치하는 기프트를 찾습니다.
      * 투명 배경 보정 + 8x8 공간 유사도 + 64빈 색상 히스토그램 결합으로 크기·위치 오차에 강하게 매칭합니다.
      */
     fun matchGiftByIcon(slotBitmap: Bitmap): GiftData? =
-        matchGiftByIcon(slotBitmap, getOrBuildIconVectors(), 0.62f)
+        matchGiftByIcon(slotBitmap, getOrBuildIconVectors(), 0.72f, 0.05f)
 
     /**
      * 후보를 특정 팩의 기프트로 한정해 비교합니다.
      * 던전 맵 좌상단 보유 기프트 바처럼 아이콘이 작고 등급 표식이 겹치는 자리에서는
      * 전체 265개와 비교하면 오탐이 생기므로, 지금 층 팩의 기프트만 대상으로 봅니다.
      */
-    fun matchGiftByIconAmong(slotBitmap: Bitmap, candidates: List<GiftData>, minScore: Float = 0.70f): GiftData? {
+    fun matchGiftByIconAmong(
+        slotBitmap: Bitmap,
+        candidates: List<GiftData>,
+        minScore: Float = 0.80f,
+        minMargin: Float = 0.07f
+    ): GiftData? {
         if (candidates.isEmpty()) return null
         val wanted = candidates.map { it.id }.toSet()
         val vectors = getOrBuildIconVectors().filter { it.first.id in wanted }
-        return matchGiftByIcon(slotBitmap, vectors, minScore)
+        return matchGiftByIcon(slotBitmap, vectors, minScore, minMargin)
     }
 
+    /**
+     * 점수가 임계값을 넘는 것만으로는 부족합니다. 8x8 특징은 거칠어서 빈 칸이나
+     * 두 아이콘에 걸친 영역도 어딘가와 비슷한 점수가 나옵니다. 그래서 1등과 2등의
+     * 격차(minMargin)까지 요구해, 어느 쪽인지 애매하면 등록하지 않습니다.
+     */
     private fun matchGiftByIcon(
         slotBitmap: Bitmap,
         vectors: List<Pair<GiftData, IconFeature>>,
-        minScore: Float
+        minScore: Float,
+        minMargin: Float
     ): GiftData? {
         val slotFeat = extractCenterFeature(slotBitmap, isSlot = true) ?: return null
         if (vectors.isEmpty()) return null
 
         var bestGift: GiftData? = null
-        var bestScore = minScore
+        var bestScore = Float.NEGATIVE_INFINITY
+        var secondScore = Float.NEGATIVE_INFINITY
         for ((gift, feat) in vectors) {
             var spatialDot = 0f
             for (i in slotFeat.spatial.indices) {
@@ -714,10 +707,16 @@ class PackRepository(private val context: Context) {
             }
             val score = spatialDot * 0.55f + histDot * 0.45f
             if (score > bestScore) {
+                secondScore = bestScore
                 bestScore = score
                 bestGift = gift
+            } else if (score > secondScore) {
+                secondScore = score
             }
         }
+        if (bestGift == null || bestScore < minScore) return null
+        // 후보가 하나뿐이면 격차를 따질 수 없으므로 점수만 본다
+        if (vectors.size > 1 && bestScore - secondScore < minMargin) return null
         return bestGift
     }
 
@@ -869,7 +868,8 @@ class PackRepository(private val context: Context) {
             sqSum += d * d
         }
         val std = sqrt(sqSum / spatial.size)
-        if (isSlot && std < 12f) return null
+        // 빈 칸, 섹션 헤더('통상'), 점선 자리표시자처럼 디테일이 적은 영역을 거른다
+        if (isSlot && std < 18f) return null
 
         val sNorm = sqrt(sqSum)
         if (sNorm < 1e-3f) return null
