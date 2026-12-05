@@ -68,6 +68,9 @@ jobs:
       - name: Build debug APK (logcat 진단용)
         env:
           SIGNING_KEYSTORE_PATH: geodeonbar-ci.jks
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: gradle assembleDebug --no-daemon
 
       - name: Remove temporary keystore
