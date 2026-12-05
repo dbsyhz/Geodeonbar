@@ -36,8 +36,12 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         NODE_ENTER,
         /** 전투 배치(인격 선택) 화면 → 오버레이 숨김 */
         BATTLE_SETUP,
-        /** 이벤트·연출 화면(SKIP 버튼) → 오버레이 숨김 */
+        /** 이벤트·연출 화면(SKIP 버튼, 선택지) → 오버레이 숨김 */
         EVENT_SCENE,
+        /** 전투 화면(TURN / IDENTITY SYNERGY) → 오버레이 숨김 */
+        COMBAT,
+        /** 로딩 화면(NOW LOADING) → 오버레이 숨김 */
+        LOADING,
         /** 시작 기프트 관측 → 오버레이 숨김 */
         START_OBSERVE,
         /** 기프트 획득 팝업 → 가시성은 유지하고 획득만 반영 */
@@ -71,6 +75,9 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     private val SHOP_KEYWORDS = listOf("상점", "쉼터", "합성", "강화", "판매", "휴식", "회복", "새로고침", "인격 교체")
 
     private val BATTLE_SETUP_KEYWORDS = listOf("전투 인원", "전투인원", "전투 시작", "전투시작", "선택 초기화", "선택초기화")
+
+    /** 전투 화면 좌상단에만 나오는 표기. 던전 맵 HUD 와 같은 ROI 에서 읽힌다. */
+    private val COMBAT_KEYWORDS = listOf("TURN", "IDENTITY", "SYNERGY")
 
     // 재사용 Paint: 그레이스케일 + 대비 강조를 단일 ColorMatrix 패스로 합성 (매 프레임 객체 할당 제거)
     private val grayscalePaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
@@ -270,6 +277,13 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     debugSummary = "전투 배치 화면"
                 )
             }
+            // 로딩 화면: 같은 자리에 'NOW LOADING...' 과 진행 바가 뜬다
+            if (enterText.contains("LOADING", ignoreCase = true)) {
+                return DetectionResult(
+                    screen = ScreenKind.LOADING,
+                    debugSummary = "로딩 화면"
+                )
+            }
             // 이벤트·연출 화면: 같은 자리에 'SKIP' 버튼이 크게 뜬다
             if (enterText.contains("SKIP", ignoreCase = true)) {
                 return DetectionResult(
@@ -287,6 +301,14 @@ class ScreenAnalyzer(private val repository: PackRepository) {
 
         // 5) 던전 맵 ('N층 탐사 중' + 테마팩 이름). 여기서 끝나면 전투·상점 ROI 는 돌지 않는다.
         val mapText = recognizeRect(frame, rois.mapFloorPack, boostContrast = true)
+        // 전투 화면은 같은 자리에 'TURN n' 과 'IDENTITY SYNERGY' 가 뜬다.
+        // 맵 판정보다 먼저 걸러야 한다.
+        if (COMBAT_KEYWORDS.any { mapText.contains(it, ignoreCase = true) }) {
+            return DetectionResult(
+                screen = ScreenKind.COMBAT,
+                debugSummary = "전투 화면"
+            )
+        }
         if (isRunClearText(mapText)) {
             return DetectionResult(
                 screen = ScreenKind.RUN_CLEAR,
@@ -321,6 +343,13 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 return DetectionResult(
                     screen = ScreenKind.RUN_CLEAR,
                     debugSummary = "클리어 화면 감지 (새 판 자동 초기화)"
+                )
+            }
+            // 이벤트 선택지 화면: 우측 패널 제목이 '선택지'. SKIP 이 흐려져 안 읽힐 때의 대비책.
+            if (victoryText.contains("선택지")) {
+                return DetectionResult(
+                    screen = ScreenKind.EVENT_SCENE,
+                    debugSummary = "이벤트 선택지 화면"
                 )
             }
         }

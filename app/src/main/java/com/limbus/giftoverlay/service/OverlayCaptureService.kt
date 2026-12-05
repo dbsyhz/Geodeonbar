@@ -611,7 +611,9 @@ class OverlayCaptureService : Service() {
             ScreenKind.PACK_SELECT,
             ScreenKind.START_OBSERVE,
             ScreenKind.BATTLE_SETUP,
-            ScreenKind.EVENT_SCENE -> {
+            ScreenKind.EVENT_SCENE,
+            ScreenKind.COMBAT,
+            ScreenKind.LOADING -> {
                 overlayAllowed = false
                 unknownStreak = 0
             }
