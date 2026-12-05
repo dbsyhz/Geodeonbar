@@ -133,13 +133,14 @@ object ScreenLayoutCalculator {
         val padding = (iconSize * 0.16f).roundToInt().coerceIn(dp(3f), dp(14f))
         val borderWidth = (dp(1.5f) * clampedScale.coerceIn(0.85f, 1.5f)).roundToInt().coerceAtLeast(2)
 
-        // 왼쪽 벽에 딱 붙여 세로 1열로 나열 (중앙 맵 노드와 겹침 최소화)
         val maxColumns = 1
 
         // 왼쪽 벽(펀치홀 안전 영역 바로 옆)에 밀착 배치
         val x = metrics.safeLeft
-        // 던전 맵 상단 기프트 바 + '1층 탐사 중 / 팩 이름' 아래(높이의 25%)
-        val y = (h * 0.25f).roundToInt()
+        // 화면 아래쪽에 배치한다. 창 gravity 가 BOTTOM 이므로 이 값은 '아래 끝에서의 거리'다.
+        // 하단 수감자 초상화 바(화면 높이의 약 16%) 바로 위에 오도록 잡았다.
+        // 행 수가 늘어도 아래가 고정되고 위로 자라므로 초상화 바를 가리지 않는다.
+        val y = (h * 0.19f).roundToInt()
 
         return OverlayLayoutSpec(
             x = x,
@@ -300,7 +301,7 @@ object ScreenLayoutCalculator {
             shopHeader = clampRect(0f, h * 0.01f, leftAnchor + h * 0.70f, h * 0.20f),
             shopPanel = clampRect(leftAnchor + h * 0.12f, h * 0.40f, leftAnchor + h * 0.72f, h * 0.68f),
             ownedGiftBarSlots = ownedGiftBarSlots,
-            enterButton = clampRect(rightAnchor - h * 0.46f, h * 0.72f, rightAnchor, h * 0.90f),
+            enterButton = clampRect(rightAnchor - h * 0.46f, h * 0.72f, rightAnchor, h * 0.94f),
             victoryHeader = clampRect(cx + refW * 0.05f, h * 0.05f, rightAnchor, h * 0.27f)
         )
     }

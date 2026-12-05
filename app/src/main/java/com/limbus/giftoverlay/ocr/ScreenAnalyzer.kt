@@ -34,6 +34,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         PACK_SELECT,
         /** 노드 '입장' 버튼 → 오버레이 숨김 */
         NODE_ENTER,
+        /** 전투 배치(인격 선택) 화면 → 오버레이 숨김 */
+        BATTLE_SETUP,
         /** 시작 기프트 관측 → 오버레이 숨김 */
         START_OBSERVE,
         /** 기프트 획득 팝업 → 가시성은 유지하고 획득만 반영 */
@@ -65,6 +67,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     private val floorRegex = Regex("""(\d{1,2})\s*층""")
 
     private val SHOP_KEYWORDS = listOf("상점", "쉼터", "합성", "강화", "판매", "휴식", "회복", "새로고침", "인격 교체")
+
+    private val BATTLE_SETUP_KEYWORDS = listOf("전투 인원", "전투인원", "전투 시작", "전투시작", "선택 초기화", "선택초기화")
 
     // 재사용 Paint: 그레이스케일 + 대비 강조를 단일 ColorMatrix 패스로 합성 (매 프레임 객체 할당 제거)
     private val grayscalePaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
@@ -253,9 +257,17 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             )
         }
 
-        // 4) 노드 '입장' 패널. 던전 맵 위에 겹쳐 뜨므로 맵보다 먼저 확인해야 한다.
+        // 4) 화면 우하단 버튼 영역 한 번으로 '노드 입장'과 '전투 배치'를 함께 가른다.
+        //    둘 다 던전 맵 위에 겹쳐 뜨므로 맵보다 먼저 확인해야 한다.
         if (skipObsCheck) {
             val enterText = recognizeRect(frame, rois.enterButton, boostContrast = true)
+            // 전투 배치(인격 선택) 화면: '총 전투 인원 N / 12' 와 '전투 시작' 이 같은 자리에 있다
+            if (BATTLE_SETUP_KEYWORDS.any { enterText.contains(it) }) {
+                return DetectionResult(
+                    screen = ScreenKind.BATTLE_SETUP,
+                    debugSummary = "전투 배치 화면"
+                )
+            }
             if (enterText.contains("입장")) {
                 return DetectionResult(
                     screen = ScreenKind.NODE_ENTER,

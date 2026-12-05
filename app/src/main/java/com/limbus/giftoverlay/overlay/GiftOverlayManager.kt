@@ -230,7 +230,8 @@ class GiftOverlayManager(
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.TOP or Gravity.START
+            // 아래를 기준으로 붙인다. 기프트 수에 따라 행이 늘어도 위로만 자란다.
+            gravity = Gravity.BOTTOM or Gravity.START
             x = spec.x
             y = spec.y
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
