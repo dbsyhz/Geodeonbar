@@ -65,6 +65,14 @@ jobs:
           export SIGNING_KEYSTORE_PATH="geodeonbar-ci.jks"
           gradle assembleRelease --no-daemon
 
+      - name: Build debug APK (logcat 진단용)
+        env:
+          SIGNING_KEYSTORE_PATH: geodeonbar-ci.jks
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: gradle assembleDebug --no-daemon
+
       - name: Remove temporary keystore
         if: always()
         run: rm -f app/geodeonbar-ci.jks
@@ -74,3 +82,11 @@ jobs:
         with:
           name: Geodeonbar-release-apk
           path: app/build/outputs/apk/release/app-release.apk
+
+      # 디버그 빌드에서만 OCR 판정 로그가 남는다: adb logcat -s GeodeonbarOcr
+      # 릴리스와 같은 키로 서명되므로 릴리스 위에 adb install -r 로 덮어쓸 수 있다.
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Geodeonbar-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk

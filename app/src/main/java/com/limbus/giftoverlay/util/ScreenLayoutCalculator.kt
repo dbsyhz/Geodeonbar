@@ -19,6 +19,19 @@ import kotlin.math.roundToInt
  */
 object ScreenLayoutCalculator {
 
+    /**
+     * 하단 인격 아이콘 바의 윗변 비율. 1080p 스크린샷에서 육각 초상화 테두리가
+     * y=922 부터 시작하는 것을 실측해 얻었다(922/1080 = 0.853).
+     */
+    private const val PORTRAIT_BAR_TOP_RATIO = 0.853f
+
+    /** 인격 바와 오버레이 사이에 남겨 둘 여백 */
+    private const val PORTRAIT_BAR_MARGIN_RATIO = 0.012f
+
+    /** 세로 한 줄 개수 상한. 기하 계산이 터무니없는 값을 내놓지 않도록 하는 안전장치. */
+    private const val MAX_PER_COLUMN = 20
+
+
     data class SafeMetrics(
         val widthPx: Int,
         val heightPx: Int,
@@ -39,13 +52,19 @@ object ScreenLayoutCalculator {
         val iconGapPx: Int,
         val paddingPx: Int,
         val maxColumns: Int,
-        val borderWidthPx: Int
+        val borderWidthPx: Int,
+        /** 인격 아이콘 바 위까지 들어가는 세로 한 줄 개수. 아이콘 크기에서 자동 계산된다. */
+        val perColumn: Int
     )
 
     data class OcrRois(
         val mapFloorPack: Rect,
         val acquireHeader: Rect,
         val acquireName: Rect,
+        /** 획득 팝업의 이름 플레이트(단색 배경 + 흰 굵은 글씨). 확정된 기프트만 들어 있다. */
+        val acquireNamePlate: Rect,
+        /** 획득 팝업의 큰 기프트 아이콘. 이름이 읽히지 않을 때 직접 대조한다. */
+        val acquireIcon: Rect,
         val obsHeader: Rect,
         val obsSlots: List<Rect>,
         val giftListHeader: Rect,
@@ -54,6 +73,8 @@ object ScreenLayoutCalculator {
         val ownedTabBox: Rect,
         val packSelectHeader: Rect,
         val shopHeader: Rect,
+        /** 상점 좌측 '기프트 강화/합성/판매·수감자 회복' 버튼 군집. 밝은 글씨라 가장 잘 읽힌다. */
+        val shopPanel: Rect,
         val enterButton: Rect,
         val victoryHeader: Rect
     )
@@ -119,19 +140,29 @@ object ScreenLayoutCalculator {
 
         fun dp(value: Float): Int = (value * d).roundToInt()
 
-        val baseIconSize = (h * 0.060f).roundToInt().coerceIn(dp(24f), dp(40f))
+        // 기본 아이콘 크기. 0.060 -> 0.066 (+10%). 상·하한도 같은 비율로 올려
+        // 클램프에 걸리는 기기(세로로 긴 태블릿 등)에서도 +10% 가 그대로 유지되게 한다.
+        val baseIconSize = (h * 0.066f).roundToInt().coerceIn(dp(26.4f), dp(44f))
         val iconSize = (baseIconSize * clampedScale).roundToInt().coerceIn(dp(16f), dp(84f))
         val iconGap = (iconSize * 0.12f).roundToInt().coerceIn(dp(2f), dp(10f))
         val padding = (iconSize * 0.16f).roundToInt().coerceIn(dp(3f), dp(14f))
         val borderWidth = (dp(1.5f) * clampedScale.coerceIn(0.85f, 1.5f)).roundToInt().coerceAtLeast(2)
 
-        // 왼쪽 벽에 딱 붙여 세로 1열로 나열 (중앙 맵 노드와 겹침 최소화)
         val maxColumns = 1
 
         // 왼쪽 벽(펀치홀 안전 영역 바로 옆)에 밀착 배치
         val x = metrics.safeLeft
-        // 던전 맵 상단 기프트 바 + '1층 탐사 중 / 팩 이름' 아래(높이의 25%)
+        // 던전 맵 상단 기프트 바 + 'N층 탐사 중 / 팩 이름' 아래(높이의 25%)에서
+        // 아래로 내려가며 나열한다.
         val y = (h * 0.25f).roundToInt()
+
+        // 아래로 내려갈 수 있는 한계는 하단 인격 아이콘 바의 윗변이다.
+        // n 개를 쌓으면 높이가 n*icon + (n-1)*gap 이므로, 이를 가용 높이에 맞춘다.
+        val usableBottom = h * (PORTRAIT_BAR_TOP_RATIO - PORTRAIT_BAR_MARGIN_RATIO)
+        val availableHeight = (usableBottom - y).coerceAtLeast(iconSize.toFloat())
+        val perColumn = ((availableHeight + iconGap) / (iconSize + iconGap))
+            .toInt()
+            .coerceIn(1, MAX_PER_COLUMN)
 
         return OverlayLayoutSpec(
             x = x,
@@ -140,7 +171,8 @@ object ScreenLayoutCalculator {
             iconGapPx = iconGap,
             paddingPx = padding,
             maxColumns = maxColumns,
-            borderWidthPx = borderWidth
+            borderWidthPx = borderWidth,
+            perColumn = perColumn
         )
     }
 
@@ -186,6 +218,24 @@ object ScreenLayoutCalculator {
             h * 0.78f
         )
 
+        // 3-1) 이름 플레이트만 좁게 따로 읽는다.
+        //      넓은 acquireName 에는 뒤에 깔린 선택 카드의 글자까지 섞여 들어와
+        //      고르지 않은 기프트가 등록될 수 있다. 플레이트에는 확정된 것만 있다.
+        val acquireNamePlate = clampRect(
+            cx - refW * 0.32f,
+            h * 0.565f,
+            cx - refW * 0.12f,
+            h * 0.725f
+        )
+
+        // 3-2) 팝업 중앙 아이콘. 이름 OCR 이 실패해도 아이콘으로 한 번 더 시도한다.
+        val acquireIcon = clampRect(
+            cx - refW * 0.285f,
+            h * 0.305f,
+            cx - refW * 0.150f,
+            h * 0.530f
+        )
+
         // 4) 시작 기프트 관측 화면 우측 패널 ('선택한 E.G.O 기프트' 및 3슬롯) - 우측 기준
         val rightAnchor = w - safeRight.toFloat()
         val obsHeader = clampRect(
@@ -221,7 +271,7 @@ object ScreenLayoutCalculator {
         val slotStepX = h * 0.154f
         val slotStepY = h * 0.154f
         val themeGiftSlots = buildList {
-            for (r in 0..1) {
+            for (r in 0..2) {
                 for (c in 0..4) {
                     val sx = slotStartX + c * slotStepX
                     val sy = slotStartY + r * slotStepY
@@ -241,15 +291,19 @@ object ScreenLayoutCalculator {
             mapFloorPack = mapFloorPack,
             acquireHeader = acquireHeader,
             acquireName = acquireName,
+            acquireNamePlate = acquireNamePlate,
+            acquireIcon = acquireIcon,
             obsHeader = obsHeader,
             obsSlots = obsSlots,
             giftListHeader = giftListHeader,
             giftListBody = giftListBody,
             themeGiftSlots = themeGiftSlots,
             ownedTabBox = ownedTabBox,
-            packSelectHeader = clampRect(cx - refW * 0.24f, h * 0.01f, cx + refW * 0.24f, h * 0.145f),
-            shopHeader = clampRect(0f, h * 0.01f, leftAnchor + h * 0.65f, h * 0.135f),
-            enterButton = clampRect(rightAnchor - h * 0.46f, h * 0.72f, rightAnchor, h * 0.90f),
+            packSelectHeader = clampRect(cx - refW * 0.24f, h * 0.01f, cx + refW * 0.24f, h * 0.18f),
+            // 기존 0.135h 에서 제목('특별한 상점')이 아래쪽에서 잘려 OCR 이 실패했다
+            shopHeader = clampRect(0f, h * 0.01f, leftAnchor + h * 0.70f, h * 0.20f),
+            shopPanel = clampRect(leftAnchor + h * 0.12f, h * 0.40f, leftAnchor + h * 0.72f, h * 0.68f),
+            enterButton = clampRect(rightAnchor - h * 0.46f, h * 0.72f, rightAnchor, h * 0.94f),
             victoryHeader = clampRect(cx + refW * 0.05f, h * 0.05f, rightAnchor, h * 0.27f)
         )
     }

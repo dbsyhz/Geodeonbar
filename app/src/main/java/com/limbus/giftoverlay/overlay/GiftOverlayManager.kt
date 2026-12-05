@@ -13,7 +13,6 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.view.Gravity
 import android.view.View
-import android.view.animation.OvershootInterpolator
 import android.view.WindowManager
 import androidx.core.content.res.ResourcesCompat
 import com.limbus.giftoverlay.R
@@ -42,7 +41,6 @@ class GiftOverlayManager(
     private var currentSizeProgress: Int = 30
     private var lastPack: PackData? = null
     private var lastAcquiredIds: Set<String> = emptySet()
-    private var seenAcquiredIds: Set<String> = emptySet()
     private var lastTargetIds: Set<String> = emptySet()
     private var lastShowEmptyMessage: Boolean = false
 
@@ -72,11 +70,6 @@ class GiftOverlayManager(
         showEmptyMessage: Boolean = false
     ) {
         hidePackHighlights()
-        if (acquiredGiftIds.isEmpty()) {
-            seenAcquiredIds = emptySet()
-        }
-        val newlyAcquiredIds = acquiredGiftIds - seenAcquiredIds
-        seenAcquiredIds = seenAcquiredIds + acquiredGiftIds
         lastPack = pack
         lastAcquiredIds = acquiredGiftIds
         lastTargetIds = targetGiftIds
@@ -95,7 +88,7 @@ class GiftOverlayManager(
             createOverlayWindow(spec)
         }
 
-        renderGifts(gifts, acquiredGiftIds, newlyAcquiredIds, targetGiftIds, spec)
+        renderGifts(gifts, acquiredGiftIds, targetGiftIds, spec)
         updateWindowPosition(spec, gifts.size)
     }
 
@@ -180,18 +173,23 @@ class GiftOverlayManager(
     }
 
     private fun createOverlayWindow(spec: ScreenLayoutCalculator.OverlayLayoutSpec) {
-        val dockPadH = (spec.paddingPx * 1.3f).toInt().coerceAtLeast(6)
-        val dockPadV = (spec.paddingPx * 1.3f).toInt().coerceAtLeast(6)
         val container = FrameLayout(context).apply {
             alpha = currentAlpha
             minimumWidth = 0
             minimumHeight = 0
-            setBackgroundResource(R.drawable.bg_rivet_gift_dock)
-            setPadding(dockPadH, dockPadV, dockPadH, dockPadV)
+            // 묶음을 감싸던 황동색 독 프레임(bg_rivet_gift_dock)을 쓰지 않는다.
+            // 배경이 없으므로 안쪽 여백도 두지 않아 창이 아이콘에 딱 맞는다.
+            setPadding(0, 0, 0, 0)
+            // 획득 시 1.18배로 커지는 셀이 잘리지 않도록. 독 패딩(아이콘 크기의 약 20%)이
+            // 확대분(약 9%)을 흡수하므로 창 크기는 그대로 두어도 된다.
+            clipChildren = false
+            clipToPadding = false
         }
 
         val columns = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
+            clipChildren = false
+            clipToPadding = false
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT
@@ -228,14 +226,12 @@ class GiftOverlayManager(
     private fun updateWindowPosition(spec: ScreenLayoutCalculator.OverlayLayoutSpec, giftCount: Int) {
         val params = layoutParams ?: return
         val container = rootView ?: return
-        val dockPadH = (spec.paddingPx * 1.3f).toInt().coerceAtLeast(6)
-        val dockPadV = (spec.paddingPx * 1.3f).toInt().coerceAtLeast(6)
-        container.setPadding(dockPadH, dockPadV, dockPadH, dockPadV)
-        val maxRowsPerCol = 5
-        val cols = if (giftCount > maxRowsPerCol) 2 else 1
-        val rows = minOf(giftCount, maxRowsPerCol).coerceAtLeast(1)
-        params.width = dockPadH * 2 + cols * spec.iconSizePx + (cols - 1) * spec.iconGapPx
-        params.height = dockPadV * 2 + rows * spec.iconSizePx + (rows - 1) * spec.iconGapPx
+        container.setPadding(0, 0, 0, 0)
+        val perColumn = spec.perColumn
+        val rows = minOf(giftCount, perColumn).coerceAtLeast(1)
+        val cols = ((giftCount + perColumn - 1) / perColumn).coerceAtLeast(1)
+        params.width = cols * spec.iconSizePx + (cols - 1) * spec.iconGapPx
+        params.height = rows * spec.iconSizePx + (rows - 1) * spec.iconGapPx
         params.x = spec.x
         params.y = spec.y
         container.requestLayout()
@@ -245,47 +241,54 @@ class GiftOverlayManager(
     private fun renderGifts(
         gifts: List<GiftData>,
         acquiredGiftIds: Set<String>,
-        newlyAcquiredIds: Set<String>,
         targetGiftIds: Set<String>,
         spec: ScreenLayoutCalculator.OverlayLayoutSpec
     ) {
-        val columns = columnsLayout ?: return
-        columns.removeAllViews()
-        val maxRowsPerCol = 5
-        val colCount = if (gifts.size > maxRowsPerCol) 2 else 1
+        val container = columnsLayout ?: return
+        container.removeAllViews()
+        val perColumn = spec.perColumn
+        val colCount = ((gifts.size + perColumn - 1) / perColumn).coerceAtLeast(1)
 
         val colViews = List(colCount) { colIdx ->
             LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
+                clipChildren = false
+                clipToPadding = false
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
                     if (colIdx > 0) marginStart = spec.iconGapPx
                 }
-            }.also { columns.addView(it) }
+            }.also { container.addView(it) }
         }
 
         gifts.forEachIndexed { idx, gift ->
-            val col = (idx / maxRowsPerCol).coerceAtMost(colCount - 1)
-            val row = idx % maxRowsPerCol
+            val col = (idx / perColumn).coerceAtMost(colCount - 1)
+            val row = idx % perColumn
             val isAcquired = acquiredGiftIds.contains(gift.id)
-            val isJustAcquired = isAcquired && newlyAcquiredIds.contains(gift.id)
             val isTarget = !isAcquired && targetGiftIds.contains(gift.id)
 
+            // 색에 투명도를 섞지 않는다. 반투명하게 보이는 정도는 투명도 슬라이더
+            // (rootView.alpha) 하나로만 정한다. 예전에는 여기에 0x66~0xAA 가 박혀 있어서
+            // 슬라이더를 100% 로 올려도 실제로는 40~67% 까지밖에 진해지지 않았다.
             val bgColor = when {
-                isAcquired -> Color.parseColor("#AA161210")
-                isTarget -> Color.parseColor("#66523912")
-                else -> Color.parseColor("#881E1E26")
+                // 획득: 어두운 이끼색. 아이콘이 채움 영역을 거의 덮으므로 둥근 모서리에만 비친다.
+                isAcquired -> Color.parseColor("#FF1C3320")
+                isTarget -> Color.parseColor("#FF523912")
+                else -> Color.parseColor("#FF1E1E26")
             }
             val borderColor = when {
-                isAcquired -> Color.parseColor("#888C6F3F")
+                isAcquired -> Color.parseColor("#FF8C6F3F")
                 isTarget -> Color.parseColor("#FFF7D070")
-                else -> Color.parseColor("#66C9A96E")
+                else -> Color.parseColor("#FFC9A96E")
             }
             val strokePx = if (isTarget) (spec.borderWidthPx * 1.4f).toInt().coerceAtLeast(3) else spec.borderWidthPx
 
             val cell = FrameLayout(context).apply {
+                // 체크 아이콘이 1.85배에서 줄어드는 연출이 셀 경계에서 잘리지 않도록
+                clipChildren = false
+                clipToPadding = false
                 layoutParams = LinearLayout.LayoutParams(spec.iconSizePx, spec.iconSizePx).apply {
                     if (row > 0) topMargin = spec.iconGapPx
                 }
@@ -309,7 +312,10 @@ class GiftOverlayManager(
                     scaleType = ImageView.ScaleType.CENTER_CROP
                     setImageBitmap(bmp)
                     if (isAcquired) {
-                        setColorFilter(Color.parseColor("#99000000"), PorterDuff.Mode.SRC_ATOP)
+                        // 순수 검정(#99000000)으로 어둡게만 하던 것을 아주 옅은 초록으로 바꾼다.
+                        // 아이콘 전체를 덮는 필터라 색 변화가 실제로 보이는 건 여기다.
+                        // 체크 표시에 더해 색으로도 획득 여부가 구분된다.
+                        setColorFilter(Color.parseColor("#990E2B16"), PorterDuff.Mode.SRC_ATOP)
                     } else {
                         clearColorFilter()
                     }
@@ -327,7 +333,7 @@ class GiftOverlayManager(
                     typeface = runCatching { ResourcesCompat.getFont(context, R.font.limbus_body) }.getOrNull() ?: Typeface.DEFAULT
                     setTextColor(
                         when {
-                            isAcquired -> Color.parseColor("#88C8BCA6")
+                            isAcquired -> Color.parseColor("#FFA8C2A4")
                             isTarget -> Color.parseColor("#FFF4CC")
                             else -> Color.parseColor("#F0E6D2")
                         }
@@ -336,6 +342,8 @@ class GiftOverlayManager(
                 }
                 cell.addView(tv)
             }
+
+            colViews[col].addView(cell)
 
             if (isTarget) {
                 val starSize = (spec.iconSizePx * 0.34f).toInt().coerceAtLeast(10)
@@ -359,56 +367,8 @@ class GiftOverlayManager(
                     layoutParams = FrameLayout.LayoutParams(checkSize, checkSize, Gravity.CENTER)
                 }
                 cell.addView(checkView)
-
-                if (isJustAcquired) {
-                    val flashOverlay = View(context).apply {
-                        layoutParams = FrameLayout.LayoutParams(
-                            FrameLayout.LayoutParams.MATCH_PARENT,
-                            FrameLayout.LayoutParams.MATCH_PARENT
-                        )
-                        background = GradientDrawable().apply {
-                            setColor(Color.parseColor("#B8FFD86B"))
-                            cornerRadius = spec.iconSizePx * 0.14f
-                        }
-                    }
-                    cell.addView(flashOverlay)
-
-                    cell.scaleX = 0.88f
-                    cell.scaleY = 0.88f
-                    cell.animate()
-                        .scaleX(1.18f)
-                        .scaleY(1.18f)
-                        .setDuration(110L)
-                        .withEndAction {
-                            cell.animate()
-                                .scaleX(1f)
-                                .scaleY(1f)
-                                .setDuration(260L)
-                                .setInterpolator(OvershootInterpolator(2.6f))
-                                .start()
-                        }
-                        .start()
-
-                    checkView.scaleX = 1.85f
-                    checkView.scaleY = 1.85f
-                    checkView.alpha = 0f
-                    checkView.animate()
-                        .scaleX(1f)
-                        .scaleY(1f)
-                        .alpha(1f)
-                        .setDuration(280L)
-                        .setInterpolator(OvershootInterpolator(2.4f))
-                        .start()
-
-                    flashOverlay.animate()
-                        .alpha(0f)
-                        .setDuration(420L)
-                        .withEndAction { cell.removeView(flashOverlay) }
-                        .start()
-                }
             }
 
-            colViews[col].addView(cell)
         }
     }
 }
