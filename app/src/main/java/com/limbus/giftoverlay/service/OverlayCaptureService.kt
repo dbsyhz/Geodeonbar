@@ -89,8 +89,6 @@ class OverlayCaptureService : Service() {
         /** 화면이 그대로여도 이 간격마다 한 번은 다시 판정한다(안전망). */
         private const val DECIDED_RECHECK_MS = 2_000L
         private const val UNKNOWN_RECHECK_MS = 600L
-        // 획득 애니메이션을 재생할 유효 시간. 이 시간이 지난 기프트는 조용히 표시만 한다.
-        private const val ACQUIRE_ANIM_WINDOW_MS = 2_000L
 
 
         private const val SEC_PREFS = "geodeonbar_internal_sec"
@@ -590,15 +588,7 @@ class OverlayCaptureService : Service() {
         if (result.newlyAcquiredGiftIds.isNotEmpty()) {
             val merged = runState.acquiredGiftIds + result.newlyAcquiredGiftIds
             if (merged != runState.acquiredGiftIds) {
-                val addedIds = result.newlyAcquiredGiftIds - runState.acquiredGiftIds
-                // 시작 관측·보유 목록 일괄 등록은 '지금 먹은 것'이 아니므로 시각을 남기지 않아 애니메이션에서 제외된다
-                val stamps = if (result.isBulkRegistration) {
-                    runState.acquiredAtMs
-                } else {
-                    val stampedAt = SystemClock.elapsedRealtime()
-                    runState.acquiredAtMs + addedIds.associateWith { stampedAt }
-                }
-                runState = runState.copy(acquiredGiftIds = merged, acquiredAtMs = stamps)
+                runState = runState.copy(acquiredGiftIds = merged)
                 stateChanged = true
             }
         }
@@ -694,17 +684,12 @@ class OverlayCaptureService : Service() {
 
         if (overlayAllowed && hasEnteredFloor) {
             if (stateChanged || !overlayManager.isVisible()) {
-                val animDeadline = SystemClock.elapsedRealtime() - ACQUIRE_ANIM_WINDOW_MS
-                val justAcquired = runState.acquiredAtMs
-                    .filterValues { it >= animDeadline }
-                    .keys
                 withContext(Dispatchers.Main) {
                     overlayManager.showOrUpdate(
                         pack,
                         runState.acquiredGiftIds,
                         targetGiftIds = targetGiftIds,
-                        showEmptyMessage = false,
-                        justAcquiredGiftIds = justAcquired
+                        showEmptyMessage = false
                     )
                 }
             }

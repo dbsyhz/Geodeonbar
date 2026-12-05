@@ -13,7 +13,6 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.view.Gravity
 import android.view.View
-import android.view.animation.OvershootInterpolator
 import android.view.WindowManager
 import androidx.core.content.res.ResourcesCompat
 import com.limbus.giftoverlay.R
@@ -42,7 +41,6 @@ class GiftOverlayManager(
     private var currentSizeProgress: Int = 30
     private var lastPack: PackData? = null
     private var lastAcquiredIds: Set<String> = emptySet()
-    private var seenAnimatedIds: Set<String> = emptySet()
     private var lastTargetIds: Set<String> = emptySet()
     private var lastShowEmptyMessage: Boolean = false
 
@@ -69,16 +67,9 @@ class GiftOverlayManager(
         pack: PackData?,
         acquiredGiftIds: Set<String>,
         targetGiftIds: Set<String> = emptySet(),
-        showEmptyMessage: Boolean = false,
-        justAcquiredGiftIds: Set<String> = emptySet()
+        showEmptyMessage: Boolean = false
     ) {
         hidePackHighlights()
-        if (acquiredGiftIds.isEmpty()) {
-            seenAnimatedIds = emptySet()
-        }
-        // 획득 시각은 서비스가 판단한다. 여기서는 같은 기프트가 두 번 튀지 않도록만 막는다.
-        val newlyAcquiredIds = justAcquiredGiftIds - seenAnimatedIds
-        seenAnimatedIds = seenAnimatedIds + justAcquiredGiftIds
         lastPack = pack
         lastAcquiredIds = acquiredGiftIds
         lastTargetIds = targetGiftIds
@@ -97,7 +88,7 @@ class GiftOverlayManager(
             createOverlayWindow(spec)
         }
 
-        renderGifts(gifts, acquiredGiftIds, newlyAcquiredIds, targetGiftIds, spec)
+        renderGifts(gifts, acquiredGiftIds, targetGiftIds, spec)
         updateWindowPosition(spec, gifts.size)
     }
 
@@ -253,7 +244,6 @@ class GiftOverlayManager(
     private fun renderGifts(
         gifts: List<GiftData>,
         acquiredGiftIds: Set<String>,
-        newlyAcquiredIds: Set<String>,
         targetGiftIds: Set<String>,
         spec: ScreenLayoutCalculator.OverlayLayoutSpec
     ) {
@@ -280,7 +270,6 @@ class GiftOverlayManager(
             val col = (idx / maxRowsPerCol).coerceAtMost(colCount - 1)
             val row = idx % maxRowsPerCol
             val isAcquired = acquiredGiftIds.contains(gift.id)
-            val isJustAcquired = isAcquired && newlyAcquiredIds.contains(gift.id)
             val isTarget = !isAcquired && targetGiftIds.contains(gift.id)
 
             val bgColor = when {
@@ -350,7 +339,6 @@ class GiftOverlayManager(
                 cell.addView(tv)
             }
 
-            // 애니메이션을 시작하기 전에 셀을 창에 붙인다 (ViewPropertyAnimator 가 즉시 동작하도록)
             colViews[col].addView(cell)
 
             if (isTarget) {
@@ -375,53 +363,6 @@ class GiftOverlayManager(
                     layoutParams = FrameLayout.LayoutParams(checkSize, checkSize, Gravity.CENTER)
                 }
                 cell.addView(checkView)
-
-                if (isJustAcquired) {
-                    val flashOverlay = View(context).apply {
-                        layoutParams = FrameLayout.LayoutParams(
-                            FrameLayout.LayoutParams.MATCH_PARENT,
-                            FrameLayout.LayoutParams.MATCH_PARENT
-                        )
-                        background = GradientDrawable().apply {
-                            setColor(Color.parseColor("#B8FFD86B"))
-                            cornerRadius = spec.iconSizePx * 0.14f
-                        }
-                    }
-                    cell.addView(flashOverlay)
-
-                    cell.scaleX = 0.88f
-                    cell.scaleY = 0.88f
-                    cell.animate()
-                        .scaleX(1.18f)
-                        .scaleY(1.18f)
-                        .setDuration(110L)
-                        .withEndAction {
-                            cell.animate()
-                                .scaleX(1f)
-                                .scaleY(1f)
-                                .setDuration(260L)
-                                .setInterpolator(OvershootInterpolator(2.6f))
-                                .start()
-                        }
-                        .start()
-
-                    checkView.scaleX = 1.85f
-                    checkView.scaleY = 1.85f
-                    checkView.alpha = 0f
-                    checkView.animate()
-                        .scaleX(1f)
-                        .scaleY(1f)
-                        .alpha(1f)
-                        .setDuration(280L)
-                        .setInterpolator(OvershootInterpolator(2.4f))
-                        .start()
-
-                    flashOverlay.animate()
-                        .alpha(0f)
-                        .setDuration(420L)
-                        .withEndAction { cell.removeView(flashOverlay) }
-                        .start()
-                }
             }
 
         }
