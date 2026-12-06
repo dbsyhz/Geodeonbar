@@ -54,16 +54,9 @@
                 android:paddingHorizontal="20dp"
                 android:paddingVertical="22dp">
 
-                <ImageView
-                    android:layout_width="54dp"
-                    android:layout_height="54dp"
-                    android:contentDescription="@null"
-                    android:src="@mipmap/ic_launcher_round" />
-
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
                     android:gravity="center"
                     android:letterSpacing="0.08"
                     android:text="거던바"
