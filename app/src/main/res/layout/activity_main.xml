@@ -21,7 +21,7 @@
         android:id="@+id/pageMain"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginBottom="66dp"
+        android:layout_marginBottom="70dp"
         android:clipToPadding="false"
         android:fillViewport="true"
         android:fitsSystemWindows="true"
@@ -243,7 +243,7 @@
         android:layout_height="match_parent"
         android:layout_marginHorizontal="14dp"
         android:layout_marginTop="24dp"
-        android:layout_marginBottom="72dp"
+        android:layout_marginBottom="76dp"
         android:background="@drawable/bg_rivet_panel"
         android:padding="12dp"
         android:visibility="gone">
@@ -268,13 +268,16 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <!-- 탭도 앱의 다른 버튼과 같은 리벳 버튼을 쓴다. 선택된 쪽은 앰버 프레임. -->
+    <!-- 탭도 앱의 다른 버튼과 같은 리벳 버튼을 쓴다. 선택된 쪽은 앰버 프레임.
+         바 자체는 테두리를 위쪽에만 둬서 본문과 갈라 준다. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
+        android:background="@drawable/bg_bottom_bar"
         android:orientation="horizontal"
         android:paddingHorizontal="14dp"
+        android:paddingTop="22dp"
         android:paddingBottom="10dp">
 
         <TextView

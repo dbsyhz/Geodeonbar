@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 하단 바 상단 테두리에 박는 리벳. 색은 bg_rivet_panel 의 브라스에서 뽑았다. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:type="radial"
+        android:gradientRadius="60%"
+        android:centerX="0.35"
+        android:centerY="0.30"
+        android:startColor="#C8A87A"
+        android:centerColor="#7A5832"
+        android:endColor="#2A2016" />
+    <stroke
+        android:width="0.5dp"
+        android:color="#241A13" />
+</shape>
