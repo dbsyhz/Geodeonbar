@@ -659,8 +659,37 @@ class PackRepository(private val context: Context) {
      * 보유 E.G.O 기프트 화면의 '테마 팩 한정' 슬롯 이미지를 내장 아이콘들과 비교해 가장 일치하는 기프트를 찾습니다.
      * 투명 배경 보정 + 8x8 공간 유사도 + 64빈 색상 히스토그램 결합으로 크기·위치 오차에 강하게 매칭합니다.
      */
-    fun matchGiftByIcon(slotBitmap: Bitmap): GiftData? =
-        matchGiftByIcon(slotBitmap, getOrBuildIconVectors(), 0.72f, 0.05f)
+    /**
+     * 보유 목록 칸 하나를 기프트로 알아낸다.
+     *
+     * 후보를 현재 테마팩으로 좁히면 비교 대상이 5개 안팎이라 어두워서 특징이
+     * 약한 아이콘도 구분된다. 실측(헬스치킨, 어두운 '오염된 실과 바늘'):
+     * 전체 265개 중에서는 9위 0.629 로 묻히지만, 팩 안에서는 1위 0.629 에
+     * 2위와 0.110 벌어진다. 같은 칸의 다른 팩 기프트는 0.53 이하로 떨어진다.
+     *
+     * 현재 팩에서 못 찾으면 전체에서 더 엄격한 기준으로 한 번 더 본다.
+     * 보유 목록에는 지난 층 팩의 기프트도 함께 들어 있기 때문이다.
+     */
+    /**
+     * 칸이 비어 있는지. 디테일이 거의 없으면 아이콘이 없는 자리로 본다.
+     * '통상' 구역의 점선 자리표시자도 여기에 걸린다.
+     */
+    fun isSlotBlank(slotBitmap: Bitmap): Boolean =
+        extractCenterFeature(slotBitmap, isSlot = true) == null
+
+    fun matchGiftByIcon(slotBitmap: Bitmap, currentPackId: String? = null): GiftData? {
+        val all = getOrBuildIconVectors()
+        if (currentPackId != null) {
+            val packGiftIds = getPackById(currentPackId)?.gifts?.map { it.id }?.toSet()
+            if (!packGiftIds.isNullOrEmpty()) {
+                val narrowed = all.filter { it.first.id in packGiftIds }
+                if (narrowed.isNotEmpty()) {
+                    matchGiftByIcon(slotBitmap, narrowed, 0.60f, 0.08f)?.let { return it }
+                }
+            }
+        }
+        return matchGiftByIcon(slotBitmap, all, 0.72f, 0.05f)
+    }
 
     /**
      * 점수가 임계값을 넘는 것만으로는 부족합니다. 8x8 특징은 거칠어서 빈 칸이나
@@ -678,7 +707,7 @@ class PackRepository(private val context: Context) {
 
         var bestGift: GiftData? = null
         var bestScore = Float.NEGATIVE_INFINITY
-        var secondScore = Float.NEGATIVE_INFINITY
+        val scores = ArrayList<Pair<GiftData, Float>>(vectors.size)
         for ((gift, feat) in vectors) {
             var spatialDot = 0f
             for (i in slotFeat.spatial.indices) {
@@ -689,18 +718,22 @@ class PackRepository(private val context: Context) {
                 histDot += slotFeat.hist[i] * feat.hist[i]
             }
             val score = spatialDot * 0.55f + histDot * 0.45f
+            scores.add(gift to score)
             if (score > bestScore) {
-                secondScore = bestScore
                 bestScore = score
                 bestGift = gift
-            } else if (score > secondScore) {
-                secondScore = score
             }
         }
-        if (bestGift == null || bestScore < minScore) return null
-        // 후보가 하나뿐이면 격차를 따질 수 없으므로 점수만 본다
-        if (vectors.size > 1 && bestScore - secondScore < minMargin) return null
-        return bestGift
+        val best = bestGift ?: return null
+        if (bestScore < minScore) return null
+
+        // 같은 기프트가 여러 테마팩에 들어 있다. 그 사본이 2위가 되면 격차가 0 이 되어
+        // 멀쩡한 기프트가 스스로를 막는다. 2위는 '다른' 기프트 중에서 고른다.
+        val secondScore = scores
+            .filter { it.first.id != best.id && it.first.icon != best.icon }
+            .maxOfOrNull { it.second }
+        if (secondScore != null && bestScore - secondScore < minMargin) return null
+        return best
     }
 
     /**

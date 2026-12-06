@@ -571,7 +571,11 @@ class OverlayCaptureService : Service() {
         val alreadyInDungeon = runState.currentFloor != null ||
             runState.currentPackId != null ||
             runState.acquiredGiftIds.isNotEmpty()
-        val result = analyzer.analyzeFrame(bitmap, scaledSafeLeft, scaledSafeRight, skipObsCheck = alreadyInDungeon)
+        val result = analyzer.analyzeFrame(
+            bitmap, scaledSafeLeft, scaledSafeRight,
+            skipObsCheck = alreadyInDungeon,
+            currentPackId = runState.currentPackId
+        )
 
         // 판정된 화면이면 안전망 재검사 주기를 길게, 판정 실패면 짧게 잡는다
         nextForcedAnalyzeAtMs = now + if (result.screen == ScreenKind.UNKNOWN) UNKNOWN_RECHECK_MS else DECIDED_RECHECK_MS

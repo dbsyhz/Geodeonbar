@@ -139,7 +139,9 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         frame: Bitmap,
         safeLeft: Int,
         safeRight: Int,
-        skipObsCheck: Boolean = false
+        skipObsCheck: Boolean = false,
+        /** 지금 층의 테마팩. 보유 목록에서 아이콘 후보를 좁히는 데 쓴다. */
+        currentPackId: String? = null
     ): DetectionResult {
         val rois = ScreenLayoutCalculator.computeOcrRois(
             width = frame.width,
@@ -153,22 +155,24 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             val listHeaderText = recognizeRect(frame, rois.giftListHeader)
             if (listHeaderText.contains("기프트") || listHeaderText.contains("보유")) {
                 val foundIds = mutableSetOf<String>()
-                var row0Matched = 0
 
-                for ((idx, slotRect) in rois.themeGiftSlots.withIndex()) {
-                    if (idx >= 5 && row0Matched == 0) break
+                // '테마 팩 한정' 구역은 빈칸 없이 왼쪽 위부터 채워진다.
+                // 빈 칸을 만나면 그 아래는 '통상' 구역이므로 더 보지 않는다.
+                // 예전에는 끝까지 훑어서 통상 구역의 자리표시자가 0.83 까지 점수를 받았다.
+                for (slotRect in rois.themeGiftSlots) {
                     val slotBmp = runCatching {
                         Bitmap.createBitmap(frame, slotRect.left, slotRect.top, slotRect.width(), slotRect.height())
                     }.getOrNull() ?: continue
-                    val iconMatched = try {
-                        repository.matchGiftByIcon(slotBmp)
+                    val blank: Boolean
+                    val iconMatched: GiftData?
+                    try {
+                        blank = repository.isSlotBlank(slotBmp)
+                        iconMatched = if (blank) null else repository.matchGiftByIcon(slotBmp, currentPackId)
                     } finally {
                         slotBmp.recycle()
                     }
-                    if (iconMatched != null) {
-                        foundIds.add(iconMatched.id)
-                        if (idx < 5) row0Matched++
-                    }
+                    if (blank) break
+                    if (iconMatched != null) foundIds.add(iconMatched.id)
                 }
 
                 val bodyText = recognizeRect(frame, rois.giftListBody, boostContrast = false)
