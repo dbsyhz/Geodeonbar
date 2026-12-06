@@ -15,6 +15,9 @@ import com.google.android.material.button.MaterialButton
 
 object LimbusButtonEffects {
 
+    /** 글로우를 안쪽으로 밀어 넣는 최대치(dp) */
+    private const val MAX_GLOW_INSET_DP = 7f
+
     /**
      * 뷰 트리 안의 모든 MaterialButton에 불타오르는 엠버 글로우 + 탄성 바운스 애니메이션을 일괄 적용합니다.
      */
@@ -58,10 +61,18 @@ object LimbusButtonEffects {
         }
 
         val pad = Rect()
-        val inset = view.background?.getPadding(pad) == true &&
+        // 여러 겹을 쌓은 배경은 겹마다의 여백을 더해 알려 줄 수 있어서 상한을 둔다.
+        val cap = (MAX_GLOW_INSET_DP * view.resources.displayMetrics.density).toInt()
+        val has = view.background?.getPadding(pad) == true &&
             (pad.left > 0 || pad.top > 0 || pad.right > 0 || pad.bottom > 0)
-        view.foreground = if (inset) {
-            InsetDrawable(flameGlow, pad.left, pad.top, pad.right, pad.bottom)
+        view.foreground = if (has) {
+            InsetDrawable(
+                flameGlow,
+                pad.left.coerceAtMost(cap),
+                pad.top.coerceAtMost(cap),
+                pad.right.coerceAtMost(cap),
+                pad.bottom.coerceAtMost(cap)
+            )
         } else {
             flameGlow
         }

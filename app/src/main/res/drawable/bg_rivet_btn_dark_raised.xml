@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  리벳 틀은 그대로 두고 안쪽 면에만 광택을 얹어 볼록하게 보이게 한다.
+  9패치 콘텐츠 영역이 xhdpi 기준 사방 10~11px(=5.5dp)이라 6dp 안쪽부터 칠한다.
+  paddingMode="stack" 이 없으면 LayerDrawable 이 각 겹의 여백을 더해 버려서
+  글자 자리가 좁아진다.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    android:paddingMode="stack">
+
+    <item android:drawable="@drawable/bg_rivet_btn_dark" />
+
+    <!-- 아래쪽 그늘 -->
+    <item
+        android:left="6dp"
+        android:top="6dp"
+        android:right="6dp"
+        android:bottom="6dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="4dp" />
+            <gradient
+                android:angle="90"
+                android:startColor="#52000000"
+                android:centerColor="#0A000000"
+                android:endColor="#00000000"
+                android:type="linear" />
+        </shape>
+    </item>
+
+    <!-- 위쪽 광택 -->
+    <item
+        android:left="6dp"
+        android:top="6dp"
+        android:right="6dp"
+        android:bottom="6dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="4dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#8CFFFFFF"
+                android:centerColor="#1FFFFFFF"
+                android:endColor="#00FFFFFF"
+                android:type="linear" />
+        </shape>
+    </item>
+
+    <!-- 면 가장자리에 얇은 빛선 -->
+    <item
+        android:left="6dp"
+        android:top="6dp"
+        android:right="6dp"
+        android:bottom="6dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="4dp" />
+            <stroke android:width="1dp" android:color="#2EFFECCE" />
+        </shape>
+    </item>
+</layer-list>

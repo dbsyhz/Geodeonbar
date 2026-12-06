@@ -107,7 +107,7 @@ class RecordDetailActivity : AppCompatActivity() {
         // 층 한 덩어리를 앱의 다른 카드와 같은 리벳 프레임에 담는다
         val section = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_rivet_btn_dark)
+            setBackgroundResource(R.drawable.bg_rivet_btn_dark_raised)
             val pad = (density * 10f).toInt()
             setPadding(pad, pad, pad, pad)
             layoutParams = LinearLayout.LayoutParams(
