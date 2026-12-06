@@ -41,7 +41,6 @@ import com.limbus.giftoverlay.model.RunState
 import com.limbus.giftoverlay.ocr.ScreenAnalyzer
 import com.limbus.giftoverlay.ocr.ScreenAnalyzer.ScreenKind
 import com.limbus.giftoverlay.overlay.GiftOverlayManager
-import com.limbus.giftoverlay.overlay.StopwatchOverlayManager
 import com.limbus.giftoverlay.util.ScreenLayoutCalculator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -159,7 +158,12 @@ class OverlayCaptureService : Service() {
     private lateinit var routeRepository: RoutePresetRepository
     private var activePreset: RoutePreset = RoutePreset()
     private lateinit var overlayManager: GiftOverlayManager
-    private lateinit var stopwatchManager: StopwatchOverlayManager
+
+    /** 한 판의 시작 시각(기기 가동 시간 기준). 0 이면 진행 중인 판이 없다. */
+    private var runStartedAtMs: Long = 0L
+
+    /** 판이 끝났을 때의 최종 경과 시간. null 이면 아직 진행 중이다. */
+    private var runFinishedElapsedMs: Long? = null
     private lateinit var analyzer: ScreenAnalyzer
 
     private var mediaProjection: MediaProjection? = null
@@ -258,7 +262,6 @@ class OverlayCaptureService : Service() {
         routeRepository = RoutePresetRepository(this)
         activePreset = routeRepository.getSelectedPreset()
         overlayManager = GiftOverlayManager(this, repository)
-        stopwatchManager = StopwatchOverlayManager(this)
         analyzer = ScreenAnalyzer(repository)
         createNotificationChannel()
     }
@@ -281,7 +284,6 @@ class OverlayCaptureService : Service() {
                 val sizeProgress = intent.getIntExtra(EXTRA_SIZE_PROGRESS, savedSize)
                 overlayManager.setAlpha(alpha)
                 overlayManager.setSizeProgress(sizeProgress)
-                stopwatchManager.setAlpha(alpha)
                 overlayManager.hideAll()
                 if (resultCode == Activity.RESULT_OK && data != null) {
                     isServiceRunning = true
@@ -295,7 +297,6 @@ class OverlayCaptureService : Service() {
             ACTION_SET_ALPHA -> {
                 val alpha = intent.getFloatExtra(EXTRA_ALPHA, 1.0f)
                 overlayManager.setAlpha(alpha)
-                stopwatchManager.setAlpha(alpha)
             }
 
             ACTION_SET_SIZE -> {
@@ -315,8 +316,8 @@ class OverlayCaptureService : Service() {
                 nextForcedAnalyzeAtMs = 0L
                 lastDebugSummary = ""
                 overlayManager.hideAll()
-                // 시계도 거둔다. 다음 1층 팩 선택이 잡히면 0부터 다시 시작한다.
-                stopwatchManager.shutdown()
+                runStartedAtMs = 0L
+                runFinishedElapsedMs = null
                 updateNotification("새 판 초기화 완료 · 1층 진입 대기 중")
             }
 
@@ -335,7 +336,6 @@ class OverlayCaptureService : Service() {
                 keepStandbyNotification = true
                 stopProjectionResources()
                 overlayManager.hideAll()
-                stopwatchManager.shutdown()
                 isServiceRunning = false
                 stopForegroundCompat()
                 showStandbyNotification(this)
@@ -346,7 +346,6 @@ class OverlayCaptureService : Service() {
                 keepStandbyNotification = false
                 stopProjectionResources()
                 overlayManager.hideAll()
-                stopwatchManager.shutdown()
                 isServiceRunning = false
                 stopForegroundCompat()
                 val nm = getSystemService(NotificationManager::class.java)
@@ -586,12 +585,13 @@ class OverlayCaptureService : Service() {
             prefetchedPackId = null
             withContext(Dispatchers.Main) {
                 overlayManager.hideAll()
-                // 시계는 거두지 않는다. 최종 기록을 남긴 채 멈추고,
-                // 숨기기 버튼을 누르거나 다음 판이 시작될 때까지 그대로 둔다.
-                stopwatchManager.onRunFinished()
+            }
+            // 시간 측정을 멈춘다. 기록은 알림에 남아 다음 판이 시작될 때까지 보인다.
+            if (runStartedAtMs != 0L && runFinishedElapsedMs == null) {
+                runFinishedElapsedMs = SystemClock.elapsedRealtime() - runStartedAtMs
             }
             if (hadRunData) {
-                updateNotification("전투 종료 감지 · 새 판 자동 초기화 완료")
+                updateNotification("새 판 자동 초기화 완료")
             }
             return
         }
@@ -664,9 +664,12 @@ class OverlayCaptureService : Service() {
             val displayFloor = result.detectedFloor ?: runState.currentFloor?.let { (it + 1).coerceAtMost(15) }
             if (displayFloor == 1) {
                 runState = runState.copy(currentFloor = null, currentPackId = null)
-                // 1층 테마팩 선택이 한 판의 시작점이다
-                withContext(Dispatchers.Main) {
-                    stopwatchManager.onRunStarted()
+                // 1층 테마팩 선택이 한 판의 시작점이다.
+                // 이 화면은 머무는 동안 매 프레임 잡히므로, 이미 재고 있으면 건드리지 않는다.
+                if (runStartedAtMs == 0L || runFinishedElapsedMs != null) {
+                    runStartedAtMs = SystemClock.elapsedRealtime()
+                    runFinishedElapsedMs = null
+                    updateNotification("1층 진입 · 시간 측정 시작")
                 }
             }
             val plannedPackIds: Set<String> = when (displayFloor) {
@@ -820,14 +823,52 @@ class OverlayCaptureService : Service() {
             Intent(this, OverlayCaptureService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE
         )
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_view)
             .setContentTitle("거던바 실행 중")
-            .setContentText(statusText)
             .setOngoing(true)
+
+        val finished = runFinishedElapsedMs
+        when {
+            // 판 진행 중: setWhen 에 시작 시각을 주고 크로노미터를 켜면 시스템이
+            // 알림 안에서 직접 초를 센다. 앱이 1초마다 알림을 다시 쏠 필요가 없다.
+            finished == null && runStartedAtMs != 0L -> {
+                val elapsed = SystemClock.elapsedRealtime() - runStartedAtMs
+                builder.setWhen(System.currentTimeMillis() - elapsed)
+                    .setShowWhen(true)
+                    .setUsesChronometer(true)
+                    .setContentText(statusText)
+            }
+            // 판 종료: 초 세기를 멈추고 최종 기록을 본문 앞에 남긴다
+            finished != null -> {
+                builder.setShowWhen(false)
+                    .setUsesChronometer(false)
+                    .setContentText("탐사 기록 ${formatElapsed(finished)} · $statusText")
+            }
+            else -> {
+                builder.setShowWhen(false)
+                    .setUsesChronometer(false)
+                    .setContentText(statusText)
+            }
+        }
+
+        return builder
             .addAction(0, "새 판 초기화", resetIntent)
             .addAction(0, "종료", stopIntent)
             .build()
+    }
+
+    /** 한 시간을 넘으면 H:MM:SS, 아니면 MM:SS. */
+    private fun formatElapsed(elapsedMs: Long): String {
+        val total = (elapsedMs / 1000L).coerceAtLeast(0L)
+        val hours = total / 3600L
+        val minutes = (total % 3600L) / 60L
+        val seconds = total % 60L
+        return if (hours > 0L) {
+            "%d:%02d:%02d".format(hours, minutes, seconds)
+        } else {
+            "%02d:%02d".format(minutes, seconds)
+        }
     }
 
     private fun stopForegroundCompat() {
@@ -851,7 +892,6 @@ class OverlayCaptureService : Service() {
         serviceScope.cancel()
         runCatching { analyzer.close() }
         overlayManager.hideAll()
-        stopwatchManager.shutdown()
         stopProjectionResources()
         if (keepStandbyNotification) {
             showStandbyNotification(this)
