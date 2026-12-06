@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  주요 버튼. 리벳 틀 대신 금색 테두리 한 줄과 바깥으로 번지는 빛.
+  번짐은 알파를 달리한 테두리를 두 겹 덧대 흉내 낸다.
+  paddingMode="stack" 이라야 겹마다의 여백이 더해지지 않는다.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    android:paddingMode="stack">
+
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="10dp" />
+            <stroke android:width="1dp" android:color="#1FF2A431" />
+        </shape>
+    </item>
+
+    <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="9dp" />
+            <stroke android:width="1dp" android:color="#4DF2A431" />
+        </shape>
+    </item>
+
+    <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="8dp" />
+            <solid android:color="#E1301014" />
+            <stroke android:width="2dp" android:color="#FFF2A431" />
+            <padding android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp" />
+        </shape>
+    </item>
+</layer-list>

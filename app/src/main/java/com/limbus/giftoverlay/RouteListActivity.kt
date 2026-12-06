@@ -514,7 +514,7 @@ class RouteListActivity : AppCompatActivity() {
             insetTop = 0
             insetBottom = 0
             backgroundTintList = null
-            setBackgroundResource(if (isCrimson) R.drawable.bg_rivet_btn_crimson_raised else R.drawable.bg_rivet_btn_dark_raised)
+            setBackgroundResource(if (isCrimson) R.drawable.bg_btn_primary else R.drawable.bg_btn_normal)
             setOnClickListener { onClick() }
         }.also { LimbusButtonEffects.attachFlameEffect(it) }
     }

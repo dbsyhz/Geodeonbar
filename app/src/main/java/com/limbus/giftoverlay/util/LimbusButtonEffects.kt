@@ -18,6 +18,9 @@ object LimbusButtonEffects {
     /** 글로우를 안쪽으로 밀어 넣는 최대치(dp) */
     private const val MAX_GLOW_INSET_DP = 7f
 
+    /** 따로 알려 주지 않으면 쓰는 모서리 반지름(dp). 금색 테두리 버튼에 맞춘 값. */
+    private const val DEFAULT_CORNER_DP = 7f
+
     /**
      * 뷰 트리 안의 모든 MaterialButton에 불타오르는 엠버 글로우 + 탄성 바운스 애니메이션을 일괄 적용합니다.
      */
@@ -34,8 +37,7 @@ object LimbusButtonEffects {
     @SuppressLint("ClickableViewAccessibility")
     fun attachFlameEffect(button: MaterialButton) {
         button.rippleColor = ColorStateList.valueOf(Color.parseColor("#66FF6A1A"))
-        val radiusPx = button.cornerRadius.toFloat().coerceAtLeast(8f)
-        attachFlameEffectToView(button, radiusPx)
+        attachFlameEffectToView(button)
     }
 
     /**
@@ -47,7 +49,9 @@ object LimbusButtonEffects {
      * 테두리가 없는 배경(알약 등)은 여백이 0 이라 지금까지와 똑같이 꽉 찬다.
      */
     @SuppressLint("ClickableViewAccessibility")
-    fun attachFlameEffectToView(view: View, cornerRadiusPx: Float = 12f) {
+    fun attachFlameEffectToView(view: View, cornerRadiusPx: Float = -1f) {
+        val density = view.resources.displayMetrics.density
+        val radius = if (cornerRadiusPx >= 0f) cornerRadiusPx else DEFAULT_CORNER_DP * density
         val flameGlow = GradientDrawable(
             GradientDrawable.Orientation.BOTTOM_TOP,
             intArrayOf(
@@ -56,13 +60,13 @@ object LimbusButtonEffects {
                 Color.parseColor("#00FFD54F")
             )
         ).apply {
-            cornerRadius = cornerRadiusPx
+            cornerRadius = radius
             alpha = 0
         }
 
         val pad = Rect()
         // 여러 겹을 쌓은 배경은 겹마다의 여백을 더해 알려 줄 수 있어서 상한을 둔다.
-        val cap = (MAX_GLOW_INSET_DP * view.resources.displayMetrics.density).toInt()
+        val cap = (MAX_GLOW_INSET_DP * density).toInt()
         val has = view.background?.getPadding(pad) == true &&
             (pad.left > 0 || pad.top > 0 || pad.right > 0 || pad.bottom > 0)
         view.foreground = if (has) {
