@@ -344,29 +344,31 @@
         android:paddingBottom="18dp">
 
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_floating_dock_shell"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingHorizontal="5dp"
+            android:paddingVertical="4dp">
 
             <LinearLayout
                 android:id="@+id/tabMain"
-                android:layout_width="0dp"
-                android:layout_height="52dp"
-                android:layout_weight="1"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
                 android:background="@drawable/sel_floating_dock_tab"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:paddingHorizontal="13dp">
 
                 <!-- 기관차. 탭이 켜지면 연기가 피어오르고 차체가 덜컹거린다. -->
                 <ImageView
                     android:id="@+id/tabMainIcon"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginEnd="7dp"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_marginEnd="6dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_train_idle" />
 
@@ -383,27 +385,23 @@
                     android:textSize="15.5sp" />
             </LinearLayout>
 
-            <View
-                android:layout_width="6dp"
-                android:layout_height="1dp" />
-
             <LinearLayout
                 android:id="@+id/tabRecords"
-                android:layout_width="0dp"
-                android:layout_height="52dp"
-                android:layout_weight="1"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
                 android:background="@drawable/sel_floating_dock_tab"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:paddingHorizontal="13dp">
 
                 <!-- 영사기. 탭이 켜지면 릴과 기어가 돌고 빔이 깜빡인다. -->
                 <ImageView
                     android:id="@+id/tabRecordsIcon"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginEnd="7dp"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_marginEnd="6dp"
                     android:contentDescription="@null"
                     android:src="@drawable/avd_tab_records" />
 
