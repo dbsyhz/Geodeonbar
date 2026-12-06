@@ -17,15 +17,21 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Geodeonbar">
 
+        <!-- UI 미리보기 브랜치: 런처를 미리보기 화면으로 돌린다. 이 브랜치는 머지하지 않는다. -->
         <activity
-            android:name=".MainActivity"
+            android:name=".preview.HybridPreviewActivity"
             android:exported="true"
-            android:screenOrientation="unspecified">
+            android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:screenOrientation="unspecified" />
 
 
         <activity

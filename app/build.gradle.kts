@@ -10,12 +10,13 @@ android {
     val githubRepo = System.getenv("GITHUB_REPOSITORY")?.takeIf { it.contains("/") } ?: "dbsyhz/Geodeonbar"
 
     defaultConfig {
-        applicationId = "com.limbus.giftoverlay"
+        // UI 미리보기 브랜치: 실제 앱과 나란히 설치되도록 패키지명을 분리한다
+        applicationId = "com.limbus.giftoverlay.uipreview"
         buildConfigField("String", "GITHUB_REPO", "\"$githubRepo\"")
         minSdk = 29
         targetSdk = 35
         versionCode = 6
-        versionName = "1.0.5"
+        versionName = "1.0.5-uipreview"
     }
 
     val keystorePath = System.getenv("SIGNING_KEYSTORE_PATH")

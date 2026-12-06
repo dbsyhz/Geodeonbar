@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  하이브리드 UI 킷 미리보기 전용 화면.
+  기존 화면(activity_main)과 리소스는 건드리지 않는다. 여기서 쓰는 리소스는
+  전부 킷에서 온 새 파일이거나 hyb_ 로 시작하는 새 파일이다.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0D0A09">
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        android:src="@drawable/bg_desk_main" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fitsSystemWindows="true"
+        android:orientation="vertical"
+        android:paddingHorizontal="14dp"
+        android:paddingTop="10dp">
+
+        <!-- 헤더: 전차 아이콘 + 타이틀 + 상태 뱃지 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_header_hazard"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="10dp">
+
+            <ImageView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_mephi_train" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="@font/limbus_title"
+                app:fontFamily="@font/limbus_title"
+                android:gravity="center"
+                android:letterSpacing="0.04"
+                android:text="거던바"
+                android:textColor="#F2C14E"
+                android:textSize="30sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/hyb_status_pill"
+                android:fontFamily="@font/limbus_body"
+                app:fontFamily="@font/limbus_body"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="5dp"
+                android:text="● 대기 중"
+                android:textColor="#FFF0E6"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- 조작 패널 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_console_panel"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="62dp"
+                android:background="@drawable/sel_btn_crimson"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/limbus_title"
+                app:fontFamily="@font/limbus_title"
+                android:gravity="center"
+                android:stateListAnimator="@animator/btn_press_mechanical"
+                android:text="시작"
+                android:textColor="#FFEBC8"
+                android:textSize="26sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="70dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/sel_btn_dark_iron"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/limbus_title"
+                    app:fontFamily="@font/limbus_title"
+                    android:gravity="center"
+                    android:stateListAnimator="@animator/btn_press_mechanical"
+                    android:text="중지"
+                    android:textColor="#EDD9A3"
+                    android:textSize="19sp" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="70dp"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/sel_btn_dark_iron"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/limbus_title"
+                    app:fontFamily="@font/limbus_title"
+                    android:gravity="center"
+                    android:lineSpacingExtra="-2dp"
+                    android:stateListAnimator="@animator/btn_press_mechanical"
+                    android:text="새 판\n초기화"
+                    android:textColor="#EDD9A3"
+                    android:textSize="19sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 루트 바 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="58dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/sel_route_bar_gold"
+            android:clickable="true"
+            android:drawableEnd="@drawable/hyb_ic_chevron"
+            android:focusable="true"
+            android:fontFamily="@font/limbus_title"
+            app:fontFamily="@font/limbus_title"
+            android:gravity="center"
+            android:paddingHorizontal="18dp"
+            android:stateListAnimator="@animator/btn_press_mechanical"
+            android:text="루트 · 슬롯 1"
+            android:textColor="#F0E0BC"
+            android:textSize="20sp" />
+
+        <!-- 게이지 패널 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_gauge_panel"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/limbus_title"
+                    app:fontFamily="@font/limbus_title"
+                    android:text="불투명도 100%"
+                    android:textColor="#F0E0BC"
+                    android:textSize="19sp" />
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="초기화"
+                    android:src="@drawable/hyb_ic_reset" />
+            </LinearLayout>
+
+            <SeekBar
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:max="100"
+                android:progress="100"
+                android:progressDrawable="@drawable/hyb_seek_track"
+                android:thumb="@drawable/hyb_seek_thumb" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/limbus_title"
+                    app:fontFamily="@font/limbus_title"
+                    android:text="오버레이 크기 30"
+                    android:textColor="#F0E0BC"
+                    android:textSize="19sp" />
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="초기화"
+                    android:src="@drawable/hyb_ic_reset" />
+            </LinearLayout>
+
+            <SeekBar
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:max="100"
+                android:progress="30"
+                android:progressDrawable="@drawable/hyb_seek_track"
+                android:thumb="@drawable/hyb_seek_thumb" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+
+    <!-- 하단 독 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@drawable/bg_nav_dock_hazard"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="12dp">
+
+        <LinearLayout
+            android:id="@+id/hybTabMain"
+            android:layout_width="0dp"
+            android:layout_height="74dp"
+            android:layout_weight="1"
+            android:background="@drawable/sel_nav_tab_active"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:contentDescription="@null"
+                android:src="@drawable/hyb_ic_home" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/limbus_title"
+                app:fontFamily="@font/limbus_title"
+                android:text="메인화면"
+                android:textColor="#FFF0DC"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/hybTabRecords"
+            android:layout_width="0dp"
+            android:layout_height="74dp"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:background="@drawable/sel_nav_tab_idle"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:alpha="0.75"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_history_stencil" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/limbus_title"
+                app:fontFamily="@font/limbus_title"
+                android:text="기록"
+                android:textColor="#C9B289"
+                android:textSize="15sp" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
