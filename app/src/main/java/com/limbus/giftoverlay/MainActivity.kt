@@ -187,6 +187,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** 영사기는 색을 입히지 않고 꺼진 쪽만 흐리게 둔다. 금색 결을 살리려고. */
+    private fun startRecordsProjector() {
+        binding.tabRecordsIcon.alpha = 1f
+        (binding.tabRecordsIcon.drawable as? AnimatedVectorDrawable)?.let {
+            if (!it.isRunning) it.start()
+        }
+    }
+
+    private fun stopRecordsProjector() {
+        binding.tabRecordsIcon.alpha = 0.5f
+        (binding.tabRecordsIcon.drawable as? AnimatedVectorDrawable)?.reset()
+    }
+
     /** 상태 표시줄. 앞의 점은 돌고 있으면 초록, 아니면 붉게 둔다. */
     private fun setStatus(text: String, running: Boolean) {
         binding.tvStatus.text = text
