@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  기능 버튼. 고르기 전에는 다른 버튼과 똑같은 테두리를 쓰고,
+  누르는 동안에만 붉게 달아오른다.
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:enterFadeDuration="60"
+    android:exitFadeDuration="120">
+    <item android:state_pressed="true" android:drawable="@drawable/bg_btn_primary" />
+    <item android:state_selected="true" android:drawable="@drawable/bg_btn_primary" />
+    <item android:drawable="@drawable/bg_btn_normal" />
+</selector>

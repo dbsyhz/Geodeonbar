@@ -76,12 +76,12 @@
                     android:id="@+id/btnStartService"
                     android:layout_width="match_parent"
                     android:layout_height="64dp"
-                    android:background="@drawable/bg_btn_primary"
+                    android:background="@drawable/sel_btn_action"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minHeight="0dp"
                     android:text="시작"
-                    android:textColor="#FFF6E5"
+                    android:textColor="#EED8B4"
                     app:autoSizeTextType="uniform"
                     app:autoSizeMinTextSize="11sp"
                     app:autoSizeMaxTextSize="20sp"
@@ -271,34 +271,61 @@
         android:orientation="vertical"
         android:visibility="gone">
 
-        <FrameLayout
+        <!-- 메인 패널과 같은 여백, 같은 틀을 쓴다. 위에 제목, 가운데에 목록. -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginHorizontal="14dp"
+            android:layout_marginHorizontal="24dp"
             android:layout_marginTop="36dp"
-            android:layout_marginBottom="0dp"
             android:background="@drawable/bg_rivet_panel"
-            android:padding="12dp">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvRecords"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:scrollbars="vertical" />
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="22dp">
 
             <TextView
-                android:id="@+id/tvRecordsEmpty"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
+                android:layout_gravity="center_horizontal"
                 android:fontFamily="@font/limbus_title"
                 app:fontFamily="@font/limbus_title"
-                android:text="기록 없음"
-                android:textColor="#9C8A6E"
-                android:textSize="17sp"
-                android:visibility="gone" />
-        </FrameLayout>
+                android:gravity="center"
+                android:letterSpacing="0.08"
+                android:text="기록"
+                android:textColor="#F4DAA2"
+                android:textSize="34sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="14dp"
+                android:background="#55C89B54" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvRecords"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:scrollbars="vertical" />
+
+                <TextView
+                    android:id="@+id/tvRecordsEmpty"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:fontFamily="@font/limbus_title"
+                    app:fontFamily="@font/limbus_title"
+                    android:text="기록 없음"
+                    android:textColor="#9C8A6E"
+                    android:textSize="19sp"
+                    android:visibility="gone" />
+            </FrameLayout>
+        </LinearLayout>
     </LinearLayout>
 
     </FrameLayout>

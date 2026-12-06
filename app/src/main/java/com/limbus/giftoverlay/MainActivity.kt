@@ -207,7 +207,9 @@ class MainActivity : AppCompatActivity() {
 
     /** 선택된 탭은 앰버 프레임, 나머지는 어두운 프레임. 앱의 다른 버튼과 같은 리소스다. */
     private fun selectTab(showRecords: Boolean) {
-        binding.pageMain.visibility = if (showRecords) View.GONE else View.VISIBLE
+        // GONE 으로 두면 틀의 높이가 사라져 독이 위로 올라온다.
+        // INVISIBLE 이면 자리는 그대로라 기록 화면이 메인과 같은 크기를 쓴다.
+        binding.pageMain.visibility = if (showRecords) View.INVISIBLE else View.VISIBLE
         binding.pageRecords.visibility = if (showRecords) View.VISIBLE else View.GONE
         // 독 탭은 눌림/선택/기본을 셀렉터가 알아서 고른다.
         binding.tabMain.isSelected = !showRecords

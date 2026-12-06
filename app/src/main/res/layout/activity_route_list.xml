@@ -152,7 +152,7 @@
                     android:layout_height="44dp"
                     android:layout_marginEnd="14dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_btn_primary"
+                    android:background="@drawable/sel_btn_action"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:text="수정"
