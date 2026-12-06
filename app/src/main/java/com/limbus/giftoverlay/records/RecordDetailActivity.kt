@@ -51,22 +51,22 @@ class RecordDetailActivity : AppCompatActivity() {
         val container = findViewById<LinearLayout>(R.id.floorContainer)
 
         if (record == null) {
-            titleView.text = "기록을 찾을 수 없습니다"
+            titleView.text = "기록 없음"
             timeView.text = ""
-            subView.text = "삭제되었거나 저장 파일이 손상되었을 수 있습니다."
+            subView.text = ""
             return
         }
 
         titleView.text = record.title
         timeView.text = RunRecord.formatElapsed(record.elapsedMs)
-        val state = if (record.cleared) "클리어" else "중단됨 · 마지막으로 측정된 시간"
+        val state = if (record.cleared) "클리어" else "중단됨"
         subView.text = "$state · " +
             SimpleDateFormat("yyyy년 M월 d일 HH:mm", Locale.KOREA)
                 .format(Date(record.startedAtEpochMs))
 
         val floors = record.floorsInOrder()
         if (floors.isEmpty()) {
-            container.addView(bodyText("이 판에서 기록된 층이 없습니다."))
+            container.addView(bodyText("기록된 층 없음"))
             return
         }
         for (entry in floors) {
@@ -134,11 +134,11 @@ class RecordDetailActivity : AppCompatActivity() {
             )
         }
         if (entry.giftIds.isEmpty()) {
-            giftColumn.addView(bodyText("이 층에서 획득한 기프트 없음"))
+            giftColumn.addView(bodyText("획득 없음"))
         } else {
             giftColumn.addView(TextView(this).apply {
                 typeface = bodyFont()
-                text = "획득 ${entry.giftIds.size}개"
+                text = "${entry.giftIds.size}개"
                 setTextColor(0xFF9C8A6E.toInt())
                 textSize = 12f
             })

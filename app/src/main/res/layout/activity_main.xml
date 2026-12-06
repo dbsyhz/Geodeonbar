@@ -261,9 +261,7 @@
             android:layout_gravity="center"
             android:fontFamily="@font/limbus_body"
             android:gravity="center"
-            android:text="아직 기록이 없습니다.
-기능을 켜고 1층에 들어가면
-여기에 쌓입니다."
+            android:text="기록 없음"
             android:textColor="#9C8A6E"
             android:textSize="15sp"
             android:visibility="gone" />
@@ -278,7 +276,7 @@
         app:elevation="0dp"
         app:itemIconTint="@color/tab_item_tint"
         app:itemTextColor="@color/tab_item_tint"
-        app:labelVisibilityMode="labeled"
+        app:labelVisibilityMode="unlabeled"
         app:menu="@menu/bottom_tabs" />
 
     <com.limbus.giftoverlay.util.TrainIntroView

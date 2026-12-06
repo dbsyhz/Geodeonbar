@@ -335,7 +335,7 @@ class OverlayCaptureService : Service() {
                 // 남은 '중도 포기한 판'으로 기록 탭에 남는다.
                 activeRecord = null
                 lastRecordTouchAtMs = 0L
-                updateNotification("새 판 초기화 완료 · 1층 진입 대기 중")
+                updateNotification("새 판 대기 중")
             }
 
             ACTION_RELOAD_DATA -> {
@@ -615,7 +615,7 @@ class OverlayCaptureService : Service() {
             }
             activeRecord = null
             if (hadRunData) {
-                updateNotification("새 판 자동 초기화 완료")
+                updateNotification("탐사 종료")
             }
             return
         }
@@ -701,7 +701,7 @@ class OverlayCaptureService : Service() {
                     activeRecord = runCatching {
                         recordRepository.startRun(activePreset.name)
                     }.getOrNull()
-                    updateNotification("1층 진입 · 시간 측정 시작")
+                    updateNotification("1층 진입")
                 }
             }
             val plannedPackIds: Set<String> = when (displayFloor) {
@@ -875,7 +875,7 @@ class OverlayCaptureService : Service() {
             finished != null -> {
                 builder.setShowWhen(false)
                     .setUsesChronometer(false)
-                    .setContentText("탐사 기록 ${formatElapsed(finished)} · $statusText")
+                    .setContentText("기록 ${formatElapsed(finished)} · $statusText")
             }
             else -> {
                 builder.setShowWhen(false)

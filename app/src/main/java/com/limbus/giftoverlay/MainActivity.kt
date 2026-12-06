@@ -158,7 +158,7 @@ class MainActivity : AppCompatActivity() {
     private fun confirmDeleteRecord(id: String, title: String) {
         AlertDialog.Builder(this)
             .setTitle("기록 삭제")
-            .setMessage("\"$title\" 기록을 지울까요?")
+            .setMessage(title)
             .setNegativeButton("취소", null)
             .setPositiveButton("삭제") { _, _ ->
                 runCatching { recordRepository.delete(id) }
