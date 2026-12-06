@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
+import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.widget.SeekBar
 import android.widget.Toast
@@ -22,6 +23,11 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.data.RoutePresetRepository
+import com.limbus.giftoverlay.data.RunRecordRepository
+import com.limbus.giftoverlay.records.RecordDetailActivity
+import com.limbus.giftoverlay.records.RunRecordAdapter
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.appcompat.app.AlertDialog
 import com.limbus.giftoverlay.databinding.ActivityMainBinding
 import com.limbus.giftoverlay.service.OverlayCaptureService
 import com.limbus.giftoverlay.util.LimbusButtonEffects
@@ -43,6 +49,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var repository: PackRepository
     private lateinit var routeRepository: RoutePresetRepository
+    private lateinit var recordRepository: RunRecordRepository
+    private var recordAdapter: RunRecordAdapter? = null
     private var currentAlpha: Float = 1.0f
     private var currentSizeProgress: Int = 30
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -78,6 +86,8 @@ class MainActivity : AppCompatActivity() {
 
         repository = PackRepository(this).also { it.ensureDefaultFilesAndLoad() }
         routeRepository = RoutePresetRepository(this)
+        recordRepository = RunRecordRepository(this)
+        setUpTabs()
         val prefs = getSharedPreferences("geodeonbar_prefs", Context.MODE_PRIVATE)
         currentSizeProgress = prefs.getInt("overlay_size_progress", 30).coerceIn(0, 100)
         binding.seekOverlaySize.progress = currentSizeProgress
@@ -108,6 +118,54 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         updateRouteButtonLabel()
+        // 기록 탭을 보고 있는 동안 판이 진행될 수 있으므로 돌아올 때마다 다시 읽는다
+        if (binding.pageRecords.visibility == View.VISIBLE) {
+            reloadRecords()
+        }
+    }
+
+    private fun setUpTabs() {
+        val adapter = RunRecordAdapter(
+            packRepository = repository,
+            scope = uiScope,
+            onClick = { record ->
+                startActivity(
+                    Intent(this, RecordDetailActivity::class.java)
+                        .putExtra(RecordDetailActivity.EXTRA_RECORD_ID, record.id)
+                )
+            },
+            onLongClick = { record -> confirmDeleteRecord(record.id, record.title) }
+        )
+        recordAdapter = adapter
+        binding.rvRecords.layoutManager = LinearLayoutManager(this)
+        binding.rvRecords.adapter = adapter
+
+        binding.bottomTabs.setOnItemSelectedListener { item ->
+            val showRecords = item.itemId == R.id.tabRecords
+            binding.pageMain.visibility = if (showRecords) View.GONE else View.VISIBLE
+            binding.pageRecords.visibility = if (showRecords) View.VISIBLE else View.GONE
+            if (showRecords) reloadRecords()
+            true
+        }
+        binding.bottomTabs.selectedItemId = R.id.tabMain
+    }
+
+    private fun reloadRecords() {
+        val records = runCatching { recordRepository.all() }.getOrDefault(emptyList())
+        recordAdapter?.submit(records)
+        binding.tvRecordsEmpty.visibility = if (records.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun confirmDeleteRecord(id: String, title: String) {
+        AlertDialog.Builder(this)
+            .setTitle("기록 삭제")
+            .setMessage("\"$title\" 기록을 지울까요?")
+            .setNegativeButton("취소", null)
+            .setPositiveButton("삭제") { _, _ ->
+                runCatching { recordRepository.delete(id) }
+                reloadRecords()
+            }
+            .show()
     }
 
     private fun updateRouteButtonLabel() {

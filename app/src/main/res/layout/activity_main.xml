@@ -18,8 +18,10 @@
         android:background="#4A0A0807" />
 
     <ScrollView
+        android:id="@+id/pageMain"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_marginBottom="64dp"
         android:clipToPadding="false"
         android:fillViewport="true"
         android:fitsSystemWindows="true"
@@ -234,6 +236,50 @@
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
+
+    <FrameLayout
+        android:id="@+id/pageRecords"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginBottom="64dp"
+        android:visibility="gone">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvRecords"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingHorizontal="14dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="16dp"
+            android:scrollbars="vertical" />
+
+        <TextView
+            android:id="@+id/tvRecordsEmpty"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:fontFamily="@font/limbus_body"
+            android:gravity="center"
+            android:text="아직 기록이 없습니다.
+기능을 켜고 1층에 들어가면
+여기에 쌓입니다."
+            android:textColor="#9C8A6E"
+            android:textSize="15sp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottomTabs"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:layout_gravity="bottom"
+        android:background="#F21A1512"
+        app:elevation="0dp"
+        app:itemIconTint="@color/tab_item_tint"
+        app:itemTextColor="@color/tab_item_tint"
+        app:labelVisibilityMode="labeled"
+        app:menu="@menu/bottom_tabs" />
 
     <com.limbus.giftoverlay.util.TrainIntroView
         android:id="@+id/trainIntroView"

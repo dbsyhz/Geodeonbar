@@ -1,0 +1,198 @@
+package com.limbus.giftoverlay.records
+
+import android.graphics.Typeface
+import android.os.Bundle
+import android.view.Gravity
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.res.ResourcesCompat
+import com.limbus.giftoverlay.R
+import com.limbus.giftoverlay.data.PackRepository
+import com.limbus.giftoverlay.data.RunRecordRepository
+import com.limbus.giftoverlay.model.FloorEntry
+import com.limbus.giftoverlay.model.RunRecord
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * 기록 한 판의 상세. 층마다 그 층에서 고른 팩과 그 층에서 먹은 기프트를 묶어 보여준다.
+ * 층은 최대 15개라 어댑터 없이 한 번에 그린다.
+ */
+class RecordDetailActivity : AppCompatActivity() {
+
+    companion object {
+        const val EXTRA_RECORD_ID = "record_id"
+    }
+
+    private val scope = CoroutineScope(Dispatchers.Main + Job())
+    private lateinit var packRepository: PackRepository
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_record_detail)
+
+        packRepository = PackRepository(this).also { it.ensureDefaultFilesAndLoad() }
+        val recordId = intent.getStringExtra(EXTRA_RECORD_ID)
+        val record = recordId?.let { RunRecordRepository(this).findById(it) }
+
+        val titleView = findViewById<TextView>(R.id.tvDetailTitle)
+        val timeView = findViewById<TextView>(R.id.tvDetailTime)
+        val subView = findViewById<TextView>(R.id.tvDetailSub)
+        val container = findViewById<LinearLayout>(R.id.floorContainer)
+
+        if (record == null) {
+            titleView.text = "기록을 찾을 수 없습니다"
+            timeView.text = ""
+            subView.text = "삭제되었거나 저장 파일이 손상되었을 수 있습니다."
+            return
+        }
+
+        titleView.text = record.title
+        timeView.text = RunRecord.formatElapsed(record.elapsedMs)
+        val state = if (record.cleared) "클리어" else "중단됨 · 마지막으로 측정된 시간"
+        subView.text = "$state · " +
+            SimpleDateFormat("yyyy년 M월 d일 HH:mm", Locale.KOREA)
+                .format(Date(record.startedAtEpochMs))
+
+        val floors = record.floorsInOrder()
+        if (floors.isEmpty()) {
+            container.addView(bodyText("이 판에서 기록된 층이 없습니다."))
+            return
+        }
+        for (entry in floors) {
+            container.addView(buildFloorSection(entry))
+        }
+    }
+
+    private fun buildFloorSection(entry: FloorEntry): LinearLayout {
+        val density = resources.displayMetrics.density
+        val pack = entry.packId?.let { packRepository.getPackById(it) }
+
+        val section = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, (density * 20f).toInt())
+        }
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(TextView(this).apply {
+            typeface = titleFont()
+            text = "${entry.floor}층"
+            setTextColor(0xFFF4DAA2.toInt())
+            textSize = 17f
+        })
+        header.addView(TextView(this).apply {
+            typeface = bodyFont()
+            text = "  " + (pack?.packName ?: "팩 미확인")
+            setTextColor(0xFF9C8A6E.toInt())
+            textSize = 14f
+        })
+        section.addView(header)
+
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, (density * 8f).toInt(), 0, 0)
+        }
+
+        // 왼쪽: 그 층에서 고른 팩 커버
+        val coverH = (density * 108f).toInt()
+        val coverW = (coverH * 195f / 360f).toInt()
+        val cover = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(coverW, coverH).also {
+                it.marginEnd = (density * 12f).toInt()
+            }
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            setBackgroundColor(0xFF1E1E26.toInt())
+            contentDescription = pack?.packName ?: "팩 미확인"
+        }
+        row.addView(cover)
+        if (pack != null) {
+            scope.launch {
+                val bmp = withContext(Dispatchers.IO) { packRepository.loadPackImage(pack) }
+                if (bmp != null) cover.setImageBitmap(bmp)
+            }
+        }
+
+        // 오른쪽: 그 층에서 먹은 기프트 아이콘
+        val giftColumn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        if (entry.giftIds.isEmpty()) {
+            giftColumn.addView(bodyText("이 층에서 획득한 기프트 없음"))
+        } else {
+            giftColumn.addView(TextView(this).apply {
+                typeface = bodyFont()
+                text = "획득 ${entry.giftIds.size}개"
+                setTextColor(0xFF9C8A6E.toInt())
+                textSize = 12f
+            })
+            val strip = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, (density * 6f).toInt(), 0, 0)
+            }
+            val iconSize = (density * 46f).toInt()
+            for (giftId in entry.giftIds) {
+                val iv = ImageView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).also {
+                        it.marginEnd = (density * 6f).toInt()
+                    }
+                    setBackgroundColor(0xFF1E1E26.toInt())
+                }
+                strip.addView(iv)
+                val gift = pack?.gifts?.firstOrNull { it.id == giftId }
+                    ?: packRepository.getAllPacks()
+                        .firstNotNullOfOrNull { p -> p.gifts.firstOrNull { it.id == giftId } }
+                if (gift != null) {
+                    iv.contentDescription = gift.name
+                    scope.launch {
+                        val bmp = withContext(Dispatchers.IO) { packRepository.loadGiftIcon(gift) }
+                        if (bmp != null) iv.setImageBitmap(bmp)
+                    }
+                }
+            }
+            giftColumn.addView(HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(strip)
+            })
+        }
+        row.addView(giftColumn)
+        section.addView(row)
+        return section
+    }
+
+    private fun bodyText(text: String): TextView = TextView(this).apply {
+        typeface = bodyFont()
+        this.text = text
+        setTextColor(0xFF7A6A52.toInt())
+        textSize = 13f
+    }
+
+    private fun titleFont(): Typeface =
+        runCatching { ResourcesCompat.getFont(this, R.font.limbus_title) }.getOrNull()
+            ?: Typeface.DEFAULT_BOLD
+
+    private fun bodyFont(): Typeface =
+        runCatching { ResourcesCompat.getFont(this, R.font.limbus_body) }.getOrNull()
+            ?: Typeface.DEFAULT
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+}
