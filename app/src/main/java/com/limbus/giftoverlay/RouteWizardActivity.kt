@@ -487,7 +487,7 @@ class RouteWizardActivity : AppCompatActivity() {
 
             val headerTv = TextView(this).apply {
                 text = sectionTitle
-                textSize = 16f
+                textSize = 18f
                 typeface = runCatching { ResourcesCompat.getFont(this@RouteWizardActivity, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT
                 setTextColor(Color.parseColor("#E6C07B"))
                 layoutParams = LinearLayout.LayoutParams(
@@ -572,7 +572,7 @@ class RouteWizardActivity : AppCompatActivity() {
                 val m = dp(3)
                 setMargins(m, m, m, m)
             }
-            textSize = 12.5f
+            textSize = 14f
             typeface = runCatching { ResourcesCompat.getFont(this@RouteWizardActivity, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT
             setTextColor(Color.parseColor("#FFF6E5"))
             setPadding(dp(4), dp(1), dp(4), dp(1))
@@ -596,7 +596,7 @@ class RouteWizardActivity : AppCompatActivity() {
 
         val labelView = TextView(this).apply {
             text = pack.packName
-            textSize = 12.5f
+            textSize = 14f
             minLines = 2
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
@@ -812,7 +812,7 @@ class RouteWizardActivity : AppCompatActivity() {
             val minF = pack.floors.minOrNull() ?: currentStep
             val maxF = pack.floors.maxOrNull() ?: currentStep
             text = if (minF == maxF) "${minF}F" else "${minF}-${maxF}F"
-            textSize = 15f
+            textSize = 17f
             setTypeface(null, Typeface.NORMAL)
             setTextColor(Color.parseColor("#88D4AF6A"))
             setPadding(dp(7), dp(3), dp(7), dp(3))
@@ -942,7 +942,7 @@ class RouteWizardActivity : AppCompatActivity() {
                 )
                 gravity = Gravity.CENTER
                 text = gift.name.take(3)
-                textSize = 13f
+                textSize = 14.5f
                 setTextColor(if (isTarget) Color.parseColor("#FFF4CC") else Color.parseColor("#F0E6D2"))
             }
             val iv = ImageView(this).apply {

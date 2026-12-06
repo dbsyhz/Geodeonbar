@@ -47,7 +47,7 @@
                     android:layout_height="wrap_content"
                     android:text="1층"
                     android:textColor="#F4DAA2"
-                    android:textSize="32sp" />
+                    android:textSize="36sp" />
 
                 <TextView
                     android:id="@+id/tvWizardName"
@@ -59,7 +59,7 @@
                     android:gravity="end"
                     android:maxLines="1"
                     android:textColor="#B89B6D"
-                    android:textSize="16sp" />
+                    android:textSize="18sp" />
             </LinearLayout>
 
             <View
@@ -125,7 +125,7 @@
                     android:paddingHorizontal="14dp"
                     android:text="취소"
                     android:textColor="#D8C29F"
-                    android:textSize="15.5sp"
+                    android:textSize="17.5sp"
                     app:backgroundTint="@null" />
 
                 <com.google.android.material.button.MaterialButton
@@ -140,7 +140,7 @@
                     android:paddingHorizontal="14dp"
                     android:text="이전층"
                     android:textColor="#EED8B4"
-                    android:textSize="15.5sp"
+                    android:textSize="17.5sp"
                     app:backgroundTint="@null" />
 
                 <com.google.android.material.button.MaterialButton
@@ -154,7 +154,7 @@
                     android:paddingHorizontal="16dp"
                     android:text="다음 층"
                     android:textColor="#FFF6E5"
-                    android:textSize="15.5sp"
+                    android:textSize="17.5sp"
                     app:backgroundTint="@null" />
             </LinearLayout>
         </LinearLayout>

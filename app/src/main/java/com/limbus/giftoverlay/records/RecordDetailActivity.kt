@@ -124,13 +124,13 @@ class RecordDetailActivity : AppCompatActivity() {
             typeface = titleFont()
             text = "${entry.floor}층"
             setTextColor(0xFFF4DAA2.toInt())
-            textSize = 17f
+            textSize = 19f
         })
         header.addView(TextView(this).apply {
             typeface = bodyFont()
             text = "  " + (pack?.packName ?: "팩 미확인")
             setTextColor(0xFF9C8A6E.toInt())
-            textSize = 14f
+            textSize = 15.5f
             layoutParams = LinearLayout.LayoutParams(
                 0,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -142,7 +142,7 @@ class RecordDetailActivity : AppCompatActivity() {
                 typeface = titleFont()
                 text = RunRecord.formatElapsed(lapMs)
                 setTextColor(0xFFC9A96E.toInt())
-                textSize = 15f
+                textSize = 17f
             })
         }
         section.addView(header)
@@ -186,7 +186,7 @@ class RecordDetailActivity : AppCompatActivity() {
                 typeface = bodyFont()
                 text = "${entry.giftIds.size}개"
                 setTextColor(0xFF9C8A6E.toInt())
-                textSize = 12f
+                textSize = 13.5f
             })
             val strip = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -273,7 +273,7 @@ class RecordDetailActivity : AppCompatActivity() {
         typeface = bodyFont()
         this.text = text
         setTextColor(0xFF7A6A52.toInt())
-        textSize = 13f
+        textSize = 14.5f
     }
 
     private fun titleFont(): Typeface =

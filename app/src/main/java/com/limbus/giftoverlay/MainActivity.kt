@@ -153,7 +153,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.tabMain.setOnClickListener { selectTab(showRecords = false) }
         binding.tabRecords.setOnClickListener { selectTab(showRecords = true) }
-        val tabRadiusPx = 20f * resources.displayMetrics.density
+        val tabRadiusPx = 22f * resources.displayMetrics.density
         LimbusButtonEffects.attachFlameEffectToView(binding.tabMain, tabRadiusPx)
         LimbusButtonEffects.attachFlameEffectToView(binding.tabRecords, tabRadiusPx)
         selectTab(showRecords = false)

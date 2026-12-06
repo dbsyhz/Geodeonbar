@@ -25,7 +25,7 @@
             android:maxLines="1"
             android:text="루트 #1"
             android:textColor="#F4DAA2"
-            android:textSize="17sp" />
+            android:textSize="19sp" />
 
         <TextView
             android:id="@+id/tvRecordTime"
@@ -35,7 +35,7 @@
             app:fontFamily="@font/limbus_title"
             android:text="00:00"
             android:textColor="#F7D070"
-            android:textSize="17sp" />
+            android:textSize="19sp" />
     </LinearLayout>
 
     <TextView
@@ -47,7 +47,7 @@
         app:fontFamily="@font/limbus_title"
         android:text="진행 중"
         android:textColor="#9C8A6E"
-        android:textSize="12sp" />
+        android:textSize="13.5sp" />
 
     <HorizontalScrollView
         android:layout_width="match_parent"

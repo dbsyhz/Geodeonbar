@@ -58,7 +58,7 @@
                         android:maxLines="1"
                         android:text="루트 #1"
                         android:textColor="#F4DAA2"
-                        android:textSize="20sp" />
+                        android:textSize="22.5sp" />
 
                     <TextView
                         android:id="@+id/tvDetailTime"
@@ -68,7 +68,7 @@
                         app:fontFamily="@font/limbus_title"
                         android:text="00:00"
                         android:textColor="#F7D070"
-                        android:textSize="24sp" />
+                        android:textSize="27sp" />
                 </LinearLayout>
 
                 <TextView
@@ -79,7 +79,7 @@
                     android:fontFamily="@font/limbus_title"
                     app:fontFamily="@font/limbus_title"
                     android:textColor="#9C8A6E"
-                    android:textSize="12sp" />
+                    android:textSize="13.5sp" />
             </LinearLayout>
 
             <LinearLayout

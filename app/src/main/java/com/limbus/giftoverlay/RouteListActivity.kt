@@ -260,7 +260,7 @@ class RouteListActivity : AppCompatActivity() {
                 )
                 gravity = Gravity.CENTER
                 text = "하단 '루트 설정' 또는 가져오기로 프리셋을 구성해 보세요"
-                textSize = 14.5f
+                textSize = 16f
                 setTextColor(Color.parseColor("#8F7B5E"))
             }
             thumbsContainer.addView(emptyTv)
@@ -301,7 +301,7 @@ class RouteListActivity : AppCompatActivity() {
                     setMargins(dp(2), dp(2), 0, 0)
                 }
                 text = if (fp.floor <= 4) "${fp.floor}F" else "5+"
-                textSize = 11.5f
+                textSize = 13f
                 setTypeface(null, Typeface.NORMAL)
                 setTextColor(Color.parseColor("#FFF3DC"))
                 setPadding(dp(3), dp(1), dp(3), dp(1))
@@ -368,13 +368,13 @@ class RouteListActivity : AppCompatActivity() {
                 }
             }
             val tvTitle = TextView(parent.context).apply {
-                textSize = 17f
+                textSize = 19f
                 typeface = runCatching { ResourcesCompat.getFont(parent.context, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
             }
             val tvMeta = TextView(parent.context).apply {
-                textSize = 14f
+                textSize = 15.5f
                 setTextColor(Color.parseColor("#A68E68"))
             }
             middle.addView(tvTitle)
@@ -492,7 +492,7 @@ class RouteListActivity : AppCompatActivity() {
         val titleFont = runCatching { ResourcesCompat.getFont(this, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT
         return TextView(this).apply {
             text = titleText
-            textSize = 20f
+            textSize = 22.5f
             typeface = titleFont
             setTextColor(Color.parseColor("#F4DAA2"))
             layoutParams = LinearLayout.LayoutParams(
@@ -508,7 +508,7 @@ class RouteListActivity : AppCompatActivity() {
         val titleFont = runCatching { ResourcesCompat.getFont(this, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT
         return MaterialButton(this).apply {
             text = label
-            textSize = 16f
+            textSize = 18f
             typeface = titleFont
             setTextColor(Color.parseColor(if (isCrimson) "#FFF6E5" else "#E6D2AE"))
             insetTop = 0
@@ -534,7 +534,7 @@ class RouteListActivity : AppCompatActivity() {
 
         val msgTv = TextView(this).apply {
             text = "'$displayName' 루트를 초기화할까요?\n저장된 층별 테마팩과 에고기프트 설정이 모두 지워집니다."
-            textSize = 15f
+            textSize = 17f
             setTextColor(Color.parseColor("#D8C6A8"))
             setLineSpacing(dp(3).toFloat(), 1f)
             layoutParams = LinearLayout.LayoutParams(
@@ -588,7 +588,7 @@ class RouteListActivity : AppCompatActivity() {
             setHintTextColor(Color.parseColor("#7D6B52"))
             setText(slot.name.ifBlank { "루트 ${slot.slotIndex + 1}" })
             setTextColor(Color.parseColor("#F4E3C2"))
-            textSize = 18f
+            textSize = 20f
             setPadding(dp(14), dp(12), dp(14), dp(12))
             background = GradientDrawable().apply {
                 setColor(Color.parseColor("#0E0B0A"))
@@ -695,7 +695,7 @@ class RouteListActivity : AppCompatActivity() {
             hint = "GDB1:..."
             setHintTextColor(Color.parseColor("#7D6B52"))
             setTextColor(Color.parseColor("#F4E3C2"))
-            textSize = 15f
+            textSize = 17f
             setPadding(dp(14), dp(12), dp(14), dp(12))
             background = GradientDrawable().apply {
                 setColor(Color.parseColor("#0E0B0A"))
