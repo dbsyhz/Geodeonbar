@@ -24,7 +24,7 @@ class RunRecordRepository(private val context: Context) {
         const val MAX_RECORDS = 50
 
         /** 저장할 덱 이미지의 최대 가로 길이 */
-        const val PARTY_IMAGE_MAX_WIDTH = 1080
+        const val PARTY_IMAGE_MAX_WIDTH = 1600
 
         private val TITLE_INDEX_REGEX = Regex("#(\\d+)\\s*$")
     }

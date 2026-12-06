@@ -82,14 +82,12 @@
                     android:textSize="12sp" />
             </LinearLayout>
 
-            <ImageView
-                android:id="@+id/ivParty"
+            <LinearLayout
+                android:id="@+id/partyContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:adjustViewBounds="true"
-                android:contentDescription="덱"
-                android:scaleType="fitCenter"
+                android:orientation="vertical"
                 android:visibility="gone" />
 
             <ScrollView

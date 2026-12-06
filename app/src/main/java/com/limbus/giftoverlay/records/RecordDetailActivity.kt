@@ -1,5 +1,6 @@
 package com.limbus.giftoverlay.records
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.os.Bundle
@@ -68,16 +69,30 @@ class RecordDetailActivity : AppCompatActivity() {
                 .format(Date(record.startedAtEpochMs))
 
         // 이 판에서 쓴 덱. 탐사 맵 하단 인격 바를 그대로 잘라 둔 것이다.
-        val partyView = findViewById<ImageView>(R.id.ivParty)
+        // 12명을 한 줄로 가로폭에 맞추면 한 명이 너무 작아져서, 반으로 갈라 두 줄로 쌓는다.
+        val partyContainer = findViewById<LinearLayout>(R.id.partyContainer)
         record.partyImage?.let { name ->
             scope.launch {
-                val bmp = withContext(Dispatchers.IO) {
+                val halves = withContext(Dispatchers.IO) {
                     val file = recordRepository.imageFile(name)
-                    if (file.exists()) BitmapFactory.decodeFile(file.absolutePath) else null
+                    val full = if (file.exists()) BitmapFactory.decodeFile(file.absolutePath) else null
+                    full?.let { splitInHalves(it) }
                 }
-                if (bmp != null) {
-                    partyView.setImageBitmap(bmp)
-                    partyView.visibility = View.VISIBLE
+                if (!halves.isNullOrEmpty()) {
+                    val gap = (resources.displayMetrics.density * 4f).toInt()
+                    halves.forEachIndexed { index, half ->
+                        partyContainer.addView(ImageView(this@RecordDetailActivity).apply {
+                            layoutParams = LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT
+                            ).also { if (index > 0) it.topMargin = gap }
+                            adjustViewBounds = true
+                            scaleType = ImageView.ScaleType.FIT_CENTER
+                            contentDescription = "덱"
+                            setImageBitmap(half)
+                        })
+                    }
+                    partyContainer.visibility = View.VISIBLE
                 }
             }
         }
@@ -199,6 +214,18 @@ class RecordDetailActivity : AppCompatActivity() {
         row.addView(giftColumn)
         section.addView(row)
         return section
+    }
+
+    /** 가로로 긴 덱 바를 좌우 반으로 갈라 돌려준다. 원본은 잘라낸 뒤 버린다. */
+    private fun splitInHalves(full: Bitmap): List<Bitmap> {
+        val mid = full.width / 2
+        if (mid < 8) return listOf(full)
+        return runCatching {
+            val left = Bitmap.createBitmap(full, 0, 0, mid, full.height)
+            val right = Bitmap.createBitmap(full, mid, 0, full.width - mid, full.height)
+            full.recycle()
+            listOf(left, right)
+        }.getOrDefault(listOf(full))
     }
 
     private fun bodyText(text: String): TextView = TextView(this).apply {
