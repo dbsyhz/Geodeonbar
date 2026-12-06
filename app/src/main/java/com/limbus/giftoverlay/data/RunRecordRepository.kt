@@ -145,13 +145,17 @@ class RunRecordRepository(private val context: Context) {
         record: RunRecord,
         floor: Int,
         packId: String?,
-        giftIds: Collection<String>
+        giftIds: Collection<String>,
+        elapsedMs: Long = -1L
     ): RunRecord {
         val existing = record.floors.firstOrNull { it.floor == floor }
         val mergedEntry = FloorEntry(
             floor = floor,
             packId = packId ?: existing?.packId,
-            giftIds = (existing?.giftIds.orEmpty() + giftIds).distinct()
+            giftIds = (existing?.giftIds.orEmpty() + giftIds).distinct(),
+            // 진입 시각은 그 층을 처음 본 순간 한 번만 박는다.
+            // 한 층을 여러 번 지나도 처음 들어선 시각이 랩의 시작이다.
+            enteredAtMs = existing?.enteredAtMs?.takeIf { it >= 0L } ?: elapsedMs
         )
         val others = record.floors.filter { it.floor != floor }
         return record.copy(floors = (others + mergedEntry).sortedBy { it.floor })

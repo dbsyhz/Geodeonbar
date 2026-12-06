@@ -11,7 +11,12 @@ import com.google.gson.annotations.SerializedName
 data class FloorEntry(
     @SerializedName("floor") val floor: Int,
     @SerializedName("pack_id") val packId: String? = null,
-    @SerializedName("gift_ids") val giftIds: List<String> = emptyList()
+    @SerializedName("gift_ids") val giftIds: List<String> = emptyList(),
+    /**
+     * 이 층에 처음 들어선 시각. 판 시작으로부터 흐른 밀리초다.
+     * -1 이면 시각을 못 남긴 옛 기록이다.
+     */
+    @SerializedName("entered_at") val enteredAtMs: Long = -1L
 )
 
 /**
@@ -39,6 +44,25 @@ data class RunRecord(
     fun floorsInOrder(): List<FloorEntry> = floors.sortedBy { it.floor }
 
     fun totalGiftCount(): Int = floors.sumOf { it.giftIds.size }
+
+    /**
+     * 층마다 머문 시간. 다음 층에 들어선 시각과의 차이이고,
+     * 마지막 층은 판이 끝난 시각까지다.
+     * 진입 시각이 없는 층은 null 을 넣는다.
+     */
+    fun lapsByFloor(): Map<Int, Long?> {
+        val ordered = floorsInOrder()
+        return ordered.mapIndexed { index, entry ->
+            val start = entry.enteredAtMs
+            if (start < 0L) return@mapIndexed entry.floor to null
+            val nextStart = ordered.drop(index + 1)
+                .firstOrNull { it.enteredAtMs >= 0L }
+                ?.enteredAtMs
+                ?: elapsedMs
+            val lap = nextStart - start
+            entry.floor to (if (lap > 0L) lap else null)
+        }.toMap()
+    }
 
     companion object {
         /** 한 시간을 넘으면 H:MM:SS, 아니면 MM:SS. */

@@ -94,12 +94,13 @@ class RecordDetailActivity : AppCompatActivity() {
             container.addView(bodyText("기록된 층 없음"))
             return
         }
+        val laps = record.lapsByFloor()
         for (entry in floors) {
-            container.addView(buildFloorSection(entry))
+            container.addView(buildFloorSection(entry, laps[entry.floor]))
         }
     }
 
-    private fun buildFloorSection(entry: FloorEntry): LinearLayout {
+    private fun buildFloorSection(entry: FloorEntry, lapMs: Long?): LinearLayout {
         val density = resources.displayMetrics.density
         val pack = entry.packId?.let { packRepository.getPackById(it) }
 
@@ -130,7 +131,20 @@ class RecordDetailActivity : AppCompatActivity() {
             text = "  " + (pack?.packName ?: "팩 미확인")
             setTextColor(0xFF9C8A6E.toInt())
             textSize = 14f
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f
+            )
         })
+        if (lapMs != null) {
+            header.addView(TextView(this).apply {
+                typeface = titleFont()
+                text = RunRecord.formatElapsed(lapMs)
+                setTextColor(0xFFC9A96E.toInt())
+                textSize = 15f
+            })
+        }
         section.addView(header)
 
         val row = LinearLayout(this).apply {

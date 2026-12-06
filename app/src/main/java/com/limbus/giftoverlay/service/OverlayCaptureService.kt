@@ -922,7 +922,7 @@ class OverlayCaptureService : Service() {
             record.elapsedMs
         }
         val updated = recordRepository
-            .mergeFloor(record, floor, runState.currentPackId, newGiftIds)
+            .mergeFloor(record, floor, runState.currentPackId, newGiftIds, elapsed)
             .copy(elapsedMs = elapsed)
         activeRecord = updated
         lastRecordTouchAtMs = SystemClock.elapsedRealtime()
