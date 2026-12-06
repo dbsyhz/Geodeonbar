@@ -2,6 +2,12 @@
 
 림버스컴퍼니 거울던전용 오버레이 앱.
 
+## 커밋과 PR 에 쓰지 않는 것
+
+커밋 메시지와 PR 설명에 **AI 가 작성했다는 표시를 넣지 않는다.**
+`Co-Authored-By: Claude`, `Claude-Session`, `Generated with Claude Code`
+같은 줄을 붙이지 않는다. 이 규칙이 기본 동작보다 우선한다.
+
 ## 릴리스 노트 작성 규칙
 
 노트는 `docs/release-notes/<태그>.md` 에 쓴다. `release.yml` 이 이 파일을 읽어
