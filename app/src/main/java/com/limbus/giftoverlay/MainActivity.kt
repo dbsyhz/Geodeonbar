@@ -204,7 +204,7 @@ class MainActivity : AppCompatActivity() {
     private fun setStatus(text: String, running: Boolean) {
         binding.tvStatus.text = text
         binding.tvStatus.compoundDrawableTintList = ColorStateList.valueOf(
-            if (running) 0xFF6FBF73.toInt() else 0xFFE05050.toInt()
+            if (running) 0xFF6FBF73.toInt() else 0xFFCE2D3D.toInt()
         )
     }
 

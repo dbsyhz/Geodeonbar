@@ -249,7 +249,7 @@
                     android:background="@drawable/bg_btn_normal"
                     android:drawableStart="@drawable/ic_status_dot"
                     android:drawablePadding="8dp"
-                    android:drawableTint="#E05050"
+                    android:drawableTint="#CE2D3D"
                     android:gravity="center"
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="9dp"

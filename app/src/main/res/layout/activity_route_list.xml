@@ -87,7 +87,7 @@
                         app:iconGravity="textStart"
                         app:iconPadding="0dp"
                         app:iconSize="17dp"
-                        app:iconTint="#E07A70" />
+                        app:iconTint="#CE2D3D" />
                 </LinearLayout>
 
                 <LinearLayout

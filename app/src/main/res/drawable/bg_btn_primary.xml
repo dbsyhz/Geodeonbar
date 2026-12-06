@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   주요 버튼. 밝기는 배경에 맞춰 낮게 두되 채도만 올린 금색(#F0AC2C)과
-  핏빛 바탕(#4A0E14 -> #26080C). 바깥 번짐은 알파를 세 단계로 깔아
+  바탕은 메인화면 탭과 같은 #8E1F2A 계열. 바깥 번짐은 알파를 세 단계로 깔아
   계단처럼 끊겨 보이지 않게 한다.
 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android"
@@ -33,9 +33,9 @@
             <corners android:radius="4dp" />
             <gradient
                 android:angle="270"
-                android:startColor="#DE4A0E14"
-                android:centerColor="#E6360A10"
-                android:endColor="#EE26080C"
+                android:startColor="#DE8E1F2A"
+                android:centerColor="#E67E1A25"
+                android:endColor="#EE68141E"
                 android:type="linear" />
             <stroke android:width="1.5dp" android:color="#FFF0AC2C" />
             <padding android:left="3dp" android:top="3dp" android:right="3dp" android:bottom="3dp" />
