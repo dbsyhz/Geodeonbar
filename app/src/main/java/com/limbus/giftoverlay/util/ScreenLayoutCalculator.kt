@@ -19,6 +19,37 @@ import kotlin.math.roundToInt
  */
 object ScreenLayoutCalculator {
 
+    /** 덱 바에 들어가는 인격 수 */
+    const val PARTY_SLOT_COUNT = 12
+
+    /**
+     * 저장된 덱 바 이미지 안에서 인격 그림만 잘라내기 위한 비율.
+     *
+     * 1080p 스크린샷 실측: 칸 간격이 141.18px, 첫 칸 중심이 x=393, 12칸의 가운데가
+     * 화면 중앙과 일치한다. 육각 틀을 12칸 겹쳐 공통 픽셀만 남기면 틀 모양이
+     * 정확히 나오는데, 그 안쪽에 들어가는 최대 사각형이 칸 기준 x 44~97, y 38~86 이다.
+     * 틀도 체력 숫자도 레벨 동전도 닿지 않는다.
+     */
+    private const val PARTY_SLOT_STEP = 0.08170f      // 이미지 가로 대비 칸 간격
+    private const val PARTY_FACE_HALF_W = 0.01534f    // 이미지 가로 대비 얼굴 반폭
+    private const val PARTY_FACE_TOP = 0.26923f       // 이미지 세로 대비
+    private const val PARTY_FACE_BOTTOM = 0.61111f
+
+    /**
+     * 덱 바 이미지에서 index 번째 인격 그림의 사각형.
+     * 범위를 벗어나면 null 을 돌려준다.
+     */
+    fun partyFaceRect(index: Int, imageWidth: Int, imageHeight: Int): Rect? {
+        if (index !in 0 until PARTY_SLOT_COUNT) return null
+        val centerX = (0.5f + (index - (PARTY_SLOT_COUNT - 1) / 2f) * PARTY_SLOT_STEP) * imageWidth
+        val halfW = PARTY_FACE_HALF_W * imageWidth
+        val left = (centerX - halfW).roundToInt().coerceIn(0, imageWidth - 1)
+        val right = (centerX + halfW).roundToInt().coerceIn(left + 1, imageWidth)
+        val top = (PARTY_FACE_TOP * imageHeight).roundToInt().coerceIn(0, imageHeight - 1)
+        val bottom = (PARTY_FACE_BOTTOM * imageHeight).roundToInt().coerceIn(top + 1, imageHeight)
+        return Rect(left, top, right, bottom)
+    }
+
     /**
      * 하단 인격 아이콘 바의 윗변 비율. 1080p 스크린샷에서 육각 초상화 테두리가
      * y=922 부터 시작하는 것을 실측해 얻었다(922/1080 = 0.853).

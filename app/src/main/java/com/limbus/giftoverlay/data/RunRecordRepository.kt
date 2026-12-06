@@ -24,7 +24,9 @@ class RunRecordRepository(private val context: Context) {
         const val MAX_RECORDS = 50
 
         /** 저장할 덱 이미지의 최대 가로 길이 */
-        const val PARTY_IMAGE_MAX_WIDTH = 1600
+        // 1080p 에서 덱 바 ROI 가 1728px 이다. 여기서 더 줄이면 인격 하나가
+        // 53px 밖에 안 되므로 줄이지 않는다.
+        const val PARTY_IMAGE_MAX_WIDTH = 1920
 
         private val TITLE_INDEX_REGEX = Regex("#(\\d+)\\s*$")
     }

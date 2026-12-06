@@ -17,6 +17,7 @@ import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.data.RunRecordRepository
 import com.limbus.giftoverlay.model.FloorEntry
 import com.limbus.giftoverlay.model.RunRecord
+import com.limbus.giftoverlay.util.ScreenLayoutCalculator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -35,6 +36,9 @@ class RecordDetailActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_RECORD_ID = "record_id"
+
+        /** 덱을 한 줄에 몇 명씩 놓을지 */
+        private const val PARTY_PER_ROW = 6
     }
 
     private val scope = CoroutineScope(Dispatchers.Main + Job())
@@ -68,30 +72,18 @@ class RecordDetailActivity : AppCompatActivity() {
             SimpleDateFormat("yyyy년 M월 d일 HH:mm", Locale.KOREA)
                 .format(Date(record.startedAtEpochMs))
 
-        // 이 판에서 쓴 덱. 탐사 맵 하단 인격 바를 그대로 잘라 둔 것이다.
-        // 12명을 한 줄로 가로폭에 맞추면 한 명이 너무 작아져서, 반으로 갈라 두 줄로 쌓는다.
+        // 이 판에서 쓴 덱. 탐사 맵 하단 인격 바에서 육각 틀·체력·레벨을 뺀
+        // 인격 그림만 12칸으로 잘라 6개씩 두 줄로 놓는다.
         val partyContainer = findViewById<LinearLayout>(R.id.partyContainer)
         record.partyImage?.let { name ->
             scope.launch {
-                val halves = withContext(Dispatchers.IO) {
+                val faces = withContext(Dispatchers.IO) {
                     val file = recordRepository.imageFile(name)
                     val full = if (file.exists()) BitmapFactory.decodeFile(file.absolutePath) else null
-                    full?.let { splitInHalves(it) }
+                    full?.let { sliceFaces(it) }
                 }
-                if (!halves.isNullOrEmpty()) {
-                    val gap = (resources.displayMetrics.density * 4f).toInt()
-                    halves.forEachIndexed { index, half ->
-                        partyContainer.addView(ImageView(this@RecordDetailActivity).apply {
-                            layoutParams = LinearLayout.LayoutParams(
-                                LinearLayout.LayoutParams.MATCH_PARENT,
-                                LinearLayout.LayoutParams.WRAP_CONTENT
-                            ).also { if (index > 0) it.topMargin = gap }
-                            adjustViewBounds = true
-                            scaleType = ImageView.ScaleType.FIT_CENTER
-                            contentDescription = "덱"
-                            setImageBitmap(half)
-                        })
-                    }
+                if (!faces.isNullOrEmpty()) {
+                    layOutParty(partyContainer, faces)
                     partyContainer.visibility = View.VISIBLE
                 }
             }
@@ -216,16 +208,51 @@ class RecordDetailActivity : AppCompatActivity() {
         return section
     }
 
-    /** 가로로 긴 덱 바를 좌우 반으로 갈라 돌려준다. 원본은 잘라낸 뒤 버린다. */
-    private fun splitInHalves(full: Bitmap): List<Bitmap> {
-        val mid = full.width / 2
-        if (mid < 8) return listOf(full)
-        return runCatching {
-            val left = Bitmap.createBitmap(full, 0, 0, mid, full.height)
-            val right = Bitmap.createBitmap(full, mid, 0, full.width - mid, full.height)
-            full.recycle()
-            listOf(left, right)
-        }.getOrDefault(listOf(full))
+    /** 덱 바에서 인격 그림 12장만 잘라 돌려준다. 원본은 잘라낸 뒤 버린다. */
+    private fun sliceFaces(full: Bitmap): List<Bitmap> {
+        val faces = ArrayList<Bitmap>(ScreenLayoutCalculator.PARTY_SLOT_COUNT)
+        for (i in 0 until ScreenLayoutCalculator.PARTY_SLOT_COUNT) {
+            val r = ScreenLayoutCalculator.partyFaceRect(i, full.width, full.height) ?: continue
+            runCatching {
+                Bitmap.createBitmap(full, r.left, r.top, r.width(), r.height())
+            }.getOrNull()?.let { faces.add(it) }
+        }
+        full.recycle()
+        return faces
+    }
+
+    /** 6개씩 두 줄. 칸 크기는 패널 안쪽 너비에서 직접 계산해 비율을 지킨다. */
+    private fun layOutParty(container: LinearLayout, faces: List<Bitmap>) {
+        val density = resources.displayMetrics.density
+        val gap = (density * 4f).toInt()
+        // 바깥 여백 14 + 패널 패딩 12, 양쪽
+        val sideInset = (density * (14 + 12) * 2f).toInt()
+        val available = (resources.displayMetrics.widthPixels - sideInset).coerceAtLeast(240)
+        val cellW = ((available - gap * (PARTY_PER_ROW - 1)) / PARTY_PER_ROW).coerceAtLeast(16)
+        val first = faces.first()
+        val cellH = (cellW * first.height / first.width.coerceAtLeast(1)).coerceAtLeast(16)
+
+        var row: LinearLayout? = null
+        faces.forEachIndexed { index, face ->
+            if (index % PARTY_PER_ROW == 0) {
+                row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).also { if (index > 0) it.topMargin = gap }
+                }
+                container.addView(row)
+            }
+            row?.addView(ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(cellW, cellH).also {
+                    if (index % PARTY_PER_ROW > 0) it.marginStart = gap
+                }
+                scaleType = ImageView.ScaleType.FIT_XY
+                contentDescription = null
+                setImageBitmap(face)
+            })
+        }
     }
 
     private fun bodyText(text: String): TextView = TextView(this).apply {
