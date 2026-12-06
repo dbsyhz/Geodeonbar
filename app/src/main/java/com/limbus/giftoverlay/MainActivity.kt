@@ -27,7 +27,6 @@ import com.limbus.giftoverlay.data.RunRecordRepository
 import com.limbus.giftoverlay.records.RecordDetailActivity
 import com.limbus.giftoverlay.records.RunRecordAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.appcompat.app.AlertDialog
 import com.limbus.giftoverlay.databinding.ActivityMainBinding
 import com.limbus.giftoverlay.service.OverlayCaptureService
 import com.limbus.giftoverlay.util.LimbusButtonEffects
