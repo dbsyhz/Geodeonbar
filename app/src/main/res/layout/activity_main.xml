@@ -21,7 +21,7 @@
         android:id="@+id/pageMain"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginBottom="70dp"
+        android:layout_marginBottom="78dp"
         android:clipToPadding="false"
         android:fillViewport="true"
         android:fitsSystemWindows="true"
@@ -237,36 +237,44 @@
         </LinearLayout>
     </ScrollView>
 
-    <FrameLayout
+    <!-- 여백과 패널 크기를 activity_route_list 와 똑같이 맞춘다 -->
+    <LinearLayout
         android:id="@+id/pageRecords"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginHorizontal="14dp"
-        android:layout_marginTop="24dp"
-        android:layout_marginBottom="76dp"
-        android:background="@drawable/bg_rivet_panel"
-        android:padding="12dp"
+        android:fitsSystemWindows="true"
+        android:orientation="vertical"
         android:visibility="gone">
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvRecords"
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:scrollbars="vertical" />
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginTop="56dp"
+            android:layout_marginBottom="88dp"
+            android:background="@drawable/bg_rivet_panel"
+            android:padding="12dp">
 
-        <TextView
-            android:id="@+id/tvRecordsEmpty"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:fontFamily="@font/limbus_body"
-            app:fontFamily="@font/limbus_body"
-            android:text="기록 없음"
-            android:textColor="#9C8A6E"
-            android:textSize="15sp"
-            android:visibility="gone" />
-    </FrameLayout>
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvRecords"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:scrollbars="vertical" />
+
+            <TextView
+                android:id="@+id/tvRecordsEmpty"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:fontFamily="@font/limbus_body"
+                app:fontFamily="@font/limbus_body"
+                android:text="기록 없음"
+                android:textColor="#9C8A6E"
+                android:textSize="15sp"
+                android:visibility="gone" />
+        </FrameLayout>
+    </LinearLayout>
 
     <!-- 탭도 앱의 다른 버튼과 같은 리벳 버튼을 쓴다. 선택된 쪽은 앰버 프레임.
          바 자체는 테두리를 위쪽에만 둬서 본문과 갈라 준다. -->
