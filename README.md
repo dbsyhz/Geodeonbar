@@ -73,18 +73,6 @@ Play 스토어를 거치지 않은 앱이라 그렇습니다. 설치할 때 **�
 
 ---
 
-## 직접 빌드하려면
-
-```bash
-git clone https://github.com/dbsyhz/Geodeonbar.git
-```
-
-Android Studio 에서 열고 `Build > Build APK(s)` 를 실행하면 됩니다. Gradle 래퍼 대신 설치된 Gradle(8.9 이상)과 JDK 17 을 씁니다.
-
-기프트·테마팩 데이터는 `app/src/main/assets/LimbusOverlay/` 에 있고, 기기에서는 `Android/data/com.limbus.giftoverlay/files/LimbusOverlay/` 로 복사되어 쓰입니다.
-
----
-
 ## 만든 것에 대해
 
 개인이 만든 비공식 보조 도구입니다. 프로젝트 문 및 림버스컴퍼니와 아무 관련이 없습니다.
