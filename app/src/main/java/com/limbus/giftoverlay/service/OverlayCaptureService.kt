@@ -61,6 +61,7 @@ class OverlayCaptureService : Service() {
         const val ACTION_STOP = "com.limbus.giftoverlay.ACTION_STOP"
         const val ACTION_RESET_RUN = "com.limbus.giftoverlay.ACTION_RESET_RUN"
         const val ACTION_RELOAD_DATA = "com.limbus.giftoverlay.ACTION_RELOAD_DATA"
+        const val ACTION_CYCLE_ROUTE = "com.limbus.giftoverlay.ACTION_CYCLE_ROUTE"
         const val ACTION_SET_ALPHA = "com.limbus.giftoverlay.ACTION_SET_ALPHA"
         const val ACTION_SET_SIZE = "com.limbus.giftoverlay.action.SET_SIZE"
         const val ACTION_DISMISS_NOTIF = "com.limbus.giftoverlay.ACTION_DISMISS_NOTIF"
@@ -163,6 +164,9 @@ class OverlayCaptureService : Service() {
     private lateinit var routeRepository: RoutePresetRepository
     private lateinit var recordRepository: RunRecordRepository
     private var activePreset: RoutePreset = RoutePreset()
+
+    /** 알림을 다시 그릴 때 본문을 잃지 않도록 마지막 문구를 들고 있는다. */
+    private var lastStatusText: String = "대기 중"
     private lateinit var overlayManager: GiftOverlayManager
 
     /** 한 판의 시작 시각(기기 가동 시간 기준). 0 이면 진행 중인 판이 없다. */
@@ -336,6 +340,24 @@ class OverlayCaptureService : Service() {
                 activeRecord = null
                 lastRecordTouchAtMs = 0L
                 updateNotification("새 판 대기 중")
+            }
+
+            // 앱을 열지 않고 알림에서 루트를 바꾼다.
+            // 판 도중에 프리셋을 잘못 고른 걸 알았을 때 쓰라고 둔 것이라
+            // 판 상태는 건드리지 않는다.
+            ACTION_CYCLE_ROUTE -> {
+                val slots = routeRepository.loadStore().slots
+                val current = activePreset.slotIndex
+                val next = (1 until slots.size)
+                    .map { slots[(current + it) % slots.size] }
+                    .firstOrNull { it.floors.isNotEmpty() }
+                if (next == null) {
+                    updateNotification("전환할 루트 없음")
+                } else {
+                    routeRepository.setSelectedSlotIndex(next.slotIndex)
+                    activePreset = routeRepository.getSelectedPreset()
+                    updateNotification(lastStatusText)
+                }
             }
 
             ACTION_RELOAD_DATA -> {
@@ -865,9 +887,14 @@ class OverlayCaptureService : Service() {
             Intent(this, OverlayCaptureService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE
         )
+        val cycleIntent = PendingIntent.getService(
+            this, 3,
+            Intent(this, OverlayCaptureService::class.java).setAction(ACTION_CYCLE_ROUTE),
+            PendingIntent.FLAG_IMMUTABLE
+        )
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_view)
-            .setContentTitle("거던바 실행 중")
+            .setContentTitle("거던바 · ${routeLabel()}")
             .setOngoing(true)
 
         val finished = runFinishedElapsedMs
@@ -896,9 +923,14 @@ class OverlayCaptureService : Service() {
 
         return builder
             .addAction(0, "새 판 초기화", resetIntent)
+            .addAction(0, "루트 전환", cycleIntent)
             .addAction(0, "종료", stopIntent)
             .build()
     }
+
+    /** 이름이 비어 있으면 슬롯 번호로 부른다. 메인 화면 표기와 같다. */
+    private fun routeLabel(): String =
+        activePreset.name.ifBlank { "슬롯 ${activePreset.slotIndex + 1}" }
 
     /** 이 판의 덱 이미지를 아직 못 찍었으면 지금 찍는다. */
     private fun capturePartyBarOnce(frame: Bitmap, safeLeft: Int, safeRight: Int) {
@@ -972,6 +1004,7 @@ class OverlayCaptureService : Service() {
     }
 
     private fun updateNotification(statusText: String) {
+        lastStatusText = statusText
         runCatching {
             val nm = getSystemService(NotificationManager::class.java)
             nm.notify(NOTIF_ID, buildNotification(statusText))
