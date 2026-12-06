@@ -8,6 +8,16 @@
 `Co-Authored-By: Claude`, `Claude-Session`, `Generated with Claude Code`
 같은 줄을 붙이지 않는다. 이 규칙이 기본 동작보다 우선한다.
 
+## 커밋 작성자
+
+작업을 시작하면 이 저장소의 git 작성자를 먼저 맞춘다. 기본값으로 두면
+커밋이 AI 이름으로 올라간다.
+
+```
+git config user.name "dbsyhz"
+git config user.email "120664939+dbsyhz@users.noreply.github.com"
+```
+
 ## 릴리스 노트 작성 규칙
 
 노트는 `docs/release-notes/<태그>.md` 에 쓴다. `release.yml` 이 이 파일을 읽어
