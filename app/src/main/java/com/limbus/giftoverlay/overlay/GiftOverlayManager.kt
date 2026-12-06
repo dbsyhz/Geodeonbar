@@ -107,9 +107,11 @@ class GiftOverlayManager(
 
         val metrics = ScreenLayoutCalculator.getSafeMetrics(context)
         val h = metrics.heightPx.toFloat()
-        val cardW = (h * 0.258f).toInt().coerceAtLeast(80)
-        val cardH = (h * 0.585f).toInt().coerceAtLeast(160)
-        val cardTop = (h * 0.205f).toInt()
+        // 1080p 실측: 팩 카드가 y 228~830, 그 아래 CLEAR BONUS 띠가 855~960.
+        // 카드에만 딱 맞추면 좁아 보여서, 둘레의 어두운 여백과 보너스 띠까지 덮는다.
+        val cardW = (h * 0.300f).toInt().coerceAtLeast(80)
+        val cardH = (h * 0.700f).toInt().coerceAtLeast(160)
+        val cardTop = (h * 0.185f).toInt()
         val typeFlag = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
 
         for (cxRatio in centerXRatios) {

@@ -92,6 +92,9 @@ class OverlayCaptureService : Service() {
         /** dHash 해밍거리가 이 이하면 '같은 화면'으로 보고 OCR 을 건너뛴다. */
         private const val DHASH_TOLERANCE = 4
 
+        /** 팩 선택 화면에서 카드가 멈췄는지 다시 보는 간격 */
+        private const val PACK_SETTLE_RECHECK_MS = 300L
+
         /** 화면이 그대로여도 이 간격마다 한 번은 다시 판정한다(안전망). */
         private const val DECIDED_RECHECK_MS = 2_000L
         private const val UNKNOWN_RECHECK_MS = 600L
@@ -584,7 +587,10 @@ class OverlayCaptureService : Service() {
         // 화면이 사실상 그대로면 OCR 을 돌리지 않는다. 상태가 sticky 라 건너뛰어도 안전하다.
         val now = SystemClock.elapsedRealtime()
         val hash = computeDHash(bitmap)
-        if (hasLastDHash && hammingDistance(hash, lastDHash) <= DHASH_TOLERANCE && now < nextForcedAnalyzeAtMs) {
+        // 직전 프레임과 사실상 같으면 화면이 멈춘 것이다. 팩 선택 화면의 카드가
+        // 날아 들어오는 중에는 이 값이 false 라서, 강조 테두리를 아직 띄우지 않는다.
+        val frameStill = hasLastDHash && hammingDistance(hash, lastDHash) <= DHASH_TOLERANCE
+        if (frameStill && now < nextForcedAnalyzeAtMs) {
             return
         }
         lastDHash = hash
@@ -600,7 +606,13 @@ class OverlayCaptureService : Service() {
         )
 
         // 판정된 화면이면 안전망 재검사 주기를 길게, 판정 실패면 짧게 잡는다
-        nextForcedAnalyzeAtMs = now + if (result.screen == ScreenKind.UNKNOWN) UNKNOWN_RECHECK_MS else DECIDED_RECHECK_MS
+        nextForcedAnalyzeAtMs = now + when {
+            result.screen == ScreenKind.UNKNOWN -> UNKNOWN_RECHECK_MS
+            // 팩 선택 화면에서 카드가 아직 움직이는 중이면 곧 다시 본다.
+            // 2초를 기다리면 멈춘 뒤에도 한참 테두리가 안 뜬다.
+            result.screen == ScreenKind.PACK_SELECT && !frameStill -> PACK_SETTLE_RECHECK_MS
+            else -> DECIDED_RECHECK_MS
+        }
 
         // OCR 판정 근거를 디버그 빌드에서만 기록 (판정이 바뀐 순간에만 1줄, 릴리스에서는 실행되지 않음)
         if (BuildConfig.DEBUG && result.debugSummary.isNotBlank() && result.debugSummary != lastDebugSummary) {
@@ -608,7 +620,7 @@ class OverlayCaptureService : Service() {
             Log.d(TAG, result.debugSummary)
         }
 
-        applyDetection(result)
+        applyDetection(result, frameStill)
 
         // 탐사 맵에서 덱 인격 바를 판마다 한 번만 찍어 둔다.
         // 덱은 판 도중 바뀌지 않으므로 한 장이면 충분하다.
@@ -622,7 +634,10 @@ class OverlayCaptureService : Service() {
      * 핵심 규칙: UNKNOWN(판정 불가)은 '맵이 아님'이 아니므로 가시성을 바꾸지 않는다.
      * 예전에는 판정 실패 2프레임이면 숨겨서 OCR 이 한 번 흔들릴 때마다 깜빡였다.
      */
-    private suspend fun applyDetection(result: ScreenAnalyzer.DetectionResult) {
+    private suspend fun applyDetection(
+        result: ScreenAnalyzer.DetectionResult,
+        frameStill: Boolean = true
+    ) {
         if (result.screen == ScreenKind.RUN_CLEAR) {
             val hadRunData = runState.currentFloor != null ||
                 runState.currentPackId != null ||
@@ -746,6 +761,11 @@ class OverlayCaptureService : Service() {
                 .filter { it.packId in plannedPackIds }
                 .map { it.centerXRatio }
 
+            // 카드가 날아 들어오는 중에 띄우면 테두리가 엉뚱한 자리에 붙었다가 따라온다.
+            // 화면이 멈춘 프레임에서만 띄운다.
+            if (!frameStill) {
+                return
+            }
             packHighlightActive = matchedCenters.isNotEmpty()
             withContext(Dispatchers.Main) {
                 if (matchedCenters.isNotEmpty()) {
