@@ -1,32 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  주요 버튼. 리벳 틀 대신 금색 테두리 한 줄과 바깥으로 번지는 빛.
-  번짐은 알파를 달리한 테두리를 두 겹 덧대 흉내 낸다.
-  paddingMode="stack" 이라야 겹마다의 여백이 더해지지 않는다.
+  주요 버튼. 색은 패널 틀에서 실제로 쓰이는 황동(#CFAE76)과 그 그늘에서 가져왔다.
+  채도 높은 주황을 쓰면 배경의 거의 검은 갈색 위에서 혼자 튄다.
+  바깥 번짐은 알파를 달리한 테두리 두 겹으로, 눈에 띄지 않을 만큼만.
 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android"
     android:paddingMode="stack">
 
     <item>
         <shape android:shape="rectangle">
-            <corners android:radius="10dp" />
-            <stroke android:width="1dp" android:color="#1FF2A431" />
+            <corners android:radius="6dp" />
+            <stroke android:width="1dp" android:color="#12CFAE76" />
         </shape>
     </item>
 
     <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp">
         <shape android:shape="rectangle">
-            <corners android:radius="9dp" />
-            <stroke android:width="1dp" android:color="#4DF2A431" />
+            <corners android:radius="5dp" />
+            <stroke android:width="1dp" android:color="#2ECFAE76" />
         </shape>
     </item>
 
     <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp">
         <shape android:shape="rectangle">
-            <corners android:radius="8dp" />
-            <solid android:color="#E1301014" />
-            <stroke android:width="2dp" android:color="#FFF2A431" />
+            <corners android:radius="4dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#D21C1310"
+                android:centerColor="#DC15100B"
+                android:endColor="#E6110C09"
+                android:type="linear" />
+            <stroke android:width="1.5dp" android:color="#FFCFAE76" />
             <padding android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp" />
+        </shape>
+    </item>
+
+    <!-- 면 안쪽 베벨 한 줄 -->
+    <item android:left="4dp" android:top="4dp" android:right="4dp" android:bottom="4dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="3dp" />
+            <stroke android:width="1dp" android:color="#1FCFAE76" />
         </shape>
     </item>
 </layer-list>

@@ -248,7 +248,7 @@
                     android:alpha="0.78"
                     android:letterSpacing="0.02"
                     android:text="대기 중"
-                    android:textColor="#B5A795"
+                    android:textColor="#A2947F"
                     android:textSize="14.5sp" />
             </LinearLayout>
         </LinearLayout>

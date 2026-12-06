@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 상태 표시줄. 누르는 것이 아니므로 버튼틀 대신 얇은 테두리만 둔다. -->
+<!-- 상태 표시줄. 버튼보다 한 단계 더 가라앉은 황동 그늘선. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#CC191410" />
-    <corners android:radius="10dp" />
-    <stroke android:width="1dp" android:color="#59C9A96E" />
+    <corners android:radius="6dp" />
+    <gradient
+        android:angle="270"
+        android:startColor="#C614100B"
+        android:endColor="#D60D0A07"
+        android:type="linear" />
+    <stroke android:width="1dp" android:color="#D24A3A26" />
 </shape>
