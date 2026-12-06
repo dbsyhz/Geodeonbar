@@ -31,7 +31,9 @@ data class RunRecord(
     /** 클리어했으면 클리어까지, 아니면 마지막으로 측정된 시간 */
     @SerializedName("elapsed_ms") val elapsedMs: Long,
     @SerializedName("cleared") val cleared: Boolean = false,
-    @SerializedName("floors") val floors: List<FloorEntry> = emptyList()
+    @SerializedName("floors") val floors: List<FloorEntry> = emptyList(),
+    /** 이 판의 덱 인격 바를 잘라 둔 파일 이름. 없으면 아직 못 찍었다. */
+    @SerializedName("party_image") val partyImage: String? = null
 ) {
     /** 층 번호 순으로 정렬된 층 목록. 저장 순서에 기대지 않는다. */
     fun floorsInOrder(): List<FloorEntry> = floors.sortedBy { it.floor }

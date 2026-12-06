@@ -650,6 +650,19 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         return false
     }
 
+    /**
+     * 탐사 맵 하단의 덱 인격 바를 잘라 돌려준다.
+     * ROI 계산을 한곳에 두려고 분석기에 둔다. OCR 은 돌리지 않는다.
+     */
+    fun cropPartyBar(frame: Bitmap, safeLeft: Int, safeRight: Int): Bitmap? {
+        val rois = ScreenLayoutCalculator.computeOcrRois(frame.width, frame.height, safeLeft, safeRight)
+        val r = rois.partyBar
+        if (r.width() < 16 || r.height() < 8) return null
+        return runCatching {
+            Bitmap.createBitmap(frame, r.left, r.top, r.width(), r.height())
+        }.getOrNull()
+    }
+
     fun close() {
         recognizer.close()
     }

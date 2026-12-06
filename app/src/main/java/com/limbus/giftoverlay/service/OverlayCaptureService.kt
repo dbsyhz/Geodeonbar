@@ -583,6 +583,12 @@ class OverlayCaptureService : Service() {
         }
 
         applyDetection(result)
+
+        // 탐사 맵에서 덱 인격 바를 판마다 한 번만 찍어 둔다.
+        // 덱은 판 도중 바뀌지 않으므로 한 장이면 충분하다.
+        if (result.screen == ScreenKind.DUNGEON_MAP) {
+            capturePartyBarOnce(bitmap, scaledSafeLeft, scaledSafeRight)
+        }
     }
 
     /**
@@ -888,6 +894,19 @@ class OverlayCaptureService : Service() {
             .addAction(0, "새 판 초기화", resetIntent)
             .addAction(0, "종료", stopIntent)
             .build()
+    }
+
+    /** 이 판의 덱 이미지를 아직 못 찍었으면 지금 찍는다. */
+    private fun capturePartyBarOnce(frame: Bitmap, safeLeft: Int, safeRight: Int) {
+        val record = activeRecord ?: return
+        if (record.partyImage != null) return
+        val crop = analyzer.cropPartyBar(frame, safeLeft, safeRight) ?: return
+        val name = runCatching { recordRepository.savePartyImage(record.id, crop) }.getOrNull()
+        crop.recycle()
+        if (name == null) return
+        val updated = record.copy(partyImage = name)
+        activeRecord = updated
+        runCatching { recordRepository.save(updated) }
     }
 
     /**

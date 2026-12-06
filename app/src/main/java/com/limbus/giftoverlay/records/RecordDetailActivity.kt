@@ -1,8 +1,10 @@
 package com.limbus.giftoverlay.records
 
+import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -42,8 +44,9 @@ class RecordDetailActivity : AppCompatActivity() {
         setContentView(R.layout.activity_record_detail)
 
         packRepository = PackRepository(this).also { it.ensureDefaultFilesAndLoad() }
+        val recordRepository = RunRecordRepository(this)
         val recordId = intent.getStringExtra(EXTRA_RECORD_ID)
-        val record = recordId?.let { RunRecordRepository(this).findById(it) }
+        val record = recordId?.let { recordRepository.findById(it) }
 
         val titleView = findViewById<TextView>(R.id.tvDetailTitle)
         val timeView = findViewById<TextView>(R.id.tvDetailTime)
@@ -63,6 +66,21 @@ class RecordDetailActivity : AppCompatActivity() {
         subView.text = "$state · " +
             SimpleDateFormat("yyyy년 M월 d일 HH:mm", Locale.KOREA)
                 .format(Date(record.startedAtEpochMs))
+
+        // 이 판에서 쓴 덱. 탐사 맵 하단 인격 바를 그대로 잘라 둔 것이다.
+        val partyView = findViewById<ImageView>(R.id.ivParty)
+        record.partyImage?.let { name ->
+            scope.launch {
+                val bmp = withContext(Dispatchers.IO) {
+                    val file = recordRepository.imageFile(name)
+                    if (file.exists()) BitmapFactory.decodeFile(file.absolutePath) else null
+                }
+                if (bmp != null) {
+                    partyView.setImageBitmap(bmp)
+                    partyView.visibility = View.VISIBLE
+                }
+            }
+        }
 
         val floors = record.floorsInOrder()
         if (floors.isEmpty()) {

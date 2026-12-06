@@ -76,7 +76,9 @@ object ScreenLayoutCalculator {
         /** 상점 좌측 '기프트 강화/합성/판매·수감자 회복' 버튼 군집. 밝은 글씨라 가장 잘 읽힌다. */
         val shopPanel: Rect,
         val enterButton: Rect,
-        val victoryHeader: Rect
+        val victoryHeader: Rect,
+        /** 하단 인격(덱) 바. OCR 용이 아니라 그대로 잘라 저장하는 영역이다. */
+        val partyBar: Rect
     )
 
     fun getSafeMetrics(context: Context): SafeMetrics {
@@ -304,7 +306,10 @@ object ScreenLayoutCalculator {
             shopHeader = clampRect(0f, h * 0.01f, leftAnchor + h * 0.70f, h * 0.20f),
             shopPanel = clampRect(leftAnchor + h * 0.12f, h * 0.40f, leftAnchor + h * 0.72f, h * 0.68f),
             enterButton = clampRect(rightAnchor - h * 0.46f, h * 0.72f, rightAnchor, h * 0.94f),
-            victoryHeader = clampRect(cx + refW * 0.05f, h * 0.05f, rightAnchor, h * 0.27f)
+            victoryHeader = clampRect(cx + refW * 0.05f, h * 0.05f, rightAnchor, h * 0.27f),
+            // 1080p 실측: 인격 육각 테두리가 y=921~1039, x=333~2006.
+            // 체력·레벨 숫자까지 들어오도록 아래위를 조금 넉넉히 잡는다.
+            partyBar = clampRect(cx - refW * 0.45f, h * 0.840f, cx + refW * 0.45f, h * 0.970f)
         )
     }
 }

@@ -1,11 +1,13 @@
 package com.limbus.giftoverlay.data
 
 import android.content.Context
+import android.graphics.Bitmap
 import com.google.gson.Gson
 import com.limbus.giftoverlay.model.FloorEntry
 import com.limbus.giftoverlay.model.RunRecord
 import com.limbus.giftoverlay.model.RunRecordStore
 import java.io.File
+import java.io.FileOutputStream
 import java.util.UUID
 
 /**
@@ -21,6 +23,9 @@ class RunRecordRepository(private val context: Context) {
         /** 이보다 많아지면 오래된 것부터 밀어낸다. */
         const val MAX_RECORDS = 50
 
+        /** 저장할 덱 이미지의 최대 가로 길이 */
+        const val PARTY_IMAGE_MAX_WIDTH = 1080
+
         private val TITLE_INDEX_REGEX = Regex("#(\\d+)\\s*$")
     }
 
@@ -29,6 +34,39 @@ class RunRecordRepository(private val context: Context) {
         get() = File(context.getExternalFilesDir(null), "LimbusOverlay")
     private val recordsFile: File
         get() = File(dataDir, "run_records.json")
+
+    /** 덱 인격 바를 잘라 둔 이미지들이 사는 곳 */
+    private val imageDir: File
+        get() = File(dataDir, "run_images")
+
+    fun imageFile(name: String): File = File(imageDir, name)
+
+    /**
+     * 덱 인격 바를 JPEG 으로 저장하고 파일 이름을 돌려준다.
+     * 기록 50판이 모두 이미지를 가져도 몇 MB 안에 들어오도록 가로 1080px 로 줄인다.
+     */
+    fun savePartyImage(recordId: String, bitmap: Bitmap): String? {
+        if (!imageDir.exists() && !imageDir.mkdirs()) return null
+        val name = "party_$recordId.jpg"
+        val scaled = if (bitmap.width > PARTY_IMAGE_MAX_WIDTH) {
+            val ratio = PARTY_IMAGE_MAX_WIDTH.toFloat() / bitmap.width
+            Bitmap.createScaledBitmap(
+                bitmap,
+                PARTY_IMAGE_MAX_WIDTH,
+                (bitmap.height * ratio).toInt().coerceAtLeast(1),
+                true
+            )
+        } else {
+            bitmap
+        }
+        val ok = runCatching {
+            FileOutputStream(File(imageDir, name)).use { out ->
+                scaled.compress(Bitmap.CompressFormat.JPEG, 82, out)
+            }
+        }.getOrDefault(false)
+        if (scaled !== bitmap) scaled.recycle()
+        return if (ok) name else null
+    }
 
     /** 최근에 시작한 판이 먼저 오도록 정렬해서 돌려준다. */
     fun all(): List<RunRecord> {
@@ -87,6 +125,12 @@ class RunRecordRepository(private val context: Context) {
         if (!dataDir.exists()) dataDir.mkdirs()
         runCatching {
             recordsFile.writeText(gson.toJson(RunRecordStore(records)), Charsets.UTF_8)
+        }
+        // 기록에서 떨어져 나간 이미지는 같이 치운다.
+        // 삭제와 50판 밀어내기 양쪽이 이 한 곳으로 처리된다.
+        runCatching {
+            val kept = records.mapNotNull { it.partyImage }.toSet()
+            imageDir.listFiles()?.forEach { if (it.name !in kept) it.delete() }
         }
     }
 
