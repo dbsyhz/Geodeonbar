@@ -37,7 +37,7 @@
                 android:id="@+id/layoutSummaryCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_status_row"
+                android:background="@drawable/bg_btn_normal"
                 android:orientation="vertical"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="10dp">
@@ -138,8 +138,13 @@
                     android:paddingHorizontal="14dp"
                     android:text="닫기"
                     android:textColor="#D8C29F"
-                    android:textSize="18sp"
-                    app:backgroundTint="@null" />
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="11sp"
+                    app:autoSizeMaxTextSize="18sp"
+                    app:autoSizeStepGranularity="1sp"
+                    app:backgroundTint="@null"
+                    android:maxLines="1"
+                />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnEditRoute"
@@ -152,8 +157,13 @@
                     android:insetBottom="0dp"
                     android:text="수정"
                     android:textColor="#FFF3DC"
-                    android:textSize="18.5sp"
-                    app:backgroundTint="@null" />
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="11sp"
+                    app:autoSizeMaxTextSize="18.5sp"
+                    app:autoSizeStepGranularity="1sp"
+                    app:backgroundTint="@null"
+                    android:maxLines="1"
+                />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnImportRoute"

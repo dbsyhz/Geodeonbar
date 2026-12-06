@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animation-list xmlns:android="http://schemas.android.com/apk/res/android"
+    android:oneshot="false">
+    <item android:drawable="@drawable/ic_train_run_01" android:duration="75" />
+    <item android:drawable="@drawable/ic_train_run_02" android:duration="75" />
+    <item android:drawable="@drawable/ic_train_run_03" android:duration="75" />
+    <item android:drawable="@drawable/ic_train_run_04" android:duration="75" />
+    <item android:drawable="@drawable/ic_train_run_05" android:duration="75" />
+    <item android:drawable="@drawable/ic_train_run_06" android:duration="75" />
+    <item android:drawable="@drawable/ic_train_run_07" android:duration="75" />
+    <item android:drawable="@drawable/ic_train_run_08" android:duration="75" />
+    <item android:drawable="@drawable/ic_train_run_09" android:duration="75" />
+    <item android:drawable="@drawable/ic_train_run_10" android:duration="75" />
+    <item android:drawable="@drawable/ic_train_run_11" android:duration="75" />
+    <item android:drawable="@drawable/ic_train_run_12" android:duration="75" />
+</animation-list>

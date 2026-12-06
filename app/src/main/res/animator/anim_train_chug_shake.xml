@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:ordering="together">
+    <objectAnimator
+        android:propertyName="rotation"
+        android:valueFrom="-2.4"
+        android:valueTo="2.4"
+        android:duration="220"
+        android:repeatCount="infinite"
+        android:repeatMode="reverse" />
+    <objectAnimator
+        android:propertyName="translationX"
+        android:valueFrom="-1.5dp"
+        android:valueTo="1.5dp"
+        android:duration="220"
+        android:repeatCount="infinite"
+        android:repeatMode="reverse" />
+</set>

@@ -87,7 +87,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:background="@drawable/bg_status_row"
+                android:background="@drawable/bg_btn_normal"
                 android:padding="8dp"
                 android:scrollbars="none"
                 android:visibility="gone">
@@ -125,8 +125,13 @@
                     android:paddingHorizontal="14dp"
                     android:text="취소"
                     android:textColor="#D8C29F"
-                    android:textSize="17.5sp"
-                    app:backgroundTint="@null" />
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="11sp"
+                    app:autoSizeMaxTextSize="17.5sp"
+                    app:autoSizeStepGranularity="1sp"
+                    app:backgroundTint="@null"
+                    android:maxLines="1"
+                />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnWizardPrev"
@@ -140,8 +145,13 @@
                     android:paddingHorizontal="14dp"
                     android:text="이전층"
                     android:textColor="#EED8B4"
-                    android:textSize="17.5sp"
-                    app:backgroundTint="@null" />
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="11sp"
+                    app:autoSizeMaxTextSize="17.5sp"
+                    app:autoSizeStepGranularity="1sp"
+                    app:backgroundTint="@null"
+                    android:maxLines="1"
+                />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnWizardNext"
@@ -154,8 +164,13 @@
                     android:paddingHorizontal="16dp"
                     android:text="다음 층"
                     android:textColor="#FFF6E5"
-                    android:textSize="17.5sp"
-                    app:backgroundTint="@null" />
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="11sp"
+                    app:autoSizeMaxTextSize="17.5sp"
+                    app:autoSizeStepGranularity="1sp"
+                    app:backgroundTint="@null"
+                    android:maxLines="1"
+                />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

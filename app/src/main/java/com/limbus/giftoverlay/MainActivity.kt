@@ -1,14 +1,15 @@
 package com.limbus.giftoverlay
 
 import android.Manifest
+import android.animation.Animator
+import android.animation.AnimatorInflater
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.animation.ObjectAnimator
-import android.animation.ValueAnimator
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.drawable.AnimatedVectorDrawable
-import android.content.pm.PackageManager
+import android.graphics.drawable.AnimationDrawable
 import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
@@ -17,9 +18,7 @@ import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
 import android.view.View
-import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
-import android.view.animation.LinearInterpolator
 import android.widget.SeekBar
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -48,9 +47,6 @@ import java.io.File
 class MainActivity : AppCompatActivity() {
 
     companion object {
-        private val FLAME_COLOR = 0xFFFFB454.toInt()
-        private const val FLAME_PIVOT_X = 0.498f
-        private const val FLAME_PIVOT_Y = 0.187f
         private val TAB_ACTIVE_COLOR = 0xFFFFEBD6.toInt()
         private val TAB_IDLE_COLOR = 0xFF9C8A6E.toInt()
         private var introPlayed = false
@@ -61,7 +57,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var routeRepository: RoutePresetRepository
     private lateinit var recordRepository: RunRecordRepository
     private var recordAdapter: RunRecordAdapter? = null
-    private var flameAnimator: ValueAnimator? = null
+    private var chugAnimator: Animator? = null
     private var currentAlpha: Float = 1.0f
     private var currentSizeProgress: Int = 30
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -160,74 +156,34 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * 메인화면 탭이 켜지면 굴뚝 불꽃이 일렁이고 엠블럼이 잠깐 떤다.
-     * 불꽃은 따로 떼어낸 레이어라 밑동을 축으로 세로로만 자란다.
+     * 메인화면 탭이 켜지면 기관차가 달린다.
+     * 연기는 12장짜리 프레임 애니메이션이고, 덜컹거림은 회전과 좌우 흔들림을
+     * 함께 거는 애니메이터다. 꺼지면 멈춰 세우고 정지 그림으로 되돌린다.
      */
-    private fun startMainTabFlame() {
-        val flame = binding.tabMainFlame
-        flame.imageTintList = ColorStateList.valueOf(FLAME_COLOR)
-        if (flameAnimator?.isRunning == true) return
-
-        flame.post {
-            flame.pivotX = flame.width * FLAME_PIVOT_X
-            flame.pivotY = flame.height * FLAME_PIVOT_Y
+    private fun startMainTabTrain() {
+        val icon = binding.tabMainIcon
+        icon.alpha = 1f
+        if ((icon.drawable as? AnimationDrawable)?.isRunning != true) {
+            icon.setImageResource(R.drawable.anim_train_running)
+            (icon.drawable as? AnimationDrawable)?.start()
         }
-        flameAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 620L
-            repeatCount = ValueAnimator.INFINITE
-            repeatMode = ValueAnimator.REVERSE
-            interpolator = AccelerateDecelerateInterpolator()
-            addUpdateListener { anim ->
-                val t = anim.animatedValue as Float
-                flame.alpha = 0.62f + 0.38f * t
-                flame.scaleY = 0.84f + 0.30f * t
-                flame.scaleX = 0.93f + 0.12f * t
+        if (chugAnimator?.isRunning != true) {
+            chugAnimator = AnimatorInflater.loadAnimator(this, R.animator.anim_train_chug_shake).apply {
+                setTarget(icon)
+                start()
             }
-            start()
-        }
-
-        val box = binding.tabMainIconBox
-        box.animate().cancel()
-        ObjectAnimator.ofFloat(box, View.ROTATION, 0f, -7f, 5.5f, -3.5f, 2f, 0f).apply {
-            duration = 440L
-            interpolator = LinearInterpolator()
-            start()
-        }
-        ObjectAnimator.ofFloat(
-            box, View.TRANSLATION_Y,
-            0f, -1.6f * resources.displayMetrics.density, 0f
-        ).apply {
-            duration = 440L
-            interpolator = LinearInterpolator()
-            start()
         }
     }
 
-    /** 영사기는 색을 입히지 않고 꺼진 쪽만 흐리게 둔다. 금색 결을 살리려고. */
-    private fun startRecordsProjector() {
-        binding.tabRecordsIcon.alpha = 1f
-        (binding.tabRecordsIcon.drawable as? AnimatedVectorDrawable)?.let {
-            if (!it.isRunning) it.start()
-        }
-    }
-
-    private fun stopRecordsProjector() {
-        binding.tabRecordsIcon.alpha = 0.5f
-        (binding.tabRecordsIcon.drawable as? AnimatedVectorDrawable)?.reset()
-    }
-
-    private fun stopMainTabFlame() {
-        flameAnimator?.cancel()
-        flameAnimator = null
-        binding.tabMainFlame.apply {
-            imageTintList = ColorStateList.valueOf(TAB_IDLE_COLOR)
-            alpha = 1f
-            scaleX = 1f
-            scaleY = 1f
-        }
-        binding.tabMainIconBox.apply {
+    private fun stopMainTabTrain() {
+        chugAnimator?.cancel()
+        chugAnimator = null
+        (binding.tabMainIcon.drawable as? AnimationDrawable)?.stop()
+        binding.tabMainIcon.apply {
+            setImageResource(R.drawable.ic_train_idle)
+            alpha = 0.5f
             rotation = 0f
-            translationY = 0f
+            translationX = 0f
         }
     }
 
@@ -253,14 +209,14 @@ class MainActivity : AppCompatActivity() {
         val recordsColor = if (showRecords) TAB_ACTIVE_COLOR else TAB_IDLE_COLOR
         binding.tabMainText.setTextColor(mainColor)
         binding.tabRecordsText.setTextColor(recordsColor)
-        // 아이콘도 글자와 같은 색으로 따라가게 한다
-        binding.tabMainIcon.imageTintList = ColorStateList.valueOf(mainColor)
+        // 두 아이콘 모두 색을 입히지 않는다. 연기와 차체, 렌즈와 빔처럼
+        // 한 그림 안에서 색이 갈려 있어 한 색으로 칠하면 뭉개진다.
         if (showRecords) {
-            stopMainTabFlame()
+            stopMainTabTrain()
             startRecordsProjector()
         } else {
             stopRecordsProjector()
-            startMainTabFlame()
+            startMainTabTrain()
         }
         if (showRecords) reloadRecords()
     }
