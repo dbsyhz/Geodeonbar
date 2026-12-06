@@ -21,7 +21,7 @@
         android:id="@+id/pageMain"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginBottom="64dp"
+        android:layout_marginBottom="66dp"
         android:clipToPadding="false"
         android:fillViewport="true"
         android:fitsSystemWindows="true"
@@ -241,7 +241,11 @@
         android:id="@+id/pageRecords"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginBottom="64dp"
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginTop="24dp"
+        android:layout_marginBottom="72dp"
+        android:background="@drawable/bg_rivet_panel"
+        android:padding="12dp"
         android:visibility="gone">
 
         <androidx.recyclerview.widget.RecyclerView
@@ -249,9 +253,6 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingHorizontal="14dp"
-            android:paddingTop="16dp"
-            android:paddingBottom="16dp"
             android:scrollbars="vertical" />
 
         <TextView
@@ -260,24 +261,51 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:fontFamily="@font/limbus_body"
-            android:gravity="center"
+            app:fontFamily="@font/limbus_body"
             android:text="기록 없음"
             android:textColor="#9C8A6E"
             android:textSize="15sp"
             android:visibility="gone" />
     </FrameLayout>
 
-    <com.google.android.material.bottomnavigation.BottomNavigationView
-        android:id="@+id/bottomTabs"
+    <!-- 탭도 앱의 다른 버튼과 같은 리벳 버튼을 쓴다. 선택된 쪽은 앰버 프레임. -->
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="64dp"
+        android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:background="#F21A1512"
-        app:elevation="0dp"
-        app:itemIconTint="@color/tab_item_tint"
-        app:itemTextColor="@color/tab_item_tint"
-        app:labelVisibilityMode="unlabeled"
-        app:menu="@menu/bottom_tabs" />
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:id="@+id/tabMain"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_rivet_btn_amber"
+            android:drawablePadding="6dp"
+            android:fontFamily="@font/limbus_title"
+            app:fontFamily="@font/limbus_title"
+            android:gravity="center"
+            android:text="메인화면"
+            android:textColor="#F4DAA2"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/tabRecords"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_rivet_btn_dark"
+            android:drawablePadding="6dp"
+            android:fontFamily="@font/limbus_title"
+            app:fontFamily="@font/limbus_title"
+            android:gravity="center"
+            android:text="기록"
+            android:textColor="#9C8A6E"
+            android:textSize="15sp" />
+    </LinearLayout>
 
     <com.limbus.giftoverlay.util.TrainIntroView
         android:id="@+id/trainIntroView"

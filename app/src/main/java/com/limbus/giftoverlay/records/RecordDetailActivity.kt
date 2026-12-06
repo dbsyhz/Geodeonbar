@@ -78,9 +78,16 @@ class RecordDetailActivity : AppCompatActivity() {
         val density = resources.displayMetrics.density
         val pack = entry.packId?.let { packRepository.getPackById(it) }
 
+        // 층 한 덩어리를 앱의 다른 카드와 같은 리벳 프레임에 담는다
         val section = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 0, 0, (density * 20f).toInt())
+            setBackgroundResource(R.drawable.bg_rivet_btn_dark)
+            val pad = (density * 10f).toInt()
+            setPadding(pad, pad, pad, pad)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).also { it.bottomMargin = (density * 10f).toInt() }
         }
 
         val header = LinearLayout(this).apply {

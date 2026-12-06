@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="#CC14110F"
+    android:background="@drawable/bg_rivet_btn_dark"
     android:orientation="vertical"
-    android:paddingHorizontal="14dp"
-    android:paddingVertical="12dp">
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="10dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -20,6 +21,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:fontFamily="@font/limbus_title"
+            app:fontFamily="@font/limbus_title"
             android:maxLines="1"
             android:text="루트 #1"
             android:textColor="#F4DAA2"
@@ -29,7 +31,8 @@
             android:id="@+id/tvRecordTime"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/limbus_body"
+            android:fontFamily="@font/limbus_title"
+            app:fontFamily="@font/limbus_title"
             android:text="00:00"
             android:textColor="#F7D070"
             android:textSize="17sp" />
@@ -41,6 +44,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:fontFamily="@font/limbus_body"
+        app:fontFamily="@font/limbus_body"
         android:text="진행 중"
         android:textColor="#9C8A6E"
         android:textSize="12sp" />

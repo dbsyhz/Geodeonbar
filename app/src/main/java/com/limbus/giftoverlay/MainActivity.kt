@@ -42,6 +42,8 @@ import java.io.File
 class MainActivity : AppCompatActivity() {
 
     companion object {
+        private val TAB_ACTIVE_COLOR = 0xFFF4DAA2.toInt()
+        private val TAB_IDLE_COLOR = 0xFF9C8A6E.toInt()
         private var introPlayed = false
     }
 
@@ -139,14 +141,26 @@ class MainActivity : AppCompatActivity() {
         binding.rvRecords.layoutManager = LinearLayoutManager(this)
         binding.rvRecords.adapter = adapter
 
-        binding.bottomTabs.setOnItemSelectedListener { item ->
-            val showRecords = item.itemId == R.id.tabRecords
-            binding.pageMain.visibility = if (showRecords) View.GONE else View.VISIBLE
-            binding.pageRecords.visibility = if (showRecords) View.VISIBLE else View.GONE
-            if (showRecords) reloadRecords()
-            true
-        }
-        binding.bottomTabs.selectedItemId = R.id.tabMain
+        binding.tabMain.setOnClickListener { selectTab(showRecords = false) }
+        binding.tabRecords.setOnClickListener { selectTab(showRecords = true) }
+        LimbusButtonEffects.attachFlameEffectToView(binding.tabMain)
+        LimbusButtonEffects.attachFlameEffectToView(binding.tabRecords)
+        selectTab(showRecords = false)
+    }
+
+    /** 선택된 탭은 앰버 프레임, 나머지는 어두운 프레임. 앱의 다른 버튼과 같은 리소스다. */
+    private fun selectTab(showRecords: Boolean) {
+        binding.pageMain.visibility = if (showRecords) View.GONE else View.VISIBLE
+        binding.pageRecords.visibility = if (showRecords) View.VISIBLE else View.GONE
+        binding.tabMain.setBackgroundResource(
+            if (showRecords) R.drawable.bg_rivet_btn_dark else R.drawable.bg_rivet_btn_amber
+        )
+        binding.tabRecords.setBackgroundResource(
+            if (showRecords) R.drawable.bg_rivet_btn_amber else R.drawable.bg_rivet_btn_dark
+        )
+        binding.tabMain.setTextColor(if (showRecords) TAB_IDLE_COLOR else TAB_ACTIVE_COLOR)
+        binding.tabRecords.setTextColor(if (showRecords) TAB_ACTIVE_COLOR else TAB_IDLE_COLOR)
+        if (showRecords) reloadRecords()
     }
 
     private fun reloadRecords() {
