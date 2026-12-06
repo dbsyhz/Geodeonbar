@@ -4,13 +4,13 @@ import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.DecelerateInterpolator
-import android.view.animation.OvershootInterpolator
 import com.google.android.material.button.MaterialButton
 
 object LimbusButtonEffects {
@@ -35,6 +35,14 @@ object LimbusButtonEffects {
         attachFlameEffectToView(button, radiusPx)
     }
 
+    /**
+     * 누르는 느낌은 테두리 안쪽에서만 낸다.
+     *
+     * 리벳 테두리는 배경 9패치에 그려져 있어서, 뷰 자체를 줄이거나 뷰 전체에
+     * 글로우를 씌우면 놋쇠 테두리까지 같이 일그러진다. 그래서 눌림 축소는 아예
+     * 걷어내고, 글로우는 9패치가 알려 주는 콘텐츠 영역만큼 안으로 밀어 넣는다.
+     * 테두리가 없는 배경(알약 등)은 여백이 0 이라 지금까지와 똑같이 꽉 찬다.
+     */
     @SuppressLint("ClickableViewAccessibility")
     fun attachFlameEffectToView(view: View, cornerRadiusPx: Float = 12f) {
         val flameGlow = GradientDrawable(
@@ -48,7 +56,15 @@ object LimbusButtonEffects {
             cornerRadius = cornerRadiusPx
             alpha = 0
         }
-        view.foreground = flameGlow
+
+        val pad = Rect()
+        val inset = view.background?.getPadding(pad) == true &&
+            (pad.left > 0 || pad.top > 0 || pad.right > 0 || pad.bottom > 0)
+        view.foreground = if (inset) {
+            InsetDrawable(flameGlow, pad.left, pad.top, pad.right, pad.bottom)
+        } else {
+            flameGlow
+        }
 
         var flareAnimator: ValueAnimator? = null
 
@@ -57,25 +73,10 @@ object LimbusButtonEffects {
                 MotionEvent.ACTION_DOWN -> {
                     v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     flareAnimator?.cancel()
-                    v.animate().cancel()
-                    v.animate()
-                        .scaleX(0.94f)
-                        .scaleY(0.94f)
-                        .setDuration(75L)
-                        .setInterpolator(DecelerateInterpolator())
-                        .start()
                     flameGlow.alpha = 110
                     v.invalidate()
                 }
                 MotionEvent.ACTION_UP -> {
-                    v.animate().cancel()
-                    v.animate()
-                        .scaleX(1f)
-                        .scaleY(1f)
-                        .setDuration(260L)
-                        .setInterpolator(OvershootInterpolator(2.4f))
-                        .start()
-
                     flareAnimator?.cancel()
                     flareAnimator = ValueAnimator.ofInt(185, 230, 0).apply {
                         duration = 300L
@@ -88,13 +89,6 @@ object LimbusButtonEffects {
                 }
                 MotionEvent.ACTION_CANCEL -> {
                     flareAnimator?.cancel()
-                    v.animate().cancel()
-                    v.animate()
-                        .scaleX(1f)
-                        .scaleY(1f)
-                        .setDuration(180L)
-                        .setInterpolator(OvershootInterpolator(1.8f))
-                        .start()
                     flameGlow.alpha = 0
                     v.invalidate()
                 }
