@@ -41,6 +41,7 @@ import com.limbus.giftoverlay.model.RunState
 import com.limbus.giftoverlay.ocr.ScreenAnalyzer
 import com.limbus.giftoverlay.ocr.ScreenAnalyzer.ScreenKind
 import com.limbus.giftoverlay.overlay.GiftOverlayManager
+import com.limbus.giftoverlay.overlay.StopwatchOverlayManager
 import com.limbus.giftoverlay.util.ScreenLayoutCalculator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -158,6 +159,7 @@ class OverlayCaptureService : Service() {
     private lateinit var routeRepository: RoutePresetRepository
     private var activePreset: RoutePreset = RoutePreset()
     private lateinit var overlayManager: GiftOverlayManager
+    private lateinit var stopwatchManager: StopwatchOverlayManager
     private lateinit var analyzer: ScreenAnalyzer
 
     private var mediaProjection: MediaProjection? = null
@@ -256,6 +258,7 @@ class OverlayCaptureService : Service() {
         routeRepository = RoutePresetRepository(this)
         activePreset = routeRepository.getSelectedPreset()
         overlayManager = GiftOverlayManager(this, repository)
+        stopwatchManager = StopwatchOverlayManager(this)
         analyzer = ScreenAnalyzer(repository)
         createNotificationChannel()
     }
@@ -278,6 +281,7 @@ class OverlayCaptureService : Service() {
                 val sizeProgress = intent.getIntExtra(EXTRA_SIZE_PROGRESS, savedSize)
                 overlayManager.setAlpha(alpha)
                 overlayManager.setSizeProgress(sizeProgress)
+                stopwatchManager.setAlpha(alpha)
                 overlayManager.hideAll()
                 if (resultCode == Activity.RESULT_OK && data != null) {
                     isServiceRunning = true
@@ -291,6 +295,7 @@ class OverlayCaptureService : Service() {
             ACTION_SET_ALPHA -> {
                 val alpha = intent.getFloatExtra(EXTRA_ALPHA, 1.0f)
                 overlayManager.setAlpha(alpha)
+                stopwatchManager.setAlpha(alpha)
             }
 
             ACTION_SET_SIZE -> {
@@ -310,6 +315,8 @@ class OverlayCaptureService : Service() {
                 nextForcedAnalyzeAtMs = 0L
                 lastDebugSummary = ""
                 overlayManager.hideAll()
+                // 시계도 거둔다. 다음 1층 팩 선택이 잡히면 0부터 다시 시작한다.
+                stopwatchManager.shutdown()
                 updateNotification("새 판 초기화 완료 · 1층 진입 대기 중")
             }
 
@@ -328,6 +335,7 @@ class OverlayCaptureService : Service() {
                 keepStandbyNotification = true
                 stopProjectionResources()
                 overlayManager.hideAll()
+                stopwatchManager.shutdown()
                 isServiceRunning = false
                 stopForegroundCompat()
                 showStandbyNotification(this)
@@ -338,6 +346,7 @@ class OverlayCaptureService : Service() {
                 keepStandbyNotification = false
                 stopProjectionResources()
                 overlayManager.hideAll()
+                stopwatchManager.shutdown()
                 isServiceRunning = false
                 stopForegroundCompat()
                 val nm = getSystemService(NotificationManager::class.java)
@@ -577,6 +586,9 @@ class OverlayCaptureService : Service() {
             prefetchedPackId = null
             withContext(Dispatchers.Main) {
                 overlayManager.hideAll()
+                // 시계는 거두지 않는다. 최종 기록을 남긴 채 멈추고,
+                // 숨기기 버튼을 누르거나 다음 판이 시작될 때까지 그대로 둔다.
+                stopwatchManager.onRunFinished()
             }
             if (hadRunData) {
                 updateNotification("전투 종료 감지 · 새 판 자동 초기화 완료")
@@ -652,6 +664,10 @@ class OverlayCaptureService : Service() {
             val displayFloor = result.detectedFloor ?: runState.currentFloor?.let { (it + 1).coerceAtMost(15) }
             if (displayFloor == 1) {
                 runState = runState.copy(currentFloor = null, currentPackId = null)
+                // 1층 테마팩 선택이 한 판의 시작점이다
+                withContext(Dispatchers.Main) {
+                    stopwatchManager.onRunStarted()
+                }
             }
             val plannedPackIds: Set<String> = when (displayFloor) {
                 in 1..4 -> activePreset.floors.filter { it.floor == displayFloor }.map { it.packId }.toSet()
@@ -835,6 +851,7 @@ class OverlayCaptureService : Service() {
         serviceScope.cancel()
         runCatching { analyzer.close() }
         overlayManager.hideAll()
+        stopwatchManager.shutdown()
         stopProjectionResources()
         if (keepStandbyNotification) {
             showStandbyNotification(this)
