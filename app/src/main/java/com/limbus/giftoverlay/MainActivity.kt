@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.content.res.ColorStateList
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionConfig
@@ -14,7 +16,9 @@ import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
 import android.view.View
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.LinearInterpolator
 import android.widget.SeekBar
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -43,6 +47,9 @@ import java.io.File
 class MainActivity : AppCompatActivity() {
 
     companion object {
+        private val FLAME_COLOR = 0xFFFFB454.toInt()
+        private const val FLAME_PIVOT_X = 0.498f
+        private const val FLAME_PIVOT_Y = 0.187f
         private val TAB_ACTIVE_COLOR = 0xFFFFEBD6.toInt()
         private val TAB_IDLE_COLOR = 0xFF9C8A6E.toInt()
         private var introPlayed = false
@@ -53,6 +60,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var routeRepository: RoutePresetRepository
     private lateinit var recordRepository: RunRecordRepository
     private var recordAdapter: RunRecordAdapter? = null
+    private var flameAnimator: ValueAnimator? = null
     private var currentAlpha: Float = 1.0f
     private var currentSizeProgress: Int = 30
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -144,9 +152,69 @@ class MainActivity : AppCompatActivity() {
 
         binding.tabMain.setOnClickListener { selectTab(showRecords = false) }
         binding.tabRecords.setOnClickListener { selectTab(showRecords = true) }
-        LimbusButtonEffects.attachFlameEffectToView(binding.tabMain)
-        LimbusButtonEffects.attachFlameEffectToView(binding.tabRecords)
+        val tabRadiusPx = 20f * resources.displayMetrics.density
+        LimbusButtonEffects.attachFlameEffectToView(binding.tabMain, tabRadiusPx)
+        LimbusButtonEffects.attachFlameEffectToView(binding.tabRecords, tabRadiusPx)
         selectTab(showRecords = false)
+    }
+
+    /**
+     * 메인화면 탭이 켜지면 굴뚝 불꽃이 일렁이고 엠블럼이 잠깐 떤다.
+     * 불꽃은 따로 떼어낸 레이어라 밑동을 축으로 세로로만 자란다.
+     */
+    private fun startMainTabFlame() {
+        val flame = binding.tabMainFlame
+        flame.imageTintList = ColorStateList.valueOf(FLAME_COLOR)
+        if (flameAnimator?.isRunning == true) return
+
+        flame.post {
+            flame.pivotX = flame.width * FLAME_PIVOT_X
+            flame.pivotY = flame.height * FLAME_PIVOT_Y
+        }
+        flameAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 620L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            interpolator = AccelerateDecelerateInterpolator()
+            addUpdateListener { anim ->
+                val t = anim.animatedValue as Float
+                flame.alpha = 0.62f + 0.38f * t
+                flame.scaleY = 0.84f + 0.30f * t
+                flame.scaleX = 0.93f + 0.12f * t
+            }
+            start()
+        }
+
+        val box = binding.tabMainIconBox
+        box.animate().cancel()
+        ObjectAnimator.ofFloat(box, View.ROTATION, 0f, -7f, 5.5f, -3.5f, 2f, 0f).apply {
+            duration = 440L
+            interpolator = LinearInterpolator()
+            start()
+        }
+        ObjectAnimator.ofFloat(
+            box, View.TRANSLATION_Y,
+            0f, -1.6f * resources.displayMetrics.density, 0f
+        ).apply {
+            duration = 440L
+            interpolator = LinearInterpolator()
+            start()
+        }
+    }
+
+    private fun stopMainTabFlame() {
+        flameAnimator?.cancel()
+        flameAnimator = null
+        binding.tabMainFlame.apply {
+            imageTintList = ColorStateList.valueOf(TAB_IDLE_COLOR)
+            alpha = 1f
+            scaleX = 1f
+            scaleY = 1f
+        }
+        binding.tabMainIconBox.apply {
+            rotation = 0f
+            translationY = 0f
+        }
     }
 
     /** 상태 표시줄. 앞의 점은 돌고 있으면 초록, 아니면 붉게 둔다. */
@@ -169,11 +237,12 @@ class MainActivity : AppCompatActivity() {
         )
         val mainColor = if (showRecords) TAB_IDLE_COLOR else TAB_ACTIVE_COLOR
         val recordsColor = if (showRecords) TAB_ACTIVE_COLOR else TAB_IDLE_COLOR
-        binding.tabMain.setTextColor(mainColor)
-        binding.tabRecords.setTextColor(recordsColor)
+        binding.tabMainText.setTextColor(mainColor)
+        binding.tabRecordsText.setTextColor(recordsColor)
         // 아이콘도 글자와 같은 색으로 따라가게 한다
-        binding.tabMain.compoundDrawableTintList = ColorStateList.valueOf(mainColor)
-        binding.tabRecords.compoundDrawableTintList = ColorStateList.valueOf(recordsColor)
+        binding.tabMainIcon.imageTintList = ColorStateList.valueOf(mainColor)
+        binding.tabRecordsIcon.imageTintList = ColorStateList.valueOf(recordsColor)
+        if (showRecords) stopMainTabFlame() else startMainTabFlame()
         if (showRecords) reloadRecords()
     }
 
