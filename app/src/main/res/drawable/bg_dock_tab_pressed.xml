@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 꺼진 탭을 누르는 동안. 금빛이 옅게 번진다. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <corners android:radius="21dp" />
-    <solid android:color="#33F0AC2C" />
-</shape>
