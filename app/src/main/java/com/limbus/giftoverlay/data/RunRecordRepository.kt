@@ -1,0 +1,113 @@
+package com.limbus.giftoverlay.data
+
+import android.content.Context
+import com.google.gson.Gson
+import com.limbus.giftoverlay.model.FloorEntry
+import com.limbus.giftoverlay.model.RunRecord
+import com.limbus.giftoverlay.model.RunRecordStore
+import java.io.File
+import java.util.UUID
+
+/**
+ * 탐사 기록 저장소. 루트 프리셋과 같은 폴더에 JSON 으로 둔다.
+ *
+ * 서비스(기록 쓰기)와 액티비티(기록 읽기)가 서로 다른 프로세스는 아니지만
+ * 생명주기가 달라 인스턴스를 공유하지 않는다. 그래서 메모리에 캐시하지 않고
+ * 매번 파일을 읽는다. 기록이 최대 50개라 비용이 미미하다.
+ */
+class RunRecordRepository(private val context: Context) {
+
+    companion object {
+        /** 이보다 많아지면 오래된 것부터 밀어낸다. */
+        const val MAX_RECORDS = 50
+
+        private val TITLE_INDEX_REGEX = Regex("#(\\d+)\\s*$")
+    }
+
+    private val gson = Gson()
+    private val dataDir: File
+        get() = File(context.getExternalFilesDir(null), "LimbusOverlay")
+    private val recordsFile: File
+        get() = File(dataDir, "run_records.json")
+
+    /** 최근에 시작한 판이 먼저 오도록 정렬해서 돌려준다. */
+    fun all(): List<RunRecord> {
+        if (!recordsFile.exists()) return emptyList()
+        val parsed = runCatching {
+            gson.fromJson(recordsFile.readText(Charsets.UTF_8), RunRecordStore::class.java)
+        }.getOrNull() ?: return emptyList()
+        return parsed.records.sortedByDescending { it.startedAtEpochMs }
+    }
+
+    fun findById(id: String): RunRecord? = all().firstOrNull { it.id == id }
+
+    /**
+     * 새 판을 시작하고 그 기록을 돌려준다.
+     * 제목은 같은 루트 이름 안에서 가장 큰 번호 다음을 쓴다. #1 이 있으면 #2 가 된다.
+     */
+    fun startRun(routeName: String): RunRecord {
+        val name = routeName.ifBlank { "이름 없는 루트" }
+        val nextIndex = all()
+            .filter { it.routeName == name }
+            .mapNotNull { TITLE_INDEX_REGEX.find(it.title)?.groupValues?.get(1)?.toIntOrNull() }
+            .maxOrNull()
+            ?.plus(1)
+            ?: 1
+
+        val record = RunRecord(
+            id = UUID.randomUUID().toString(),
+            title = "$name #$nextIndex",
+            routeName = name,
+            startedAtEpochMs = System.currentTimeMillis(),
+            elapsedMs = 0L,
+            cleared = false,
+            floors = emptyList()
+        )
+        save(record)
+        return record
+    }
+
+    /** 같은 id 가 있으면 덮어쓰고, 없으면 새로 넣는다. */
+    fun save(record: RunRecord) {
+        val merged = (listOf(record) + all().filter { it.id != record.id })
+            .sortedByDescending { it.startedAtEpochMs }
+            .take(MAX_RECORDS)
+        writeAll(merged)
+    }
+
+    fun delete(id: String) {
+        writeAll(all().filter { it.id != id })
+    }
+
+    fun deleteAll() {
+        writeAll(emptyList())
+    }
+
+    private fun writeAll(records: List<RunRecord>) {
+        if (!dataDir.exists()) dataDir.mkdirs()
+        runCatching {
+            recordsFile.writeText(gson.toJson(RunRecordStore(records)), Charsets.UTF_8)
+        }
+    }
+
+    /**
+     * 층 정보를 합쳐 넣는다. 같은 층을 다시 쓰면 팩은 새 값으로 바뀌고
+     * 기프트는 기존 목록에 더해진다(중복은 제거). 한 층을 여러 번 지나며
+     * 기프트를 나눠 먹는 경우가 있어서다.
+     */
+    fun mergeFloor(
+        record: RunRecord,
+        floor: Int,
+        packId: String?,
+        giftIds: Collection<String>
+    ): RunRecord {
+        val existing = record.floors.firstOrNull { it.floor == floor }
+        val mergedEntry = FloorEntry(
+            floor = floor,
+            packId = packId ?: existing?.packId,
+            giftIds = (existing?.giftIds.orEmpty() + giftIds).distinct()
+        )
+        val others = record.floors.filter { it.floor != floor }
+        return record.copy(floors = (others + mergedEntry).sortedBy { it.floor })
+    }
+}

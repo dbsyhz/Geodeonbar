@@ -1,0 +1,59 @@
+package com.limbus.giftoverlay.model
+
+import com.google.gson.annotations.SerializedName
+
+/**
+ * 한 층에서 무엇을 골랐고 무엇을 먹었는지.
+ *
+ * packId 가 null 인 경우가 있다. 팩 이름 OCR 이 그 층에서 한 번도 안 잡힌 경우인데,
+ * 기프트는 먹었을 수 있으므로 층 자체를 버리지 않고 팩만 비워 둔다.
+ */
+data class FloorEntry(
+    @SerializedName("floor") val floor: Int,
+    @SerializedName("pack_id") val packId: String? = null,
+    @SerializedName("gift_ids") val giftIds: List<String> = emptyList()
+)
+
+/**
+ * 거울던전 한 판의 기록.
+ *
+ * 1층 진입이 잡히면 바로 만들어지고, 판이 도는 동안 계속 덮어쓴다.
+ * 중간에 게임을 나가면 '끝'은 감지되지 않으므로 cleared 가 false 로 남고,
+ * elapsedMs 에는 마지막으로 저장된 시점까지의 시간이 들어 있다.
+ */
+data class RunRecord(
+    @SerializedName("id") val id: String,
+    /** "루트 1 #3" 처럼 루트 이름 뒤에 같은 루트 안에서의 회차가 붙는다. */
+    @SerializedName("title") val title: String,
+    @SerializedName("route_name") val routeName: String,
+    /** 목록 정렬용 벽시계 시각 */
+    @SerializedName("started_at") val startedAtEpochMs: Long,
+    /** 클리어했으면 클리어까지, 아니면 마지막으로 측정된 시간 */
+    @SerializedName("elapsed_ms") val elapsedMs: Long,
+    @SerializedName("cleared") val cleared: Boolean = false,
+    @SerializedName("floors") val floors: List<FloorEntry> = emptyList()
+) {
+    /** 층 번호 순으로 정렬된 층 목록. 저장 순서에 기대지 않는다. */
+    fun floorsInOrder(): List<FloorEntry> = floors.sortedBy { it.floor }
+
+    fun totalGiftCount(): Int = floors.sumOf { it.giftIds.size }
+
+    companion object {
+        /** 한 시간을 넘으면 H:MM:SS, 아니면 MM:SS. */
+        fun formatElapsed(elapsedMs: Long): String {
+            val total = (elapsedMs / 1000L).coerceAtLeast(0L)
+            val hours = total / 3600L
+            val minutes = (total % 3600L) / 60L
+            val seconds = total % 60L
+            return if (hours > 0L) {
+                "%d:%02d:%02d".format(hours, minutes, seconds)
+            } else {
+                "%02d:%02d".format(minutes, seconds)
+            }
+        }
+    }
+}
+
+data class RunRecordStore(
+    @SerializedName("records") val records: List<RunRecord> = emptyList()
+)

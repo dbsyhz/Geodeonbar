@@ -40,6 +40,8 @@ import com.limbus.giftoverlay.model.RoutePreset
 import com.limbus.giftoverlay.model.RunState
 import com.limbus.giftoverlay.ocr.ScreenAnalyzer
 import com.limbus.giftoverlay.ocr.ScreenAnalyzer.ScreenKind
+import com.limbus.giftoverlay.data.RunRecordRepository
+import com.limbus.giftoverlay.model.RunRecord
 import com.limbus.giftoverlay.overlay.GiftOverlayManager
 import com.limbus.giftoverlay.util.ScreenLayoutCalculator
 import kotlinx.coroutines.CoroutineScope
@@ -81,6 +83,9 @@ class OverlayCaptureService : Service() {
         private const val MIN_FRAME_INTERVAL_MS = 200L
 
         /** 어느 화면인지 못 알아본 프레임이 이만큼 연속되면 그때만 숨긴다. */
+        /** 기록의 경과 시간만 갱신하는 최소 간격 */
+        private const val RECORD_TOUCH_INTERVAL_MS = 30_000L
+
         private const val UNKNOWN_HIDE_STREAK = 8
 
         /** dHash 해밍거리가 이 이하면 '같은 화면'으로 보고 OCR 을 건너뛴다. */
@@ -156,6 +161,7 @@ class OverlayCaptureService : Service() {
 
     private lateinit var repository: PackRepository
     private lateinit var routeRepository: RoutePresetRepository
+    private lateinit var recordRepository: RunRecordRepository
     private var activePreset: RoutePreset = RoutePreset()
     private lateinit var overlayManager: GiftOverlayManager
 
@@ -164,6 +170,12 @@ class OverlayCaptureService : Service() {
 
     /** 판이 끝났을 때의 최종 경과 시간. null 이면 아직 진행 중이다. */
     private var runFinishedElapsedMs: Long? = null
+
+    /** 진행 중인 판의 기록. 1층 진입에서 만들어지고 판이 도는 동안 덮어쓴다. */
+    private var activeRecord: RunRecord? = null
+
+    /** 기록에 경과 시간을 마지막으로 반영한 시각. 파일 쓰기를 30초에 한 번으로 묶는다. */
+    private var lastRecordTouchAtMs: Long = 0L
     private lateinit var analyzer: ScreenAnalyzer
 
     private var mediaProjection: MediaProjection? = null
@@ -260,6 +272,7 @@ class OverlayCaptureService : Service() {
         super.onCreate()
         repository = PackRepository(this).also { it.ensureDefaultFilesAndLoad() }
         routeRepository = RoutePresetRepository(this)
+        recordRepository = RunRecordRepository(this)
         activePreset = routeRepository.getSelectedPreset()
         overlayManager = GiftOverlayManager(this, repository)
         analyzer = ScreenAnalyzer(repository)
@@ -318,6 +331,10 @@ class OverlayCaptureService : Service() {
                 overlayManager.hideAll()
                 runStartedAtMs = 0L
                 runFinishedElapsedMs = null
+                // 진행 중이던 기록은 지우지 않는다. 마지막으로 측정된 시간까지
+                // 남은 '중도 포기한 판'으로 기록 탭에 남는다.
+                activeRecord = null
+                lastRecordTouchAtMs = 0L
                 updateNotification("새 판 초기화 완료 · 1층 진입 대기 중")
             }
 
@@ -588,8 +605,15 @@ class OverlayCaptureService : Service() {
             }
             // 시간 측정을 멈춘다. 기록은 알림에 남아 다음 판이 시작될 때까지 보인다.
             if (runStartedAtMs != 0L && runFinishedElapsedMs == null) {
-                runFinishedElapsedMs = SystemClock.elapsedRealtime() - runStartedAtMs
+                val finalElapsed = SystemClock.elapsedRealtime() - runStartedAtMs
+                runFinishedElapsedMs = finalElapsed
+                activeRecord?.let { rec ->
+                    runCatching {
+                        recordRepository.save(rec.copy(elapsedMs = finalElapsed, cleared = true))
+                    }
+                }
             }
+            activeRecord = null
             if (hadRunData) {
                 updateNotification("새 판 자동 초기화 완료")
             }
@@ -598,11 +622,14 @@ class OverlayCaptureService : Service() {
 
         var stateChanged = false
 
+        touchRecordElapsed()
+
         if (result.newlyAcquiredGiftIds.isNotEmpty()) {
             val merged = runState.acquiredGiftIds + result.newlyAcquiredGiftIds
             if (merged != runState.acquiredGiftIds) {
                 runState = runState.copy(acquiredGiftIds = merged)
                 stateChanged = true
+                recordFloorProgress(result.newlyAcquiredGiftIds)
             }
         }
 
@@ -656,6 +683,7 @@ class OverlayCaptureService : Service() {
                     currentPackId = newPackId
                 )
                 stateChanged = true
+                recordFloorProgress(emptySet())
             }
         }
 
@@ -669,6 +697,10 @@ class OverlayCaptureService : Service() {
                 if (runStartedAtMs == 0L || runFinishedElapsedMs != null) {
                     runStartedAtMs = SystemClock.elapsedRealtime()
                     runFinishedElapsedMs = null
+                    lastRecordTouchAtMs = 0L
+                    activeRecord = runCatching {
+                        recordRepository.startRun(activePreset.name)
+                    }.getOrNull()
                     updateNotification("1층 진입 · 시간 측정 시작")
                 }
             }
@@ -856,6 +888,42 @@ class OverlayCaptureService : Service() {
             .addAction(0, "새 판 초기화", resetIntent)
             .addAction(0, "종료", stopIntent)
             .build()
+    }
+
+    /**
+     * 진행 중인 기록에 현재 층의 팩과 새로 먹은 기프트를 합쳐 저장한다.
+     * 층을 아직 모르면 적을 자리가 없으므로 건너뛴다.
+     */
+    private fun recordFloorProgress(newGiftIds: Collection<String>) {
+        val record = activeRecord ?: return
+        val floor = runState.currentFloor ?: return
+        val elapsed = if (runStartedAtMs != 0L) {
+            SystemClock.elapsedRealtime() - runStartedAtMs
+        } else {
+            record.elapsedMs
+        }
+        val updated = recordRepository
+            .mergeFloor(record, floor, runState.currentPackId, newGiftIds)
+            .copy(elapsedMs = elapsed)
+        activeRecord = updated
+        lastRecordTouchAtMs = SystemClock.elapsedRealtime()
+        runCatching { recordRepository.save(updated) }
+    }
+
+    /**
+     * 층도 기프트도 안 바뀐 채 오래 플레이하면(긴 전투 등) 기록의 경과 시간이
+     * 멈춰 버린다. 중도 포기 시 보여 줄 '마지막으로 측정된 시간'이 너무 옛날이
+     * 되지 않도록 30초에 한 번 시간만 갱신한다.
+     */
+    private fun touchRecordElapsed() {
+        val record = activeRecord ?: return
+        if (runStartedAtMs == 0L || runFinishedElapsedMs != null) return
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastRecordTouchAtMs < RECORD_TOUCH_INTERVAL_MS) return
+        lastRecordTouchAtMs = now
+        val updated = record.copy(elapsedMs = now - runStartedAtMs)
+        activeRecord = updated
+        runCatching { recordRepository.save(updated) }
     }
 
     /** 한 시간을 넘으면 H:MM:SS, 아니면 MM:SS. */
