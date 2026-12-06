@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+
+    <group android:name="beam_group">
+        <path
+            android:name="beam_path"
+            android:fillColor="#FFE08A"
+            android:fillAlpha="0.55"
+            android:pathData="M76,63 L99,45 L99,91 L76,73 Z" />
+    </group>
+
+    <path android:fillColor="#D4A559" android:pathData="M19,56 L40,45 L60,54 L60,88 L29,88 Z" />
+    <path android:fillColor="#D4A559" android:pathData="M63,60 L77,53 L77,83 L63,76 Z" />
+
+    <group android:name="mid_gear" android:pivotX="44.5" android:pivotY="73.5">
+        <path android:fillColor="#16110E" android:pathData="M54.20,77.52 L48.52,83.20 L40.48,83.20 L34.80,77.52 L34.80,69.48 L40.48,63.80 L48.52,63.80 L54.20,69.48 Z" />
+        <path android:fillColor="#D4A559" android:pathData="M51.71,76.48 L47.48,80.71 L41.52,80.71 L37.29,76.48 L37.29,70.52 L41.52,66.29 L47.48,66.29 L51.71,70.52 Z" />
+        <path android:fillColor="#16110E" android:pathData="M48.20,75.03 L46.03,77.20 L42.97,77.20 L40.80,75.03 L40.80,71.97 L42.97,69.80 L46.03,69.80 L48.20,71.97 Z" />
+    </group>
+
+    <group android:name="left_reel" android:pivotX="23.5" android:pivotY="46.5">
+        <path android:fillColor="#16110E" android:pathData="M39.39,53.08 L30.08,62.39 L16.92,62.39 L7.61,53.08 L7.61,39.92 L16.92,30.61 L30.08,30.61 L39.39,39.92 Z" />
+        <path android:fillColor="#D4A559" android:pathData="M37.36,52.24 L29.24,60.36 L17.76,60.36 L9.64,52.24 L9.64,40.76 L17.76,32.64 L29.24,32.64 L37.36,40.76 Z" />
+        <path android:fillColor="#16110E" android:pathData="M31.81,49.94 L26.94,54.81 L20.06,54.81 L15.19,49.94 L15.19,43.06 L20.06,38.19 L26.94,38.19 L31.81,43.06 Z" />
+        <path android:strokeColor="#D4A559" android:strokeWidth="2.4" android:pathData="M23.5,36.5 L23.5,56.5 M13.5,46.5 L33.5,46.5" />
+        <path android:fillColor="#D4A559" android:pathData="M27.38,48.11 L25.11,50.38 L21.89,50.38 L19.62,48.11 L19.62,44.89 L21.89,42.62 L25.11,42.62 L27.38,44.89 Z" />
+    </group>
+
+    <group android:name="right_reel" android:pivotX="54.0" android:pivotY="31.5">
+        <path android:fillColor="#16110E" android:pathData="M74.14,39.84 L62.34,51.64 L45.66,51.64 L33.86,39.84 L33.86,23.16 L45.66,11.36 L62.34,11.36 L74.14,23.16 Z" />
+        <path android:fillColor="#D4A559" android:pathData="M71.92,38.92 L61.42,49.42 L46.58,49.42 L36.08,38.92 L36.08,24.08 L46.58,13.58 L61.42,13.58 L71.92,24.08 Z" />
+        <path android:fillColor="#16110E" android:pathData="M65.09,36.09 L58.59,42.59 L49.41,42.59 L42.91,36.09 L42.91,26.91 L49.41,20.41 L58.59,20.41 L65.09,26.91 Z" />
+        <path android:strokeColor="#D4A559" android:strokeWidth="2.6" android:pathData="M54.0,18.5 L54.0,44.5 M41.0,31.5 L67.0,31.5" />
+        <path android:fillColor="#D4A559" android:pathData="M59.17,33.64 L56.14,36.67 L51.86,36.67 L48.83,33.64 L48.83,29.36 L51.86,26.33 L56.14,26.33 L59.17,29.36 Z" />
+    </group>
+</vector>

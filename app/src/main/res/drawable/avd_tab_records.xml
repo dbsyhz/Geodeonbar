@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_tab_records">
+    <target android:name="left_reel" android:animation="@animator/anim_reel_cw_fast" />
+    <target android:name="right_reel" android:animation="@animator/anim_reel_cw_slow" />
+    <target android:name="mid_gear" android:animation="@animator/anim_gear_ccw" />
+    <target android:name="beam_path" android:animation="@animator/anim_beam_flicker" />
+</animated-vector>

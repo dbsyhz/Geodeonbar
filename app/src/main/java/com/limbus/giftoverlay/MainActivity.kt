@@ -7,6 +7,7 @@ import android.content.Intent
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.res.ColorStateList
+import android.graphics.drawable.AnimatedVectorDrawable
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
@@ -202,6 +203,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** 영사기는 색을 입히지 않고 꺼진 쪽만 흐리게 둔다. 금색 결을 살리려고. */
+    private fun startRecordsProjector() {
+        binding.tabRecordsIcon.alpha = 1f
+        (binding.tabRecordsIcon.drawable as? AnimatedVectorDrawable)?.let {
+            if (!it.isRunning) it.start()
+        }
+    }
+
+    private fun stopRecordsProjector() {
+        binding.tabRecordsIcon.alpha = 0.5f
+        (binding.tabRecordsIcon.drawable as? AnimatedVectorDrawable)?.reset()
+    }
+
     private fun stopMainTabFlame() {
         flameAnimator?.cancel()
         flameAnimator = null
@@ -241,8 +255,13 @@ class MainActivity : AppCompatActivity() {
         binding.tabRecordsText.setTextColor(recordsColor)
         // 아이콘도 글자와 같은 색으로 따라가게 한다
         binding.tabMainIcon.imageTintList = ColorStateList.valueOf(mainColor)
-        binding.tabRecordsIcon.imageTintList = ColorStateList.valueOf(recordsColor)
-        if (showRecords) stopMainTabFlame() else startMainTabFlame()
+        if (showRecords) {
+            stopMainTabFlame()
+            startRecordsProjector()
+        } else {
+            stopRecordsProjector()
+            startMainTabFlame()
+        }
         if (showRecords) reloadRecords()
     }
 

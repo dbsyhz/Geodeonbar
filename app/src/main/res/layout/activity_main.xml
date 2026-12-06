@@ -361,14 +361,14 @@
             android:orientation="horizontal"
             android:paddingHorizontal="18dp">
 
+            <!-- 영사기. 탭이 켜지면 릴과 기어가 돌고 빔이 깜빡인다. -->
             <ImageView
                 android:id="@+id/tabRecordsIcon"
-                android:layout_width="17dp"
-                android:layout_height="17dp"
+                android:layout_width="21dp"
+                android:layout_height="21dp"
                 android:layout_marginEnd="7dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_tab_clock"
-                android:tint="#9C8A6E" />
+                android:src="@drawable/avd_tab_records" />
 
             <TextView
                 android:id="@+id/tabRecordsText"
