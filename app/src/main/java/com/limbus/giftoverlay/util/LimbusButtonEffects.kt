@@ -22,6 +22,20 @@ object LimbusButtonEffects {
     private const val DEFAULT_CORNER_DP = 7f
 
     /**
+     * 누름 그림이 따로 있는 뷰(독 탭 등)에 진동만 붙인다.
+     * 글로우를 씌우면 셀렉터가 그리는 모양 위에 사각형이 겹친다.
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    fun attachHapticOnly(view: View) {
+        view.setOnTouchListener { v, event ->
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            }
+            false
+        }
+    }
+
+    /**
      * 뷰 트리 안의 모든 MaterialButton에 불타오르는 엠버 글로우 + 탄성 바운스 애니메이션을 일괄 적용합니다.
      */
     fun applyToAllButtons(root: View) {

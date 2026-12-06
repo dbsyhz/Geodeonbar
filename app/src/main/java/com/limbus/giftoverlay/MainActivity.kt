@@ -149,6 +149,9 @@ class MainActivity : AppCompatActivity() {
 
         binding.tabMain.setOnClickListener { selectTab(showRecords = false) }
         binding.tabRecords.setOnClickListener { selectTab(showRecords = true) }
+        // 누름 모양은 셀렉터가 그리므로 진동만 따로 붙인다
+        LimbusButtonEffects.attachHapticOnly(binding.tabMain)
+        LimbusButtonEffects.attachHapticOnly(binding.tabRecords)
         selectTab(showRecords = false)
     }
 
