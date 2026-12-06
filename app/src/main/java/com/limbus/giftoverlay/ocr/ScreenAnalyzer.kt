@@ -299,10 +299,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         //      위 팩 선택 ROI 가 같은 가로 띠를 이미 덮으므로 OCR 을 더 돌리지 않는다.
         //      (victoryHeader 의 붉은/금색 강조 필터로는 브라스 바까지 함께 흰색으로 날아가 읽히지 않는다)
         if (skipObsCheck && packHeaderText.contains("선택지")) {
-            return DetectionResult(
-                screen = ScreenKind.EVENT_SCENE,
-                debugSummary = "이벤트 선택지 화면"
-            )
+            return eventSceneResult(frame, rois)
         }
 
         // 4) 화면 우하단 버튼 영역 한 번으로 '노드 입장'과 '전투 배치'를 함께 가른다.
@@ -325,10 +322,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             }
             // 이벤트·연출 화면: 같은 자리에 'SKIP' 버튼이 크게 뜬다
             if (enterText.contains("SKIP", ignoreCase = true)) {
-                return DetectionResult(
-                    screen = ScreenKind.EVENT_SCENE,
-                    debugSummary = "이벤트/연출 화면"
-                )
+                return eventSceneResult(frame, rois)
             }
             if (enterText.contains("입장")) {
                 return DetectionResult(
@@ -629,6 +623,54 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         )
         autoLevelPaint.colorFilter = ColorMatrixColorFilter(autoLevelMatrix)
         return autoLevelPaint
+    }
+
+    /**
+     * 이벤트 화면. 결과로 기프트를 주는 경우가 있어 보상 카드를 함께 본다.
+     *
+     * 모든 이벤트 프레임에서 OCR 을 더 돌리지 않도록, 보상 카드의 빨간 이름판을
+     * 픽셀로 먼저 검사한다. 실측 붉은 비율은 보상 화면 0.458, 선택지·팝업·맵·
+     * 보유 목록은 모두 0.003 이하라 넉넉히 갈린다.
+     */
+    private suspend fun eventSceneResult(frame: Bitmap, rois: ScreenLayoutCalculator.OcrRois): DetectionResult {
+        if (!hasRewardPlate(frame, rois.eventRewardPlate)) {
+            return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트/연출 화면")
+        }
+        val cardText = recognizeRect(frame, rois.eventRewardCard, boostContrast = true)
+        if (!cardText.contains("획득")) {
+            return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트/연출 화면")
+        }
+        val gift = repository.matchGiftFromOcr(cardText)
+            ?: return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트 보상: 이름 인식 실패")
+        return DetectionResult(
+            screen = ScreenKind.EVENT_SCENE,
+            newlyAcquiredGiftIds = setOf(gift.id),
+            debugSummary = "이벤트 보상 획득: ${gift.name}"
+        )
+    }
+
+    /** 보상 카드의 빨간 이름판이 있는지 픽셀로만 본다. */
+    private fun hasRewardPlate(frame: Bitmap, rect: Rect): Boolean {
+        val w = rect.width()
+        val h = rect.height()
+        if (w <= 0 || h <= 0) return false
+        var red = 0
+        var seen = 0
+        val stepX = (w / 24).coerceAtLeast(1)
+        val stepY = (h / 10).coerceAtLeast(1)
+        var y = rect.top
+        while (y < rect.bottom) {
+            var x = rect.left
+            while (x < rect.right) {
+                val px = frame.getPixel(x, y)
+                val r = Color.red(px)
+                if (r > 95 && r - Color.green(px) > 45 && r - Color.blue(px) > 45) red++
+                seen++
+                x += stepX
+            }
+            y += stepY
+        }
+        return seen > 0 && red.toFloat() / seen >= 0.15f
     }
 
     private fun isOwnedTabActive(frame: Bitmap, rect: Rect): Boolean {

@@ -109,7 +109,11 @@ object ScreenLayoutCalculator {
         val enterButton: Rect,
         val victoryHeader: Rect,
         /** 하단 인격(덱) 바. OCR 용이 아니라 그대로 잘라 저장하는 영역이다. */
-        val partyBar: Rect
+        val partyBar: Rect,
+        /** 이벤트 결과 보상 카드의 빨간 이름판. 픽셀 검사용이라 OCR 하지 않는다. */
+        val eventRewardPlate: Rect,
+        /** 이벤트 결과 보상 카드의 제목줄과 이름판. '기프트 ○○ 획득!' 이 들어 있다. */
+        val eventRewardCard: Rect
     )
 
     fun getSafeMetrics(context: Context): SafeMetrics {
@@ -340,7 +344,11 @@ object ScreenLayoutCalculator {
             victoryHeader = clampRect(cx + refW * 0.05f, h * 0.05f, rightAnchor, h * 0.27f),
             // 1080p 실측: 인격 육각 테두리가 y=921~1039, x=333~2006.
             // 체력·레벨 숫자까지 들어오도록 아래위를 조금 넉넉히 잡는다.
-            partyBar = clampRect(cx - refW * 0.45f, h * 0.840f, cx + refW * 0.45f, h * 0.970f)
+            partyBar = clampRect(cx - refW * 0.45f, h * 0.840f, cx + refW * 0.45f, h * 0.970f),
+            // 이벤트 결과 화면의 보상 카드. 우측 패널에 'E.G.O 기프트 ○○ 획득!' 과
+            // 빨간 이름판이 같이 뜬다. 1080p 실측: 제목줄 y≈465, 이름판 x 1630~1895 y 528~582.
+            eventRewardPlate = clampRect(cx + refW * 0.235f, h * 0.485f, cx + refW * 0.382f, h * 0.542f),
+            eventRewardCard = clampRect(cx + refW * 0.065f, h * 0.400f, cx + refW * 0.415f, h * 0.555f)
         )
     }
 }
