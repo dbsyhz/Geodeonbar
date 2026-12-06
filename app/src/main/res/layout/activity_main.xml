@@ -226,14 +226,17 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:background="@drawable/bg_rivet_status"
+                    android:background="@drawable/bg_status_row"
+                    android:drawableStart="@drawable/ic_status_dot"
+                    android:drawablePadding="8dp"
+                    android:drawableTint="#E05050"
                     android:gravity="center"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="9dp"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="8dp"
                     android:includeFontPadding="false"
                     android:text="대기 중"
-                    android:textColor="#D9C3A0"
-                    android:textSize="15sp" />
+                    android:textColor="#C9B9A2"
+                    android:textSize="14sp" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
@@ -284,39 +287,44 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:background="@drawable/bg_bottom_bar"
+        android:gravity="center"
         android:orientation="horizontal"
         android:paddingHorizontal="14dp"
-        android:paddingTop="22dp"
-        android:paddingBottom="10dp">
+        android:paddingTop="16dp"
+        android:paddingBottom="12dp">
 
         <TextView
             android:id="@+id/tabMain"
-            android:layout_width="0dp"
-            android:layout_height="46dp"
-            android:layout_marginEnd="8dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_rivet_btn_amber"
-            android:drawablePadding="6dp"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/bg_tab_active"
+            android:drawableStart="@drawable/ic_tab_home"
+            android:drawablePadding="7dp"
+            android:drawableTint="#FFEBD6"
             android:fontFamily="@font/limbus_title"
             app:fontFamily="@font/limbus_title"
             android:gravity="center"
+            android:paddingHorizontal="20dp"
             android:text="메인화면"
-            android:textColor="#F4DAA2"
-            android:textSize="15sp" />
+            android:textColor="#FFEBD6"
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/tabRecords"
-            android:layout_width="0dp"
-            android:layout_height="46dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_rivet_btn_dark"
-            android:drawablePadding="6dp"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_tab_idle"
+            android:drawableStart="@drawable/ic_tab_clock"
+            android:drawablePadding="7dp"
+            android:drawableTint="#9C8A6E"
             android:fontFamily="@font/limbus_title"
             app:fontFamily="@font/limbus_title"
             android:gravity="center"
+            android:paddingHorizontal="20dp"
             android:text="기록"
             android:textColor="#9C8A6E"
-            android:textSize="15sp" />
+            android:textSize="14sp" />
     </LinearLayout>
 
     <com.limbus.giftoverlay.util.TrainIntroView

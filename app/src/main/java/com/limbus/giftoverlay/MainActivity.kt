@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
@@ -42,7 +43,7 @@ import java.io.File
 class MainActivity : AppCompatActivity() {
 
     companion object {
-        private val TAB_ACTIVE_COLOR = 0xFFF4DAA2.toInt()
+        private val TAB_ACTIVE_COLOR = 0xFFFFEBD6.toInt()
         private val TAB_IDLE_COLOR = 0xFF9C8A6E.toInt()
         private var introPlayed = false
     }
@@ -74,9 +75,9 @@ class MainActivity : AppCompatActivity() {
                 putExtra(OverlayCaptureService.EXTRA_SIZE_PROGRESS, currentSizeProgress)
             }
             ContextCompat.startForegroundService(this, intent)
-            binding.tvStatus.text = "실행 중"
+            setStatus("실행 중", running = true)
         } else {
-            binding.tvStatus.text = "대기 중"
+            setStatus("대기 중", running = false)
         }
     }
 
@@ -148,18 +149,31 @@ class MainActivity : AppCompatActivity() {
         selectTab(showRecords = false)
     }
 
+    /** 상태 표시줄. 앞의 점은 돌고 있으면 초록, 아니면 붉게 둔다. */
+    private fun setStatus(text: String, running: Boolean) {
+        binding.tvStatus.text = text
+        binding.tvStatus.compoundDrawableTintList = ColorStateList.valueOf(
+            if (running) 0xFF6FBF73.toInt() else 0xFFE05050.toInt()
+        )
+    }
+
     /** 선택된 탭은 앰버 프레임, 나머지는 어두운 프레임. 앱의 다른 버튼과 같은 리소스다. */
     private fun selectTab(showRecords: Boolean) {
         binding.pageMain.visibility = if (showRecords) View.GONE else View.VISIBLE
         binding.pageRecords.visibility = if (showRecords) View.VISIBLE else View.GONE
         binding.tabMain.setBackgroundResource(
-            if (showRecords) R.drawable.bg_rivet_btn_dark else R.drawable.bg_rivet_btn_amber
+            if (showRecords) R.drawable.bg_tab_idle else R.drawable.bg_tab_active
         )
         binding.tabRecords.setBackgroundResource(
-            if (showRecords) R.drawable.bg_rivet_btn_amber else R.drawable.bg_rivet_btn_dark
+            if (showRecords) R.drawable.bg_tab_active else R.drawable.bg_tab_idle
         )
-        binding.tabMain.setTextColor(if (showRecords) TAB_IDLE_COLOR else TAB_ACTIVE_COLOR)
-        binding.tabRecords.setTextColor(if (showRecords) TAB_ACTIVE_COLOR else TAB_IDLE_COLOR)
+        val mainColor = if (showRecords) TAB_IDLE_COLOR else TAB_ACTIVE_COLOR
+        val recordsColor = if (showRecords) TAB_ACTIVE_COLOR else TAB_IDLE_COLOR
+        binding.tabMain.setTextColor(mainColor)
+        binding.tabRecords.setTextColor(recordsColor)
+        // 아이콘도 글자와 같은 색으로 따라가게 한다
+        binding.tabMain.compoundDrawableTintList = ColorStateList.valueOf(mainColor)
+        binding.tabRecords.compoundDrawableTintList = ColorStateList.valueOf(recordsColor)
         if (showRecords) reloadRecords()
     }
 
@@ -229,7 +243,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnStopService.setOnClickListener {
             startService(Intent(this, OverlayCaptureService::class.java).setAction(OverlayCaptureService.ACTION_STOP))
-            binding.tvStatus.text = "중지됨"
+            setStatus("중지됨", running = false)
         }
 
         binding.btnResetRun.setOnClickListener {
