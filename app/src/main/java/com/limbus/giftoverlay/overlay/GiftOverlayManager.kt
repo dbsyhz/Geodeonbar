@@ -332,7 +332,7 @@ class GiftOverlayManager(
                     gravity = Gravity.CENTER
                     text = gift.name.take(3)
                     textSize = 12f
-                    typeface = runCatching { ResourcesCompat.getFont(context, R.font.limbus_body) }.getOrNull() ?: Typeface.DEFAULT
+                    typeface = runCatching { ResourcesCompat.getFont(context, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT
                     setTextColor(
                         when {
                             isAcquired -> Color.parseColor("#FFA8C2A4")

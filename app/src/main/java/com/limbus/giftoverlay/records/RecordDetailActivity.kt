@@ -281,7 +281,7 @@ class RecordDetailActivity : AppCompatActivity() {
             ?: Typeface.DEFAULT_BOLD
 
     private fun bodyFont(): Typeface =
-        runCatching { ResourcesCompat.getFont(this, R.font.limbus_body) }.getOrNull()
+        runCatching { ResourcesCompat.getFont(this, R.font.limbus_title) }.getOrNull()
             ?: Typeface.DEFAULT
 
     override fun onDestroy() {

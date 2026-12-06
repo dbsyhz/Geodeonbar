@@ -43,8 +43,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
-        android:fontFamily="@font/limbus_body"
-        app:fontFamily="@font/limbus_body"
+        android:fontFamily="@font/limbus_title"
+        app:fontFamily="@font/limbus_title"
         android:text="진행 중"
         android:textColor="#9C8A6E"
         android:textSize="12sp" />

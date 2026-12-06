@@ -23,12 +23,11 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Download Limbus Company Korean fonts (KOTRA Bold + KOTRA Gothic)
+      - name: Download Korean font (KOTRA Bold)
         run: |
           mkdir -p app/src/main/res/font
           python3 -m pip install --quiet fonttools
           curl -fSL --retry 3 "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-10-21@1.1/KOTRA_BOLD-Bold.woff" -o /tmp/kotra_bold.woff
-          curl -fSL --retry 3 "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-10-21@1.0/KOTRA_GOTHIC.woff" -o /tmp/kotra_gothic.woff
           python3 - << 'PYEOF'
           from fontTools.ttLib import TTFont
 
@@ -41,7 +40,6 @@ jobs:
               print(f"Converted {src} -> {dst} (glyphs={len(cmap)})")
 
           convert_woff_to_ttf("/tmp/kotra_bold.woff", "app/src/main/res/font/limbus_title.ttf")
-          convert_woff_to_ttf("/tmp/kotra_gothic.woff", "app/src/main/res/font/limbus_body.ttf")
           PYEOF
           ls -lh app/src/main/res/font/
 
