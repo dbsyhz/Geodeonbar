@@ -303,8 +303,8 @@
 
     </FrameLayout>
 
-    <!-- 바탕 없이 패널 바로 아래 떠 있는 알약 두 개.
-         남는 높이를 이 줄이 받아 두되 알약은 위에 붙여, 패널이 커지면
+    <!-- 떠 있는 독. 놋쇠 껍데기 안에 탭 두 개가 앉는다.
+         남는 높이를 이 줄이 받아 두되 독은 위에 붙여, 패널이 커지면
          밀려나는 대신 이 줄이 먼저 줄어들게 한다. -->
     <LinearLayout
         android:layout_width="match_parent"
@@ -312,82 +312,97 @@
         android:layout_weight="1"
         android:gravity="top|center_horizontal"
         android:orientation="horizontal"
-        android:paddingHorizontal="14dp"
+        android:paddingHorizontal="16dp"
         android:paddingTop="14dp"
-        android:paddingBottom="20dp">
+        android:paddingBottom="18dp">
 
         <LinearLayout
-            android:id="@+id/tabMain"
-            android:layout_width="wrap_content"
-            android:layout_height="44dp"
-            android:layout_marginEnd="10dp"
-            android:background="@drawable/bg_tab_active"
-            android:clickable="true"
-            android:focusable="true"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_floating_dock_shell"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="20dp">
+            android:orientation="horizontal">
 
-            <!-- 기관차. 탭이 켜지면 연기가 피어오르고 차체가 덜컹거린다. -->
-            <ImageView
-                android:id="@+id/tabMainIcon"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_marginEnd="7dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_train_idle" />
+            <LinearLayout
+                android:id="@+id/tabMain"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_weight="1"
+                android:background="@drawable/sel_floating_dock_tab"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/tabMainText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/limbus_title"
-                app:fontFamily="@font/limbus_title"
-                android:includeFontPadding="false"
-                android:text="메인화면"
-                android:textColor="#FFEBD6"
-                android:textSize="15.5sp" />
-        </LinearLayout>
+                <!-- 기관차. 탭이 켜지면 연기가 피어오르고 차체가 덜컹거린다. -->
+                <ImageView
+                    android:id="@+id/tabMainIcon"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginEnd="7dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_train_idle" />
 
-        <LinearLayout
-            android:id="@+id/tabRecords"
-            android:layout_width="wrap_content"
-            android:layout_height="44dp"
-            android:background="@drawable/bg_tab_idle"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="20dp">
+                <TextView
+                    android:id="@+id/tabMainText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/limbus_title"
+                    app:fontFamily="@font/limbus_title"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="메인화면"
+                    android:textColor="#FFEBD6"
+                    android:textSize="15.5sp" />
+            </LinearLayout>
 
-            <!-- 영사기. 탭이 켜지면 릴과 기어가 돌고 빔이 깜빡인다. -->
-            <ImageView
-                android:id="@+id/tabRecordsIcon"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_marginEnd="7dp"
-                android:contentDescription="@null"
-                android:src="@drawable/avd_tab_records" />
+            <View
+                android:layout_width="6dp"
+                android:layout_height="1dp" />
 
-            <TextView
-                android:id="@+id/tabRecordsText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/limbus_title"
-                app:fontFamily="@font/limbus_title"
-                android:includeFontPadding="false"
-                android:text="기록"
-                android:textColor="#9C8A6E"
-                android:textSize="15.5sp" />
+            <LinearLayout
+                android:id="@+id/tabRecords"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_weight="1"
+                android:background="@drawable/sel_floating_dock_tab"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <!-- 영사기. 탭이 켜지면 릴과 기어가 돌고 빔이 깜빡인다. -->
+                <ImageView
+                    android:id="@+id/tabRecordsIcon"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginEnd="7dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/avd_tab_records" />
+
+                <TextView
+                    android:id="@+id/tabRecordsText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/limbus_title"
+                    app:fontFamily="@font/limbus_title"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="기록"
+                    android:textColor="#9C8A6E"
+                    android:textSize="15.5sp" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
+</LinearLayout>
+
+    <!-- 화면 전체를 덮는 연출. 세로 줄 밖에 둬야 자리를 안 먹는다. -->
     <com.limbus.giftoverlay.util.TrainIntroView
         android:id="@+id/trainIntroView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:elevation="20dp"
         android:visibility="gone" />
-</LinearLayout>
 
 </FrameLayout>

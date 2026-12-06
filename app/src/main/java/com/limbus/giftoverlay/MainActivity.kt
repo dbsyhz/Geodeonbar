@@ -149,9 +149,6 @@ class MainActivity : AppCompatActivity() {
 
         binding.tabMain.setOnClickListener { selectTab(showRecords = false) }
         binding.tabRecords.setOnClickListener { selectTab(showRecords = true) }
-        val tabRadiusPx = 22f * resources.displayMetrics.density
-        LimbusButtonEffects.attachFlameEffectToView(binding.tabMain, tabRadiusPx)
-        LimbusButtonEffects.attachFlameEffectToView(binding.tabRecords, tabRadiusPx)
         selectTab(showRecords = false)
     }
 
@@ -212,12 +209,9 @@ class MainActivity : AppCompatActivity() {
     private fun selectTab(showRecords: Boolean) {
         binding.pageMain.visibility = if (showRecords) View.GONE else View.VISIBLE
         binding.pageRecords.visibility = if (showRecords) View.VISIBLE else View.GONE
-        binding.tabMain.setBackgroundResource(
-            if (showRecords) R.drawable.bg_tab_idle else R.drawable.bg_tab_active
-        )
-        binding.tabRecords.setBackgroundResource(
-            if (showRecords) R.drawable.bg_tab_active else R.drawable.bg_tab_idle
-        )
+        // 독 탭은 눌림/선택/기본을 셀렉터가 알아서 고른다.
+        binding.tabMain.isSelected = !showRecords
+        binding.tabRecords.isSelected = showRecords
         val mainColor = if (showRecords) TAB_IDLE_COLOR else TAB_ACTIVE_COLOR
         val recordsColor = if (showRecords) TAB_ACTIVE_COLOR else TAB_IDLE_COLOR
         binding.tabMainText.setTextColor(mainColor)
