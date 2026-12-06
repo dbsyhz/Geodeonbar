@@ -11,5 +11,23 @@
     <style name="Widget.Geodeonbar.Button" parent="Widget.Material3.Button">
         <item name="android:fontFamily">@font/limbus_title</item>
         <item name="fontFamily">@font/limbus_title</item>
+
+        <!-- 글씨를 가로세로 가운데로.
+             includeFontPadding 를 끄지 않으면 글꼴이 권하는 위아래 여백이
+             짝이 맞지 않아 글씨가 한쪽으로 쏠린다. -->
+        <item name="android:gravity">center</item>
+        <item name="android:textAlignment">center</item>
+        <item name="android:includeFontPadding">false</item>
+
+        <!-- 머티리얼 기본값은 위아래 6dp 씩을 바탕에서 떼어 낸다. 42dp 버튼이면
+             판이 30dp 로 줄어 선언한 높이와 어긋난다. -->
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+
+        <!-- 좌우 24dp 는 한글 네 자만 넣어도 자리가 모자란다. -->
+        <item name="android:paddingLeft">8dp</item>
+        <item name="android:paddingRight">8dp</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
     </style>
 </resources>
