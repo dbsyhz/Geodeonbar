@@ -348,6 +348,7 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_floating_dock_shell"
             android:gravity="center_vertical"
+            android:measureWithLargestChild="true"
             android:orientation="horizontal"
             android:paddingHorizontal="5dp"
             android:paddingVertical="4dp">
@@ -356,6 +357,7 @@
                 android:id="@+id/tabMain"
                 android:layout_width="wrap_content"
                 android:layout_height="42dp"
+                android:layout_weight="1"
                 android:background="@drawable/sel_floating_dock_tab"
                 android:clickable="true"
                 android:focusable="true"
@@ -389,6 +391,7 @@
                 android:id="@+id/tabRecords"
                 android:layout_width="wrap_content"
                 android:layout_height="42dp"
+                android:layout_weight="1"
                 android:background="@drawable/sel_floating_dock_tab"
                 android:clickable="true"
                 android:focusable="true"
