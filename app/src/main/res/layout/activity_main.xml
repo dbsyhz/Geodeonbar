@@ -21,7 +21,7 @@
         android:id="@+id/pageMain"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginBottom="78dp"
+        android:layout_marginBottom="74dp"
         android:clipToPadding="false"
         android:fillViewport="true"
         android:fitsSystemWindows="true"
@@ -30,10 +30,11 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center"
+            android:gravity="bottom|center_horizontal"
             android:orientation="vertical"
             android:paddingHorizontal="24dp"
-            android:paddingVertical="24dp">
+            android:paddingTop="24dp"
+            android:paddingBottom="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -255,7 +256,7 @@
             android:layout_height="match_parent"
             android:layout_marginHorizontal="14dp"
             android:layout_marginTop="56dp"
-            android:layout_marginBottom="88dp"
+            android:layout_marginBottom="74dp"
             android:background="@drawable/bg_rivet_panel"
             android:padding="12dp">
 
@@ -280,18 +281,16 @@
         </FrameLayout>
     </LinearLayout>
 
-    <!-- 탭도 앱의 다른 버튼과 같은 리벳 버튼을 쓴다. 선택된 쪽은 앰버 프레임.
-         바 자체는 테두리를 위쪽에만 둬서 본문과 갈라 준다. -->
+    <!-- 바탕 없이 패널 바로 아래 떠 있는 알약 두 개. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:background="@drawable/bg_bottom_bar"
         android:gravity="center"
         android:orientation="horizontal"
         android:paddingHorizontal="14dp"
-        android:paddingTop="16dp"
-        android:paddingBottom="12dp">
+        android:paddingTop="14dp"
+        android:paddingBottom="20dp">
 
         <TextView
             android:id="@+id/tabMain"
