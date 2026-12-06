@@ -46,20 +46,25 @@ data class RunRecord(
     fun totalGiftCount(): Int = floors.sumOf { it.giftIds.size }
 
     /**
-     * 층마다 머문 시간. 다음 층에 들어선 시각과의 차이이고,
+     * 층마다 머문 시간. 바로 다음 층에 들어선 시각과의 차이이고,
      * 마지막 층은 판이 끝난 시각까지다.
-     * 진입 시각이 없는 층은 null 을 넣는다.
+     *
+     * 진입 시각이 없는 층은 랩이 없다. 바로 다음 층의 시각이 없을 때도
+     * 랩이 없는 것으로 친다. 빈 층을 건너뛰고 재면 두 층이 합쳐진 값이
+     * 나와서, 없는 값을 비워 두는 쪽이 낫다.
      */
     fun lapsByFloor(): Map<Int, Long?> {
         val ordered = floorsInOrder()
         return ordered.mapIndexed { index, entry ->
             val start = entry.enteredAtMs
             if (start < 0L) return@mapIndexed entry.floor to null
-            val nextStart = ordered.drop(index + 1)
-                .firstOrNull { it.enteredAtMs >= 0L }
-                ?.enteredAtMs
-                ?: elapsedMs
-            val lap = nextStart - start
+            val next = ordered.getOrNull(index + 1)
+            val end = when {
+                next == null -> elapsedMs                 // 마지막 층
+                next.enteredAtMs >= 0L -> next.enteredAtMs
+                else -> return@mapIndexed entry.floor to null
+            }
+            val lap = end - start
             entry.floor to (if (lap > 0L) lap else null)
         }.toMap()
     }
