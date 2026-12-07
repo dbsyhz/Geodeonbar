@@ -647,7 +647,26 @@ class PackRepository(private val context: Context) {
     /**
      * OCR 결과 문자열에서 가장 유사한 에고기프트를 찾습니다.
      */
-    fun matchGiftFromOcr(ocrText: String): GiftData? {
+    /**
+     * OCR 문자열에서 가장 유사한 에고기프트를 찾는다.
+     *
+     * [preferPackId] 를 주면 그 팩의 기프트부터 본다. 획득 팝업은 지금 층의
+     * 팩에서 나오므로, 후보가 200개에서 대여섯 개로 줄어든다. 글자가 조금
+     * 깨져도 비슷한 이름끼리 헷갈릴 일이 그만큼 적다. 그 팩에서 못 찾으면
+     * 전체에서 다시 찾는다. 상점의 통상 기프트처럼 팩 밖에서 오는 경우가
+     * 있어 여기서 끊지는 않는다.
+     */
+    fun matchGiftFromOcr(ocrText: String, preferPackId: String? = null): GiftData? {
+        if (preferPackId != null) {
+            val pack = config.packs.firstOrNull { it.packId == preferPackId }
+            if (pack != null) {
+                matchGiftIn(listOf(pack), ocrText)?.let { return it }
+            }
+        }
+        return matchGiftIn(config.packs, ocrText)
+    }
+
+    private fun matchGiftIn(packs: List<PackData>, ocrText: String): GiftData? {
         val normFull = normalize(ocrText)
         val lines = ocrText.lines().map { normalize(it) }.filter { it.length >= 2 }
         if (normFull.length < 2) return null
@@ -655,7 +674,7 @@ class PackRepository(private val context: Context) {
         var bestGift: GiftData? = null
         var bestScore = Int.MAX_VALUE
 
-        for (pack in config.packs) {
+        for (pack in packs) {
             for (gift in pack.gifts) {
                 val candidates = (listOf(gift.name) + gift.aliases).map { normalize(it) }
                 for (cand in candidates) {
