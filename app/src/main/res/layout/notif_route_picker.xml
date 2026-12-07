@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   알림 안에서 루트를 고르는 목록. 알림의 큰 보기 자리에만 쓴다.
-  색과 글꼴은 시스템 알림을 따라가게 두어야 밝은 테마에서도 읽힌다.
+  글자 색은 알림용 글자 모양에 맡긴다. 앱 테마에서 가져오면 알림 배경과
+  어긋나 묻힌다.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -16,8 +17,7 @@
         android:paddingHorizontal="4dp"
         android:paddingBottom="4dp"
         android:text="루트 선택"
-        android:textColor="?android:attr/textColorSecondary"
-        android:textSize="12sp" />
+        android:textAppearance="@style/TextAppearance.Compat.Notification.Info" />
 
     <LinearLayout
         android:id="@+id/routeRows"

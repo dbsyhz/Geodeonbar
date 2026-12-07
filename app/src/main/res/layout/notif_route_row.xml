@@ -1,13 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 목록 한 줄. 줄 전체가 누름 대상이다. -->
+<!--
+  목록 한 줄. 줄 전체가 누름 대상이다.
+
+  글자 색을 앱 테마(?android:attr/textColorPrimary)에서 가져오면 안 된다.
+  이 레이아웃은 알림 그늘 안에서 그려지는데, 앱 테마가 밝은 쪽이면 검은
+  글자가 잡혀 어두운 알림 배경에 묻힌다. 알림용 글자 모양을 쓰면 시스템이
+  알림 배경에 맞는 색을 넣어 준다.
+-->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/routeRowText"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?android:attr/selectableItemBackground"
     android:ellipsize="end"
     android:maxLines="1"
     android:paddingHorizontal="4dp"
     android:paddingVertical="9dp"
-    android:textColor="?android:attr/textColorPrimary"
-    android:textSize="15sp" />
+    android:textAppearance="@style/TextAppearance.Compat.Notification.Title" />
