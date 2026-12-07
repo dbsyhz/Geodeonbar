@@ -295,7 +295,13 @@ class RecordDetailActivity : AppCompatActivity() {
         return faces
     }
 
-    /** 6x2 격자를 칸 수대로 나눈다. */
+    /**
+     * 6x2 격자를 칸 수대로 나누되, 칸마다 인격 그림만 남게 더 좁힌다.
+     *
+     * 칸 전체를 그대로 쓰면 게임이 그려 둔 금색 장식 테두리와 동기화 갈매기,
+     * 별 배지, Lv, 인격 이름까지 따라 들어온다. 작게 줄여 놓으면 뭉개진
+     * 덩어리로 보여서 눈에 덜 띄지만, 그림 하나하나가 엉성해 보이는 원인이다.
+     */
     private fun sliceGrid(full: Bitmap): List<Bitmap> {
         val cols = ScreenLayoutCalculator.DECK_CARD_COLUMNS
         val rows = ScreenLayoutCalculator.PARTY_SLOT_COUNT / cols
@@ -305,10 +311,25 @@ class RecordDetailActivity : AppCompatActivity() {
             full.recycle()
             return emptyList()
         }
+        val insetX = (ScreenLayoutCalculator.DECK_FACE_LEFT * cellW).toInt()
+        val insetY = (ScreenLayoutCalculator.DECK_FACE_TOP * cellH).toInt()
+        val faceW = ((ScreenLayoutCalculator.DECK_FACE_RIGHT -
+            ScreenLayoutCalculator.DECK_FACE_LEFT) * cellW).toInt()
+            .coerceIn(1, cellW - insetX)
+        val faceH = ((ScreenLayoutCalculator.DECK_FACE_BOTTOM -
+            ScreenLayoutCalculator.DECK_FACE_TOP) * cellH).toInt()
+            .coerceIn(1, cellH - insetY)
+
         val faces = ArrayList<Bitmap>(ScreenLayoutCalculator.PARTY_SLOT_COUNT)
         for (i in 0 until ScreenLayoutCalculator.PARTY_SLOT_COUNT) {
             runCatching {
-                Bitmap.createBitmap(full, (i % cols) * cellW, (i / cols) * cellH, cellW, cellH)
+                Bitmap.createBitmap(
+                    full,
+                    (i % cols) * cellW + insetX,
+                    (i / cols) * cellH + insetY,
+                    faceW,
+                    faceH
+                )
             }.getOrNull()?.let { faces.add(it) }
         }
         full.recycle()

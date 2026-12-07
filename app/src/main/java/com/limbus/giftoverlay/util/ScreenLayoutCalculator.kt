@@ -110,6 +110,23 @@ object ScreenLayoutCalculator {
     }
 
     /** 덱 편성 화면의 카드 배치. 6칸씩 두 줄. */
+    /**
+     * 덱 카드 한 장에서 인격 그림만 남기는 창. 카드 폭·높이 대비 비율이다.
+     *
+     * 2340x1080 실측. 카드 한 장이 229x340 이고, 그 안에 게임이 자기 UI 를
+     * 그려 둔다. 금색 장식 테두리가 사방 최대 20px, 왼쪽 위 동기화 갈매기가
+     * y 52px 까지, 오른쪽 위 별 배지와 +0 과 검은 네모가 x 155px 부터,
+     * 아래쪽 Lv 과 인격 이름이 y 210px 부터다. 이 창은 그 전부를 바깥에 둔다.
+     *
+     * 테두리 안에 테두리가 생기지 않도록, 저장은 카드 전체로 해 두고
+     * 보여 줄 때만 이 창으로 좁힌다. 나중에 창을 다시 잡아도 기록을
+     * 새로 찍을 필요가 없다.
+     */
+    const val DECK_FACE_LEFT = 0.110f
+    const val DECK_FACE_TOP = 0.170f
+    const val DECK_FACE_RIGHT = 0.655f
+    const val DECK_FACE_BOTTOM = 0.585f
+
     const val DECK_CARD_COLUMNS = 6
 
     /**
