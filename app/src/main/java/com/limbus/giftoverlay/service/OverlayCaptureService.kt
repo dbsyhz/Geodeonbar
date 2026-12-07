@@ -35,6 +35,7 @@ import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import com.limbus.giftoverlay.BuildConfig
 import com.limbus.giftoverlay.R
+import com.limbus.giftoverlay.util.DiagnosticLog
 import com.limbus.giftoverlay.MainActivity
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.data.RoutePresetRepository
@@ -733,10 +734,20 @@ class OverlayCaptureService : Service() {
             else -> DECIDED_RECHECK_MS
         }
 
-        // OCR 판정 근거를 디버그 빌드에서만 기록 (판정이 바뀐 순간에만 1줄, 릴리스에서는 실행되지 않음)
-        if (BuildConfig.DEBUG && result.debugSummary.isNotBlank() && result.debugSummary != lastDebugSummary) {
-            lastDebugSummary = result.debugSummary
-            Log.d(TAG, result.debugSummary)
+        // OCR 판정 근거를 디버그 빌드에서만 기록. 릴리스에서는 실행되지 않는다.
+        //
+        // 파일에는 매 판정을 적는다. 바뀐 순간만 적으면 "팝업을 아예 못 봤다"와
+        // "보고도 딴 화면으로 봤다"가 구분되지 않는다. 검사 사이 시간 간격이
+        // 보여야 둘을 가를 수 있다.
+        if (BuildConfig.DEBUG) {
+            if (result.debugSummary.isNotBlank() && result.debugSummary != lastDebugSummary) {
+                lastDebugSummary = result.debugSummary
+                Log.d(TAG, result.debugSummary)
+            }
+            DiagnosticLog.write(
+                this,
+                "${result.screen}  멈춤=${if (frameStill) "y" else "n"} 차이=$hashDistance  ${result.debugSummary}"
+            )
         }
 
         applyDetection(result, frameStill)

@@ -17,15 +17,19 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
+import android.view.Gravity
 import android.view.View
 import android.view.animation.DecelerateInterpolator
+import android.widget.LinearLayout
 import android.widget.SeekBar
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.content.res.ResourcesCompat
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.data.RoutePresetRepository
 import com.limbus.giftoverlay.data.RunRecordRepository
@@ -34,6 +38,7 @@ import com.limbus.giftoverlay.records.RunRecordAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.limbus.giftoverlay.databinding.ActivityMainBinding
 import com.limbus.giftoverlay.service.OverlayCaptureService
+import com.limbus.giftoverlay.util.DiagnosticLog
 import com.limbus.giftoverlay.util.LimbusButtonEffects
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
@@ -120,6 +125,59 @@ class MainActivity : AppCompatActivity() {
         handleAutoStartIntent(intent)
         checkGitHubAutoUpdate()
         checkAppReleaseUpdate()
+        addDiagnosticButton()
+    }
+
+    /**
+     * 진단 기록 공유 버튼. 디버그 빌드에서만 붙인다.
+     *
+     * 레이아웃 XML 은 건드리지 않고 여기서 붙인다. 릴리스 화면에는 이 버튼이
+     * 존재하지도 않는다.
+     */
+    private fun addDiagnosticButton() {
+        if (!DiagnosticLog.enabled) return
+        val panel = binding.tvStatus.parent as? LinearLayout ?: return
+        val density = resources.displayMetrics.density
+        val button = TextView(this).apply {
+            text = "진단 기록 보내기"
+            gravity = Gravity.CENTER
+            setBackgroundResource(R.drawable.bg_btn_normal)
+            setTextColor(0xFFF4DAA2.toInt())
+            textSize = 15f
+            typeface = ResourcesCompat.getFont(this@MainActivity, R.font.limbus_title)
+            setPadding(
+                (density * 14f).toInt(), (density * 10f).toInt(),
+                (density * 14f).toInt(), (density * 10f).toInt()
+            )
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).also { it.topMargin = (density * 10f).toInt() }
+            setOnClickListener { shareDiagnosticLog() }
+            setOnLongClickListener {
+                DiagnosticLog.clear(this@MainActivity)
+                Toast.makeText(this@MainActivity, "진단 기록을 비웠습니다", Toast.LENGTH_SHORT).show()
+                true
+            }
+        }
+        panel.addView(button)
+        LimbusButtonEffects.attachFlameEffectToView(button, 4f * density)
+    }
+
+    private fun shareDiagnosticLog() {
+        val file = DiagnosticLog.file(this)
+        if (!file.exists() || file.length() == 0L) {
+            Toast.makeText(this, "아직 기록이 없습니다", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        runCatching { startActivity(Intent.createChooser(send, "진단 기록 보내기")) }
+            .onFailure { Toast.makeText(this, "공유할 앱이 없습니다", Toast.LENGTH_SHORT).show() }
     }
 
     override fun onResume() {

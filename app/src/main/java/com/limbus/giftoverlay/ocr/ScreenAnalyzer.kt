@@ -219,7 +219,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             if (!isPopupSentence && looksLikeRewardSelect(acqHeaderText)) {
                 return DetectionResult(
                     screen = ScreenKind.REWARD_SELECT,
-                    debugSummary = "보상 기프트 선택 화면"
+                    debugSummary = "보상 기프트 선택 화면 | 제목읽기='${titleText.take(40)}' 머리글='${acqHeaderText.take(60)}'"
                 )
             }
 
@@ -270,7 +270,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             if (isPopupSentence) {
                 return DetectionResult(
                     screen = ScreenKind.GIFT_ACQUIRE,
-                    debugSummary = "획득 팝업이나 이름·아이콘 모두 못 읽음"
+                    debugSummary = "획득 팝업이나 이름·아이콘 모두 못 읽음 | 제목읽기='${titleText.take(40)}'"
                 )
             }
         }
