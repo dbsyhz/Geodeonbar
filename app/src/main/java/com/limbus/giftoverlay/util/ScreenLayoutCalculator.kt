@@ -116,18 +116,20 @@ object ScreenLayoutCalculator {
      * 2340x1080 실측. 카드 한 장이 229x340 이고, 그 안에 게임이 자기 UI 를
      * 그려 둔다. 금색 장식 테두리가 사방 최대 20px, 왼쪽 위 동기화 갈매기가
      * y 52px 까지, 아래쪽 Lv 과 인격 이름이 y 210px 부터다. 오른쪽 위
-     * 별 배지는 열두 장 중 가장 왼쪽으로 나온 것이 x 163px(0.712)이고,
-     * 그 아래 +0 과 검은 네모는 x 191px(0.834)부터다. 이 창은 그 전부를
-     * 바깥에 두면서, 인물이 가운데 오도록 오른쪽으로 당겨 잡았다.
+     * 별 배지는 열두 장 중 가장 왼쪽으로 나온 것이 x 163px(0.712)이지만
+     * 세로로는 0.18 까지만 내려오고, 그 아래 +0 과 검은 네모는
+     * x 191px(0.834)부터다. 그래서 위를 0.175 로 내려 별 배지를 피하고
+     * 오른쪽은 검은 네모 앞 0.800 까지 당겨, 인물이 가운데 오게 했다.
+     * 오른쪽 여유는 0.034(약 8px) 라 여기가 거의 한계다.
      *
      * 테두리 안에 테두리가 생기지 않도록, 저장은 카드 전체로 해 두고
      * 보여 줄 때만 이 창으로 좁힌다. 나중에 창을 다시 잡아도 기록을
      * 새로 찍을 필요가 없다.
      */
-    const val DECK_FACE_LEFT = 0.200f
-    const val DECK_FACE_TOP = 0.170f
-    const val DECK_FACE_RIGHT = 0.745f
-    const val DECK_FACE_BOTTOM = 0.585f
+    const val DECK_FACE_LEFT = 0.255f
+    const val DECK_FACE_TOP = 0.175f
+    const val DECK_FACE_RIGHT = 0.800f
+    const val DECK_FACE_BOTTOM = 0.590f
 
     const val DECK_CARD_COLUMNS = 6
 
