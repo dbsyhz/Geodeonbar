@@ -46,6 +46,15 @@ class RecordDetailActivity : AppCompatActivity() {
         /** 덱을 한 줄에 몇 명씩 놓을지 */
         private const val PARTY_PER_ROW = 6
 
+        /**
+         * 인격 칸을 세로로 늘리는 배수.
+         *
+         * 한 줄에 여섯이라 가로는 패널 폭에 막혀 더 키울 수 없다. 칸을
+         * 키우려면 세로로 늘리는 수밖에 없다. 잘라 온 그림은 그대로 두고
+         * 칸만 높여서 채운다.
+         */
+        private const val PARTY_CELL_STRETCH = 4f / 3f
+
         /** 층 카드의 팩 커버 높이(dp) */
         private const val COVER_HEIGHT_DP = 72f
 
@@ -447,7 +456,9 @@ class RecordDetailActivity : AppCompatActivity() {
         val available = (resources.displayMetrics.widthPixels - sideInset).coerceAtLeast(240)
         val cellW = ((available - gap * (PARTY_PER_ROW - 1)) / PARTY_PER_ROW).coerceAtLeast(16)
         val first = faces.first()
-        val cellH = (cellW * first.height / first.width.coerceAtLeast(1)).coerceAtLeast(16)
+        val cellH = (cellW * first.height * PARTY_CELL_STRETCH / first.width.coerceAtLeast(1))
+            .toInt()
+            .coerceAtLeast(16)
 
         var row: LinearLayout? = null
         faces.forEachIndexed { index, face ->
