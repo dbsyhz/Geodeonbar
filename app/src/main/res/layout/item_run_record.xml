@@ -36,6 +36,18 @@
             android:text="00:00"
             android:textColor="#F7D070"
             android:textSize="19sp" />
+
+        <!-- 길게 누르기만으로는 지울 수 있는 줄 모른다. 눈에 보이게 둔다. -->
+        <ImageView
+            android:id="@+id/btnDeleteRecord"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="6dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="기록 삭제"
+            android:padding="7dp"
+            android:src="@drawable/ic_record_delete"
+            android:tint="#8A7256" />
     </LinearLayout>
 
     <TextView
@@ -50,9 +62,12 @@
         android:textSize="13.5sp" />
 
     <HorizontalScrollView
+        android:id="@+id/packScroll"
+        android:clickable="true"
+        android:focusable="true"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="7dp"
         android:scrollbars="none">
 
         <LinearLayout

@@ -1,8 +1,10 @@
 package com.limbus.giftoverlay.records
 
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -38,6 +40,8 @@ class RunRecordAdapter(
         val time: TextView = view.findViewById(R.id.tvRecordTime)
         val sub: TextView = view.findViewById(R.id.tvRecordSub)
         val strip: LinearLayout = view.findViewById(R.id.packStrip)
+        val packScroll: HorizontalScrollView = view.findViewById(R.id.packScroll)
+        val delete: ImageView = view.findViewById(R.id.btnDeleteRecord)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -66,14 +70,28 @@ class RunRecordAdapter(
         holder.sub.text = "$state · 기프트 ${record.totalGiftCount()}개 · " +
             dateFormat.format(Date(record.startedAtEpochMs))
 
-        holder.itemView.setOnClickListener { onClick(record) }
-        holder.itemView.setOnLongClickListener {
+        // 팩 띠는 가로 스크롤이라 그 위를 누르면 행까지 눌림이 가지 않는다.
+        // 띠와 그 안쪽에도 같은 동작을 달아 어디를 눌러도 들어가게 한다.
+        val open = View.OnClickListener { v ->
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            onClick(record)
+        }
+        val remove = View.OnLongClickListener { v ->
+            v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             onLongClick(record)
             true
         }
+        for (v in arrayOf(holder.itemView, holder.packScroll, holder.strip)) {
+            v.setOnClickListener(open)
+            v.setOnLongClickListener(remove)
+        }
+        holder.delete.setOnClickListener { v ->
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            onLongClick(record)
+        }
 
         // 팩 커버는 195x360 세로 비율이다. 그 비율을 유지한 작은 썸네일로 줄 세운다.
-        val thumbH = (density * 52f).toInt()
+        val thumbH = (density * 35f).toInt()
         val thumbW = (thumbH * 195f / 360f).toInt()
         holder.strip.removeAllViews()
 
@@ -84,11 +102,13 @@ class RunRecordAdapter(
         for (entry in record.floorsInOrder()) {
             val iv = ImageView(ctx).apply {
                 layoutParams = LinearLayout.LayoutParams(thumbW, thumbH).also {
-                    it.marginEnd = (density * 5f).toInt()
+                    it.marginEnd = (density * 4f).toInt()
                 }
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 setBackgroundColor(0xFF1E1E26.toInt())
                 contentDescription = "${entry.floor}층"
+                setOnClickListener(open)
+                setOnLongClickListener(remove)
             }
             holder.strip.addView(iv)
 

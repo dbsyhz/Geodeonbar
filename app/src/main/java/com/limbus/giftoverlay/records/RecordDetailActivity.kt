@@ -1,6 +1,10 @@
 package com.limbus.giftoverlay.records
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
 import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.os.Bundle
@@ -153,11 +157,11 @@ class RecordDetailActivity : AppCompatActivity() {
         }
 
         // 왼쪽: 그 층에서 고른 팩 커버
-        val coverH = (density * 108f).toInt()
+        val coverH = (density * 72f).toInt()
         val coverW = (coverH * 195f / 360f).toInt()
         val cover = ImageView(this).apply {
             layoutParams = LinearLayout.LayoutParams(coverW, coverH).also {
-                it.marginEnd = (density * 12f).toInt()
+                it.marginEnd = (density * 10f).toInt()
             }
             scaleType = ImageView.ScaleType.CENTER_CROP
             setBackgroundColor(0xFF1E1E26.toInt())
@@ -224,15 +228,86 @@ class RecordDetailActivity : AppCompatActivity() {
 
     /** 덱 바에서 인격 그림 12장만 잘라 돌려준다. 원본은 잘라낸 뒤 버린다. */
     private fun sliceFaces(full: Bitmap): List<Bitmap> {
+        val lifted = autoLevel(full)
         val faces = ArrayList<Bitmap>(ScreenLayoutCalculator.PARTY_SLOT_COUNT)
         for (i in 0 until ScreenLayoutCalculator.PARTY_SLOT_COUNT) {
-            val r = ScreenLayoutCalculator.partyFaceRect(i, full.width, full.height) ?: continue
+            val r = ScreenLayoutCalculator.partyFaceRect(i, lifted.width, lifted.height) ?: continue
             runCatching {
-                Bitmap.createBitmap(full, r.left, r.top, r.width(), r.height())
+                Bitmap.createBitmap(lifted, r.left, r.top, r.width(), r.height())
             }.getOrNull()?.let { faces.add(it) }
         }
+        if (lifted !== full) lifted.recycle()
         full.recycle()
         return faces
+    }
+
+    /**
+     * 인격 바는 게임 화면이 어두울 때 찍히면 그대로 어둡게 남는다.
+     * 밝기 분포의 2~98% 구간을 펴고 채도를 조금 올린다. 이미 밝게 찍힌
+     * 그림은 늘릴 폭이 없어 그대로 돌려보낸다.
+     */
+    private fun autoLevel(src: Bitmap): Bitmap {
+        val w = src.width
+        val h = src.height
+        if (w < 8 || h < 8) return src
+        val step = (minOf(w, h) / 120).coerceAtLeast(1)
+        val hist = IntArray(256)
+        var total = 0
+        val row = IntArray(w)
+        var y = 0
+        while (y < h) {
+            src.getPixels(row, 0, w, 0, y, w, 1)
+            var x = 0
+            while (x < w) {
+                val p = row[x]
+                val l = ((p shr 16 and 0xFF) * 299 +
+                    (p shr 8 and 0xFF) * 587 +
+                    (p and 0xFF) * 114) / 1000
+                hist[l]++
+                total++
+                x += step
+            }
+            y += step
+        }
+        if (total == 0) return src
+
+        var acc = 0
+        var lo = 0
+        val loCut = (total * 0.02f).toInt()
+        for (i in 0..255) {
+            acc += hist[i]
+            if (acc >= loCut) { lo = i; break }
+        }
+        acc = 0
+        var hi = 255
+        val hiCut = (total * 0.98f).toInt()
+        for (i in 0..255) {
+            acc += hist[i]
+            if (acc >= hiCut) { hi = i; break }
+        }
+        if (hi - lo < 12) return src
+        val scale = (236f / (hi - lo)).coerceIn(1f, 2.9f)
+        if (scale <= 1.03f) return src
+        val shift = -lo * scale + 6f
+
+        val matrix = ColorMatrix(
+            floatArrayOf(
+                scale, 0f, 0f, 0f, shift,
+                0f, scale, 0f, 0f, shift,
+                0f, 0f, scale, 0f, shift,
+                0f, 0f, 0f, 1f, 0f
+            )
+        )
+        matrix.postConcat(ColorMatrix().apply { setSaturation(1.18f) })
+
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        Canvas(out).drawBitmap(
+            src, 0f, 0f,
+            Paint(Paint.FILTER_BITMAP_FLAG).apply {
+                colorFilter = ColorMatrixColorFilter(matrix)
+            }
+        )
+        return out
     }
 
     /** 6개씩 두 줄. 칸 크기는 패널 안쪽 너비에서 직접 계산해 비율을 지킨다. */
