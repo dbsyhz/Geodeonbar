@@ -114,6 +114,12 @@ class OverlayCaptureService : Service() {
         /** 팩 하이라이트를 거두기까지 필요한 연속 판정 실패 횟수 */
         private const val PACK_HIDE_UNKNOWN_STREAK = 2
 
+        /**
+         * 테두리가 떠 있을 때 화면이 이만큼(64비트 중) 달라지면 팩 선택을 떠난 것으로 본다.
+         * 화면 전환은 절반 넘게 뒤집히고, 카드 불꽃 같은 잔움직임은 여기까지 못 온다.
+         */
+        private const val PACK_LEAVE_DHASH_JUMP = 14
+
         /** 화면이 그대로여도 이 간격마다 한 번은 다시 판정한다(안전망). */
         private const val DECIDED_RECHECK_MS = 2_000L
 
@@ -640,7 +646,18 @@ class OverlayCaptureService : Service() {
         val hash = computeDHash(bitmap)
         // 직전 프레임과 사실상 같으면 화면이 멈춘 것이다. 팩 선택 화면의 카드가
         // 날아 들어오는 중에는 이 값이 false 라서, 강조 테두리를 아직 띄우지 않는다.
-        val frameStill = hasLastDHash && hammingDistance(hash, lastDHash) <= DHASH_TOLERANCE
+        val hashDistance = if (hasLastDHash) hammingDistance(hash, lastDHash) else 64
+        val frameStill = hasLastDHash && hashDistance <= DHASH_TOLERANCE
+
+        // 테두리가 떠 있는데 화면이 확 바뀌었으면 팩을 고르고 떠난 것이다.
+        // 글자를 읽어 확인할 때까지 기다리면 한 박자 늦게 사라지므로 먼저 거둔다.
+        // 아직 팩 선택이었다면 바로 다음 판정에서 같은 자리에 다시 뜬다.
+        if (packHighlightActive && hashDistance >= PACK_LEAVE_DHASH_JUMP) {
+            withContext(Dispatchers.Main) {
+                overlayManager.hidePackHighlights()
+            }
+        }
+
         if (frameStill && now < nextForcedAnalyzeAtMs) {
             return
         }
@@ -862,7 +879,11 @@ class OverlayCaptureService : Service() {
             } else {
                 packUnknownStreak = PACK_HIDE_UNKNOWN_STREAK
             }
-            if (packUnknownStreak >= PACK_HIDE_UNKNOWN_STREAK) {
+            // 깜빡임을 막으려고 두 번 연달아야 거두게 해 뒀지만, 그건 화면이
+            // 그대로인데 판정만 흔들린 경우에 필요한 것이다. 화면이 방금 바뀌었다면
+            // 흔들린 게 아니라 떠난 것이므로 한 번에 거둔다.
+            val needStreak = if (frameStill) PACK_HIDE_UNKNOWN_STREAK else 1
+            if (packUnknownStreak >= needStreak) {
                 packHighlightActive = false
                 packUnknownStreak = 0
                 withContext(Dispatchers.Main) {

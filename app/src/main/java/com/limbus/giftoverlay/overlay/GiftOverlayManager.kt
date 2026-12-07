@@ -149,7 +149,8 @@ class GiftOverlayManager(
         }
     }
 
-    private fun hidePackHighlights() {
+    /** 팩 강조 테두리만 거둔다. 기프트 오버레이는 건드리지 않는다. */
+    fun hidePackHighlights() {
         for (v in packHighlightViews) {
             v.stopShimmer()
             runCatching { windowManager.removeView(v) }
