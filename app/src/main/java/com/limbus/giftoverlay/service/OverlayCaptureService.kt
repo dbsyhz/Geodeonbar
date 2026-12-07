@@ -882,7 +882,16 @@ class OverlayCaptureService : Service() {
             // pack 이 null -> 기프트 목록이 비어 showOrUpdate 가 오버레이를 숨긴다.
             // 2층 이상에서는 직전 층의 팩이 남아 증상이 가려지지만, 1층은 테마팩 선택
             // 화면에서 상태를 비우고 시작하므로 되돌릴 값이 없어 끝까지 안 뜬다.
-            val newPackId = result.detectedPackId ?: runState.currentPackId
+            //
+            // 다만 층이 바뀌었다면 이야기가 다르다. 직전 층의 팩은 더 이상
+            // 맞는 값이 아닌데, 그대로 끌고 가면 새 층 기록에 그 팩이 박힌다.
+            // 5층과 6층이 똑같은 팩으로 남던 원인이다. 층이 넘어가면 비워 두고,
+            // 그 층의 팩을 실제로 읽었을 때 채운다.
+            val floorChanged = result.detectedFloor != null &&
+                runState.currentFloor != null &&
+                result.detectedFloor != runState.currentFloor
+            val newPackId = result.detectedPackId
+                ?: if (floorChanged) null else runState.currentPackId
             if (newPackId != runState.currentPackId ||
                 (result.detectedFloor != null && result.detectedFloor != runState.currentFloor)
             ) {
