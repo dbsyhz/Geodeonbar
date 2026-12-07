@@ -240,7 +240,8 @@ class RouteListActivity : AppCompatActivity() {
         val packCount = slot.floors.size
 
         binding.tvSummaryTitle.text = displayName
-        binding.tvSummaryMeta.text = if (packCount > 0) "${packCount}팩 설정됨" else "비어 있음"
+        // 팩 수는 아래 슬롯 줄에도, 팩 그림 수로도 이미 보인다. 제목 옆에서
+        // 자리만 차지해 긴 이름이 잘렸다.
         binding.btnEditRoute.text = if (packCount > 0) "수정" else "루트 설정"
 
         // 빈 슬롯이면 내보내기 버튼 흐리게 표시

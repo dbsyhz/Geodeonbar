@@ -61,15 +61,6 @@
                         android:textColor="#F4DAA2"
                         android:textSize="23.5sp" />
 
-                    <TextView
-                        android:id="@+id/tvSummaryMeta"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:text="비어 있음"
-                        android:textColor="#B89B6D"
-                        android:textSize="17sp" />
-
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnResetRoute"
                         android:layout_width="34dp"
