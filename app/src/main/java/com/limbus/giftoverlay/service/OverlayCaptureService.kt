@@ -739,18 +739,28 @@ class OverlayCaptureService : Service() {
         // 파일에는 매 판정을 적는다. 바뀐 순간만 적으면 "팝업을 아예 못 봤다"와
         // "보고도 딴 화면으로 봤다"가 구분되지 않는다. 검사 사이 시간 간격이
         // 보여야 둘을 가를 수 있다.
-        if (BuildConfig.DEBUG) {
-            if (result.debugSummary.isNotBlank() && result.debugSummary != lastDebugSummary) {
-                lastDebugSummary = result.debugSummary
-                Log.d(TAG, result.debugSummary)
-            }
-            DiagnosticLog.write(
-                this,
-                "${result.screen}  멈춤=${if (frameStill) "y" else "n"} 차이=$hashDistance  ${result.debugSummary}"
-            )
+        if (BuildConfig.DEBUG && result.debugSummary.isNotBlank() &&
+            result.debugSummary != lastDebugSummary
+        ) {
+            lastDebugSummary = result.debugSummary
+            Log.d(TAG, result.debugSummary)
         }
 
         applyDetection(result, frameStill)
+
+        // 판정이 상태에 어떻게 반영됐는지까지 남긴다. 읽은 값과 그 결과로
+        // 바뀐 층·팩을 나란히 봐야 "잘못 읽었다"와 "읽은 값이 상태에 잘못
+        // 들어갔다"를 가를 수 있다. 그래서 applyDetection 뒤에 적는다.
+        if (BuildConfig.DEBUG) {
+            val pack = repository.getPackById(runState.currentPackId)
+            DiagnosticLog.write(
+                this,
+                "${result.screen} 멈춤=${if (frameStill) "y" else "n"} 차이=$hashDistance" +
+                    " | 읽음: ${result.debugSummary}" +
+                    " | 상태: ${runState.currentFloor ?: "?"}층 ${pack?.packName ?: "팩없음"}" +
+                    " 보유${runState.acquiredGiftIds.size}"
+            )
+        }
 
         // 덱 편성 화면에서는 카드 그림을 떠 둔다. 하단 인격 바(칸당 53x48)보다
         // 네 배 크다. 아직 판이 시작되지 않았으므로 들고 있다가 시작할 때 붙인다.
