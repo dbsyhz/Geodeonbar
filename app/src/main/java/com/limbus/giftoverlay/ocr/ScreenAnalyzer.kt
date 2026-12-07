@@ -329,7 +329,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             val detectedSlots = mutableListOf<DetectedPackSlot>()
             val seenIds = mutableSetOf<String>()
             for ((text, boxInFrame) in blocks) {
-                val matched = repository.matchPackFromOcr(text) ?: continue
+                val matched = repository.matchPackFromOcr(text, packSelectFloor) ?: continue
                 if (seenIds.add(matched.packId)) {
                     val cxPx = boxInFrame.exactCenterX()
                     detectedSlots.add(
@@ -409,7 +409,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             )
         }
         val parsedFloor = floorRegex.find(mapText)?.groupValues?.getOrNull(1)?.toIntOrNull()?.takeIf { it in 1..15 }
-        val parsedPack = repository.matchPackFromOcr(mapText)
+        // 층을 함께 넘겨 그 층에 나올 수 없는 팩은 후보에서 뺀다.
+        val parsedPack = repository.matchPackFromOcr(mapText, parsedFloor)
         if (mapText.contains("탐사") || (parsedFloor != null && parsedPack != null)) {
             // 보유 판정은 '보유' 탭이 선택된 E.G.O 기프트 목록에서만 한다.
             // 좌상단 기프트 바를 아이콘 대조하던 방식은 오탐이 있어 제거했다.

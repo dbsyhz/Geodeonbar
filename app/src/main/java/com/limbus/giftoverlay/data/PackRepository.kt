@@ -588,7 +588,27 @@ class PackRepository(private val context: Context) {
     /**
      * OCR 결과 문자열에서 가장 유사한 테마팩을 찾습니다. (띄어쓰기·특수문자·미세 오타 허용)
      */
-    fun matchPackFromOcr(ocrText: String): PackData? {
+    /**
+     * OCR 문자열에서 테마팩을 찾는다.
+     *
+     * [floor] 를 주면 그 층에 나올 수 있는 팩만 후보로 본다. packs.json 이
+     * 팩마다 등장 가능한 층을 들고 있다. 예를 들어 '한 봄 밤의 꿈 2' 는
+     * 11~15 층 전용이라 1 층에서는 나올 수 없는데, 층을 안 보고 글자만
+     * 맞추다 보니 1 층 기록에 그 팩이 박히는 일이 있었다.
+     *
+     * 그 층에 가능한 팩이 하나도 없으면(데이터가 비었거나 층을 모르면)
+     * 전체에서 찾는다.
+     */
+    fun matchPackFromOcr(ocrText: String, floor: Int? = null): PackData? {
+        val pool = if (floor != null) {
+            config.packs.filter { it.floors.isEmpty() || floor in it.floors }
+        } else {
+            config.packs
+        }
+        return matchPackIn(if (pool.isEmpty()) config.packs else pool, ocrText)
+    }
+
+    private fun matchPackIn(packs: List<PackData>, ocrText: String): PackData? {
         val cleaned = ocrText.replace(Regex("""\d{1,2}\s*층\s*탐사\s*중?"""), "")
         val lines = (ocrText.lines() + cleaned.lines())
             .map { normalize(it) }
@@ -601,7 +621,7 @@ class PackRepository(private val context: Context) {
         var bestFuzzyPack: PackData? = null
         var bestScore = Int.MAX_VALUE
 
-        for (pack in config.packs) {
+        for (pack in packs) {
             val candidates = (listOf(pack.packName) + pack.aliases).map { normalize(it) }
             for (cand in candidates) {
                 if (cand.isEmpty()) continue

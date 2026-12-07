@@ -1256,8 +1256,14 @@ class OverlayCaptureService : Service() {
         } else {
             record.elapsedMs
         }
+        // 마지막 안전망. 그 층에 나올 수 없는 팩이면 기록에 적지 않는다.
+        // 층을 모르는 프레임에서 읽힌 팩이 엉뚱한 층에 박히는 것을 막는다.
+        val packIdForFloor = runState.currentPackId?.takeIf { id ->
+            val pack = repository.getPackById(id)
+            pack == null || pack.floors.isEmpty() || floor in pack.floors
+        }
         val updated = recordRepository
-            .mergeFloor(record, floor, runState.currentPackId, newGiftIds, elapsed)
+            .mergeFloor(record, floor, packIdForFloor, newGiftIds, elapsed)
             .copy(elapsedMs = elapsed)
         activeRecord = updated
         lastRecordTouchAtMs = SystemClock.elapsedRealtime()
