@@ -5,6 +5,8 @@ import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.os.Bundle
@@ -46,6 +48,16 @@ class RecordDetailActivity : AppCompatActivity() {
 
         /** 층 카드의 팩 커버 높이(dp) */
         private const val COVER_HEIGHT_DP = 72f
+
+        /**
+         * 인격 그림을 밝게 올리는 세기(0~255).
+         *
+         * 덱 카드 그림은 어두운 편이라 작게 줄이면 더 어두워 보인다. 같은
+         * 그림을 스크린 합성으로 한 번 덧그려 중간 밝기만 끌어올린다.
+         * 곱셈이 아니라 스크린이라 검은 자리는 검게, 흰 자리는 희게 남는다.
+         * 실측 평균 밝기 82 가 이 값에서 약 102 가 된다.
+         */
+        private const val FACE_LIFT_ALPHA = 102
 
         /** 기프트 아이콘 한 변(dp). 예전 46 의 절반이다. */
         private const val GIFT_ICON_DP = 23f
@@ -330,10 +342,31 @@ class RecordDetailActivity : AppCompatActivity() {
                     faceW,
                     faceH
                 )
-            }.getOrNull()?.let { faces.add(it) }
+            }.getOrNull()?.let { faces.add(liftFace(it)) }
         }
         full.recycle()
         return faces
+    }
+
+    /**
+     * 인격 그림을 한 단계 밝게 올린다.
+     *
+     * 같은 그림을 스크린 합성으로 한 번 덧그린다. 밝기를 일괄로 더하면
+     * 검은 자리가 들뜨고, 곱하면 밝은 자리가 날아간다. 스크린은 양 끝을
+     * 그대로 두고 중간만 끌어올린다.
+     */
+    private fun liftFace(src: Bitmap): Bitmap {
+        val out = runCatching {
+            Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+        }.getOrNull() ?: return src
+        val canvas = Canvas(out)
+        canvas.drawBitmap(src, 0f, 0f, null)
+        canvas.drawBitmap(src, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG).apply {
+            alpha = FACE_LIFT_ALPHA
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN)
+        })
+        src.recycle()
+        return out
     }
 
     /**
