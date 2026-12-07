@@ -49,6 +49,9 @@ class RecordDetailActivity : AppCompatActivity() {
 
         /** 기프트 아이콘 한 변(dp). 예전 46 의 절반이다. */
         private const val GIFT_ICON_DP = 23f
+
+        /** 기프트 틀을 카드 위로 띄운 높이(dp). 그 자리에 그늘이 깔린다. */
+        private const val GIFT_FRAME_LIFT_DP = 3f
     }
 
     private val scope = CoroutineScope(Dispatchers.Main + Job())
@@ -159,6 +162,7 @@ class RecordDetailActivity : AppCompatActivity() {
 
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             setPadding(0, (density * 8f).toInt(), 0, 0)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -190,10 +194,12 @@ class RecordDetailActivity : AppCompatActivity() {
         val giftFrame = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundResource(R.drawable.bg_btn_normal)
+            setBackgroundResource(R.drawable.bg_gift_frame)
+            // 틀 아래 2dp 는 그늘 자리다. 그만큼 아래 여백을 더 줘야
+            // 아이콘이 면 한가운데에 놓인다.
             val p = (density * 8f).toInt()
-            setPadding(p, p, p, p)
-            minimumHeight = coverH
+            setPadding(p, p, p, p + (density * GIFT_FRAME_LIFT_DP).toInt())
+            minimumHeight = coverH + (density * GIFT_FRAME_LIFT_DP).toInt()
             layoutParams = LinearLayout.LayoutParams(
                 0,
                 LinearLayout.LayoutParams.WRAP_CONTENT,

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  층 카드 안에 들어가는 기프트 아이콘 틀.
+
+  테두리 선과 색은 기록 목록 행(bg_btn_normal)과 똑같이 쓰되, 카드 위에
+  한 장 얹힌 것처럼 보이게 한다. 밝기를 올려 띄우면 "골라진 것"으로 읽히므로
+  선은 그대로 두고, 아래에 그늘을 한 겹 깔고 면에 위 광택·아래 그늘을 얹어
+  빛의 방향만으로 들어올린다.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    android:paddingMode="stack">
+
+    <!--
+      면 아래에 깔리는 그늘. 면을 사방에서 조금씩 끌어들여 놓으면
+      아래 3dp 와 좌우 1dp 가 그늘로 남아, 판 한 장이 떠 있는 윤곽이 된다.
+    -->
+    <item android:top="3dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="5dp" />
+            <solid android:color="#66000000" />
+        </shape>
+    </item>
+
+    <!-- 틀 면. 카드 면보다 아주 조금 밝다. -->
+    <item android:left="1dp" android:right="1dp" android:bottom="3dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="4dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#E6251B12"
+                android:centerColor="#EA1C150D"
+                android:endColor="#F2140F09"
+                android:type="linear" />
+            <stroke android:width="1dp" android:color="#FFB07C28" />
+        </shape>
+    </item>
+
+    <!-- 아래쪽 그늘 -->
+    <item
+        android:left="2dp"
+        android:top="1dp"
+        android:right="2dp"
+        android:bottom="4dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="3dp" />
+            <gradient
+                android:angle="90"
+                android:startColor="#4D000000"
+                android:centerColor="#0F000000"
+                android:endColor="#00000000"
+                android:type="linear" />
+        </shape>
+    </item>
+
+    <!-- 위쪽 광택 -->
+    <item
+        android:left="2dp"
+        android:top="1dp"
+        android:right="2dp"
+        android:bottom="4dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="3dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#2EFFE2AE"
+                android:centerColor="#0AFFE2AE"
+                android:endColor="#00FFE2AE"
+                android:type="linear" />
+        </shape>
+    </item>
+</layer-list>
