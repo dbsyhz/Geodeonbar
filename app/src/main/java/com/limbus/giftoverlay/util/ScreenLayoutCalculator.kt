@@ -255,6 +255,7 @@ object ScreenLayoutCalculator {
     data class OcrRois(
         val mapFloorPack: Rect,
         val acquireHeader: Rect,
+        val acquireTitle: Rect,
         val acquireName: Rect,
         /** 획득 팝업의 이름 플레이트(단색 배경 + 흰 굵은 글씨). 확정된 기프트만 들어 있다. */
         val acquireNamePlate: Rect,
@@ -496,6 +497,14 @@ object ScreenLayoutCalculator {
         return OcrRois(
             mapFloorPack = mapFloorPack,
             acquireHeader = acquireHeader,
+            // 팝업 제목 띠만. 2340x1080 실측으로 글자가 x -0.169~+0.159,
+            // y 0.160~0.222 라 거기에 여유만 붙였다. 넓은 acquireHeader 에는
+            // 뒤에 깔린 보상 선택 카드의 '획득 E.G.O 기프트' 라벨이 같이
+            // 들어오는데, 그게 팝업 판정을 흔든다.
+            acquireTitle = clampRect(
+                cx - refW * 0.21f, h * 0.145f,
+                cx + refW * 0.20f, h * 0.240f
+            ),
             acquireName = acquireName,
             acquireNamePlate = acquireNamePlate,
             acquireIcon = acquireIcon,

@@ -202,10 +202,21 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val isAcquirePopup = acqHeaderText.contains("획득") &&
             (acqHeaderText.contains("기프트") || acqHeaderText.contains("E.G.O", ignoreCase = true) || acqHeaderText.contains("EGO", ignoreCase = true))
         if (isAcquirePopup) {
+            // 팝업은 보상 선택 화면 위에 겹쳐 뜬다. 그래서 넓은 머리글 ROI 에는
+            // 뒤에 깔린 카드의 '획득 E.G.O 기프트' 라벨이 같이 들어오고,
+            // 그것만으로 looksLikeRewardSelect 가 성립한다. 제목 한 글자만
+            // 잘못 읽혀도 팝업이 보상 선택 화면으로 넘어가 이름을 안 읽는다.
+            //
+            // 그래서 제목 띠만 따로 한 번 더 읽는다. 단색 띠 위 굵은 글씨라
+            // 뒷배경이 섞이지 않아 훨씬 잘 읽힌다. 둘 중 하나만 문장을 잡아도
+            // 팝업으로 본다.
+            val titleText = recognizeRect(frame, rois.acquireTitle, boostContrast = true)
+            val isPopupSentence = hasAcquireSentence(titleText) || hasAcquireSentence(acqHeaderText)
+
             // 층 보스 보상 선택 화면은 카드마다 '획득 E.G.O 기프트' 라벨을 달고 있어
             // 같은 ROI 에 그대로 걸린다. 여기서 이름을 읽으면 아직 고르지도 않은
             // 기프트가 획득 처리된다. 팝업 문장이 읽히면 팝업이 우선이다.
-            if (!hasAcquireSentence(acqHeaderText) && looksLikeRewardSelect(acqHeaderText)) {
+            if (!isPopupSentence && looksLikeRewardSelect(acqHeaderText)) {
                 return DetectionResult(
                     screen = ScreenKind.REWARD_SELECT,
                     debugSummary = "보상 기프트 선택 화면"
@@ -256,7 +267,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             // 떠 있다는 것은 알려 준다. 서비스가 곧바로 다시 보게 하기 위해서다.
             // 예전에는 여기서 그냥 흘려보내 맵으로 판정됐고, 그러면 다음 검사가
             // 2초 뒤라 그 사이에 팝업이 닫히면 영영 놓쳤다.
-            if (hasAcquireSentence(acqHeaderText)) {
+            if (isPopupSentence) {
                 return DetectionResult(
                     screen = ScreenKind.GIFT_ACQUIRE,
                     debugSummary = "획득 팝업이나 이름·아이콘 모두 못 읽음"

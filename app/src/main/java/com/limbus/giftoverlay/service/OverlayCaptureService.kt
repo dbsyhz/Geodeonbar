@@ -817,11 +817,15 @@ class OverlayCaptureService : Service() {
         touchRecordElapsed()
 
         if (result.newlyAcquiredGiftIds.isNotEmpty()) {
-            val merged = runState.acquiredGiftIds + result.newlyAcquiredGiftIds
-            if (merged != runState.acquiredGiftIds) {
-                runState = runState.copy(acquiredGiftIds = merged)
+            // 이번에 처음 본 것만 추려 낸다. 보유 목록 동기화는 지금까지 모은
+            // 기프트를 통째로 돌려주는데, 예전에는 그 중 하나만 새것이어도
+            // 전부를 지금 층에 적었다. 그래서 2층에서 먹은 것이 3층 칸에
+            // 다시 나타났다.
+            val fresh = result.newlyAcquiredGiftIds.filterNot { it in runState.acquiredGiftIds }
+            if (fresh.isNotEmpty()) {
+                runState = runState.copy(acquiredGiftIds = runState.acquiredGiftIds + fresh)
                 stateChanged = true
-                recordFloorProgress(result.newlyAcquiredGiftIds)
+                recordFloorProgress(fresh)
             }
         }
 
