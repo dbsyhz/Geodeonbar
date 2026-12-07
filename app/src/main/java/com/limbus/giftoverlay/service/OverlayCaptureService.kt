@@ -93,7 +93,16 @@ class OverlayCaptureService : Service() {
         private const val DHASH_TOLERANCE = 4
 
         /** 팩 선택 화면에서 카드가 멈췄는지 다시 보는 간격 */
-        private const val PACK_SETTLE_RECHECK_MS = 300L
+        private const val PACK_SETTLE_RECHECK_MS = 150L
+
+        /**
+         * 읽은 팩 이름의 중심이 칸 한가운데에서 이만큼 안쪽이면 자리를 잡은 것으로 본다.
+         * 칸 너비를 1 로 본 값이다. 카드가 날아오는 중에는 이 값을 넘는다.
+         */
+        private const val PACK_COLUMN_SNAP_TOLERANCE = 0.20f
+
+        /** 팩 하이라이트를 거두기까지 필요한 연속 판정 실패 횟수 */
+        private const val PACK_HIDE_UNKNOWN_STREAK = 2
 
         /** 화면이 그대로여도 이 간격마다 한 번은 다시 판정한다(안전망). */
         private const val DECIDED_RECHECK_MS = 2_000L
@@ -236,6 +245,9 @@ class OverlayCaptureService : Service() {
     private var overlayAllowed = false
     private var unknownStreak = 0
     private var packHighlightActive = false
+
+    /** 팩 하이라이트가 떠 있는 동안 판정이 연달아 실패한 횟수 */
+    private var packUnknownStreak = 0
     private var prefetchedPackId: String? = null
     private var lastDebugSummary = ""
 
@@ -628,6 +640,8 @@ class OverlayCaptureService : Service() {
 
         // 판정된 화면이면 안전망 재검사 주기를 길게, 판정 실패면 짧게 잡는다
         nextForcedAnalyzeAtMs = now + when {
+            // 하이라이트가 떠 있는데 판정이 흔들리면, 거둘지 말지를 빨리 가린다
+            result.screen == ScreenKind.UNKNOWN && packHighlightActive -> PACK_SETTLE_RECHECK_MS
             result.screen == ScreenKind.UNKNOWN -> UNKNOWN_RECHECK_MS
             // 팩 선택 화면에서 카드가 아직 움직이는 중이면 곧 다시 본다.
             // 2초를 기다리면 멈춘 뒤에도 한참 테두리가 안 뜬다.
@@ -792,16 +806,18 @@ class OverlayCaptureService : Service() {
                 in 11..15 -> activePreset.floors.filter { it.floor in 11..15 }.map { it.packId }.toSet()
                 else -> emptySet()
             }
-            val matchedCenters = result.visiblePackSlots
-                .filter { it.packId in plannedPackIds }
-                .map { it.centerXRatio }
+            val matchedSlots = result.visiblePackSlots.filter { it.packId in plannedPackIds }
+            val matchedCenters = matchedSlots.map { it.centerXRatio }
 
             // 카드가 날아 들어오는 중에 띄우면 테두리가 엉뚱한 자리에 붙었다가 따라온다.
-            // 화면이 멈춘 프레임에서만 띄운다.
-            if (!frameStill) {
+            // 예전에는 화면이 멈출 때까지 기다렸는데, 멈춘 뒤 다시 보기까지 한 박자
+            // 늦어 테두리가 뒤늦게 떴다. 이제는 읽은 글자 중심이 칸 한가운데에
+            // 들어왔는지로 가른다. 자리를 잡은 첫 프레임에 바로 뜬다.
+            if (matchedSlots.any { it.columnOffset > PACK_COLUMN_SNAP_TOLERANCE }) {
                 return
             }
             packHighlightActive = matchedCenters.isNotEmpty()
+            packUnknownStreak = 0
             withContext(Dispatchers.Main) {
                 if (matchedCenters.isNotEmpty()) {
                     overlayManager.showPackHighlightFrames(matchedCenters)
@@ -812,11 +828,22 @@ class OverlayCaptureService : Service() {
             return
         }
 
-        // 팩 선택을 확실히 벗어난 경우에만 하이라이트를 거둔다 (UNKNOWN 으로는 거두지 않음)
-        if (packHighlightActive && result.screen != ScreenKind.UNKNOWN) {
-            packHighlightActive = false
-            withContext(Dispatchers.Main) {
-                overlayManager.hideAll()
+        // 팩 선택을 벗어나면 하이라이트를 거둔다.
+        // 판정이 한 번 흔들렸을 뿐인데 거두면 깜빡이므로, UNKNOWN 은 두 번
+        // 연달아야 거둔다. 예전에는 UNKNOWN 으로 아예 거두지 않아서, 관측 창을
+        // 열면 그 위에 테두리가 그대로 남아 있었다.
+        if (packHighlightActive) {
+            if (result.screen == ScreenKind.UNKNOWN) {
+                packUnknownStreak++
+            } else {
+                packUnknownStreak = PACK_HIDE_UNKNOWN_STREAK
+            }
+            if (packUnknownStreak >= PACK_HIDE_UNKNOWN_STREAK) {
+                packHighlightActive = false
+                packUnknownStreak = 0
+                withContext(Dispatchers.Main) {
+                    overlayManager.hideAll()
+                }
             }
         }
 

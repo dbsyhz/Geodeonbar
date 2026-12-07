@@ -58,7 +58,10 @@ class ScreenAnalyzer(private val repository: PackRepository) {
 
     data class DetectedPackSlot(
         val packId: String,
-        val centerXRatio: Float
+        /** 다섯 칸 격자에 맞춘 칸 한가운데. 읽은 글자 중심이 아니다. */
+        val centerXRatio: Float,
+        /** 읽은 글자 중심이 그 칸 한가운데에 얼마나 붙어 있는지. 칸 너비 기준. */
+        val columnOffset: Float
     )
 
     data class DetectionResult(
@@ -288,7 +291,11 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         // 3) 테마팩 선택 화면 ('N층 테마팩 선택') -> 화면에 뜬 각 팩 이름과 X 좌표까지 인식
         val packHeaderText = recognizeRect(frame, rois.packSelectHeader, boostContrast = true)
         val packSelectFloor = floorRegex.find(packHeaderText)?.groupValues?.getOrNull(1)?.toIntOrNull()?.takeIf { it in 1..15 }
-        if (packSelectFloor != null && (packHeaderText.contains("테마팩") || packHeaderText.contains("선택"))) {
+        // '3층 테마팩 관측' 창도 같은 자리에 같은 말머리를 단다. '테마팩' 만 보고
+        // 통과시키면 관측 창 위에도 황금 테두리가 뜨고, 그 창을 닫을 때까지 남는다.
+        // 선택 화면은 '선택', 관측 창은 '관측' 이므로 둘로 가른다.
+        val isPackObserve = packHeaderText.contains("관측")
+        if (packSelectFloor != null && !isPackObserve && packHeaderText.contains("선택")) {
             val stripRect = Rect(
                 0,
                 (frame.height * 0.58f).toInt().coerceIn(0, frame.height - 2),
@@ -301,8 +308,17 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             for ((text, boxInFrame) in blocks) {
                 val matched = repository.matchPackFromOcr(text) ?: continue
                 if (seenIds.add(matched.packId)) {
-                    val cxRatio = (boxInFrame.exactCenterX() / frame.width.coerceAtLeast(1).toFloat()).coerceIn(0.05f, 0.95f)
-                    detectedSlots.add(DetectedPackSlot(matched.packId, cxRatio))
+                    val cxRatio = (boxInFrame.exactCenterX() / frame.width.coerceAtLeast(1).toFloat())
+                        .coerceIn(0.05f, 0.95f)
+                    // 글자 중심을 그대로 쓰지 않고 다섯 칸 격자에 맞춘다.
+                    val col = ScreenLayoutCalculator.packColumnIndexFor(cxRatio, frame.width, frame.height)
+                    detectedSlots.add(
+                        DetectedPackSlot(
+                            packId = matched.packId,
+                            centerXRatio = ScreenLayoutCalculator.packColumnCenterRatio(col, frame.width, frame.height),
+                            columnOffset = ScreenLayoutCalculator.packColumnOffset(cxRatio, frame.width, frame.height)
+                        )
+                    )
                 }
             }
             return DetectionResult(

@@ -50,6 +50,65 @@ object ScreenLayoutCalculator {
         return Rect(left, top, right, bottom)
     }
 
+    /**
+     * 테마팩 선택 화면의 칸 나누기.
+     *
+     * 2340x1080 실측: 다섯 칸의 경계가 x=209.5, 588.5, 974.5, 1359.5, 1746.5,
+     * 2125.5 다. 양 끝 사이가 1916px 로 16:9 참조 폭(1920)과 같고 가운데도
+     * 화면 중앙과 맞는다. 즉 참조 폭을 그대로 5등분한 격자다.
+     *
+     * 테두리를 카드가 아니라 이 칸에 맞추면, OCR 로 읽은 글자 중심이 조금
+     * 흔들려도 테두리는 늘 같은 자리에 선다.
+     */
+    const val PACK_COLUMN_COUNT = 5
+
+    /** 칸의 윗변과 높이. 실측 y 197~858 (1080 기준). */
+    const val PACK_FRAME_TOP_RATIO = 0.182f
+    const val PACK_FRAME_HEIGHT_RATIO = 0.613f
+
+    private fun packColumnWidthPx(height: Int): Float =
+        height * 16f / 9f / PACK_COLUMN_COUNT
+
+    private fun packGridLeftPx(width: Int, height: Int): Float =
+        width / 2f - height * 16f / 9f / 2f
+
+    /** 가로 비율이 몇 번째 칸에 드는지. */
+    fun packColumnIndexFor(centerXRatio: Float, width: Int, height: Int): Int {
+        val colW = packColumnWidthPx(height)
+        if (colW <= 0f) return 0
+        val x = centerXRatio * width - packGridLeftPx(width, height)
+        return (x / colW).toInt().coerceIn(0, PACK_COLUMN_COUNT - 1)
+    }
+
+    /** 그 칸의 한가운데를 가로 비율로. */
+    fun packColumnCenterRatio(index: Int, width: Int, height: Int): Float {
+        val colW = packColumnWidthPx(height)
+        val cx = packGridLeftPx(width, height) + (index + 0.5f) * colW
+        return (cx / width.coerceAtLeast(1)).coerceIn(0f, 1f)
+    }
+
+    /** 칸 한가운데에서 얼마나 벗어나 있는지. 칸 너비를 1 로 본 값. */
+    fun packColumnOffset(centerXRatio: Float, width: Int, height: Int): Float {
+        val colW = packColumnWidthPx(height)
+        if (colW <= 0f) return 1f
+        val index = packColumnIndexFor(centerXRatio, width, height)
+        val center = packColumnCenterRatio(index, width, height) * width
+        return kotlin.math.abs(centerXRatio * width - center) / colW
+    }
+
+    /** 칸 하나를 덮는 사각형. 가로는 격자 그대로, 세로는 실측 비율. */
+    fun packColumnRect(index: Int, width: Int, height: Int): Rect {
+        val colW = packColumnWidthPx(height)
+        val left = packGridLeftPx(width, height) + index * colW
+        val top = height * PACK_FRAME_TOP_RATIO
+        return Rect(
+            left.roundToInt(),
+            top.roundToInt(),
+            (left + colW).roundToInt(),
+            (top + height * PACK_FRAME_HEIGHT_RATIO).roundToInt()
+        )
+    }
+
     /** 덱 편성 화면의 카드 배치. 6칸씩 두 줄. */
     const val DECK_CARD_COLUMNS = 6
 

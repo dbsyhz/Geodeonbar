@@ -106,20 +106,24 @@ class GiftOverlayManager(
         lastHighlightXRatios = rounded
 
         val metrics = ScreenLayoutCalculator.getSafeMetrics(context)
-        val h = metrics.heightPx.toFloat()
-        // 1080p 실측: 팩 카드가 y 228~830, 그 아래 CLEAR BONUS 띠가 855~960.
-        // 카드에만 딱 맞추면 좁아 보여서, 둘레의 어두운 여백과 보너스 띠까지 덮는다.
-        val cardW = (h * 0.300f).toInt().coerceAtLeast(80)
-        val cardH = (h * 0.700f).toInt().coerceAtLeast(160)
-        val cardTop = (h * 0.185f).toInt()
+        // 테두리를 카드가 아니라 화면을 5등분한 칸에 맞춘다. 2340x1080 실측으로
+        // 칸 경계가 16:9 참조 폭을 그대로 5등분한 자리이고, 세로는 y 197~858 이다.
         val typeFlag = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
 
         for (cxRatio in centerXRatios) {
+            val col = ScreenLayoutCalculator.packColumnIndexFor(
+                cxRatio, metrics.widthPx, metrics.heightPx
+            )
+            val rect = ScreenLayoutCalculator.packColumnRect(
+                col, metrics.widthPx, metrics.heightPx
+            )
+            val cardW = rect.width().coerceAtLeast(80)
+            val cardH = rect.height().coerceAtLeast(160)
+            val cardTop = rect.top
             val frameView = GoldenPackFrameView(context).apply {
                 alpha = currentAlpha
             }
-            val cxPx = (metrics.widthPx * cxRatio).toInt()
-            val leftPx = (cxPx - cardW / 2).coerceIn(0, (metrics.widthPx - cardW).coerceAtLeast(0))
+            val leftPx = rect.left.coerceIn(0, (metrics.widthPx - cardW).coerceAtLeast(0))
             val params = WindowManager.LayoutParams(
                 cardW,
                 cardH,
