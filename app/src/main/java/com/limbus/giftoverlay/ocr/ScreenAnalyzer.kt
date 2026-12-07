@@ -303,20 +303,33 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 (frame.height * 0.77f).toInt().coerceIn(1, frame.height)
             )
             val blocks = recognizeTextBlocks(frame, stripRect, boostContrast = true)
+
+            // 카드 장수는 가호에 따라 달라진다. 간격은 그대로지만 홀수 장이면
+            // 한 장이 화면 한가운데, 짝수 장이면 가운데가 비고 반 칸씩 벌어진다.
+            // 이름을 못 알아본 카드도 자리는 알려 주므로, 읽은 글자 전부를
+            // 써서 어느 쪽인지 먼저 가린다.
+            val bannerCenters = blocks
+                .filter { it.first.trim().length >= 2 }
+                .map { it.second.exactCenterX() }
+            val halfPhase = ScreenLayoutCalculator.packGridHalfPhase(
+                bannerCenters, frame.width, frame.height
+            )
+
             val detectedSlots = mutableListOf<DetectedPackSlot>()
             val seenIds = mutableSetOf<String>()
             for ((text, boxInFrame) in blocks) {
                 val matched = repository.matchPackFromOcr(text) ?: continue
                 if (seenIds.add(matched.packId)) {
-                    val cxRatio = (boxInFrame.exactCenterX() / frame.width.coerceAtLeast(1).toFloat())
-                        .coerceIn(0.05f, 0.95f)
-                    // 글자 중심을 그대로 쓰지 않고 다섯 칸 격자에 맞춘다.
-                    val col = ScreenLayoutCalculator.packColumnIndexFor(cxRatio, frame.width, frame.height)
+                    val cxPx = boxInFrame.exactCenterX()
                     detectedSlots.add(
                         DetectedPackSlot(
                             packId = matched.packId,
-                            centerXRatio = ScreenLayoutCalculator.packColumnCenterRatio(col, frame.width, frame.height),
-                            columnOffset = ScreenLayoutCalculator.packColumnOffset(cxRatio, frame.width, frame.height)
+                            centerXRatio = ScreenLayoutCalculator.packSnapCenterRatio(
+                                cxPx, frame.width, frame.height, halfPhase
+                            ),
+                            columnOffset = ScreenLayoutCalculator.packSnapOffset(
+                                cxPx, frame.width, frame.height, halfPhase
+                            )
                         )
                     )
                 }
@@ -325,7 +338,9 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 screen = ScreenKind.PACK_SELECT,
                 detectedFloor = packSelectFloor,
                 visiblePackSlots = detectedSlots,
-                debugSummary = "${packSelectFloor}층 테마팩 선택 화면 (${detectedSlots.size}팩 인식)"
+                debugSummary = "${packSelectFloor}층 테마팩 선택 화면 " +
+                    "(${detectedSlots.size}팩 인식, 글자 ${bannerCenters.size}개, " +
+                    (if (halfPhase) "짝수 장 배치" else "홀수 장 배치") + ")"
             )
         }
 

@@ -6,6 +6,7 @@ import android.os.Build
 import android.util.DisplayMetrics
 import android.view.WindowInsets
 import android.view.WindowManager
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -53,12 +54,19 @@ object ScreenLayoutCalculator {
     /**
      * 테마팩 선택 화면의 칸 나누기.
      *
-     * 2340x1080 실측: 다섯 칸의 경계가 x=209.5, 588.5, 974.5, 1359.5, 1746.5,
-     * 2125.5 다. 양 끝 사이가 1916px 로 16:9 참조 폭(1920)과 같고 가운데도
-     * 화면 중앙과 맞는다. 즉 참조 폭을 그대로 5등분한 격자다.
+     * 2340x1080 실측: 다섯 장이 뜰 때 칸 경계가 x=209.5, 588.5, 974.5, 1359.5,
+     * 1746.5, 2125.5 다. 양 끝 사이가 1916px 로 16:9 참조 폭(1920)과 같고
+     * 가운데도 화면 중앙과 맞는다. 즉 간격은 참조 폭의 5분의 1이다.
      *
-     * 테두리를 카드가 아니라 이 칸에 맞추면, OCR 로 읽은 글자 중심이 조금
-     * 흔들려도 테두리는 늘 같은 자리에 선다.
+     * 그런데 뜨는 장수는 다섯이 아닐 수 있다. 시지프 가호 중 '테마팩 목록 +1'
+     * 을 주는 것이 둘 있어서, 하나만 켜면 네 장, 둘 다 켜면 다섯 장이 뜬다.
+     * 네 장짜리 화면을 실측하니 카드 중심이 595.5, 978.5, 1361.5, 1744.5 로,
+     * 간격은 그대로인데 자리가 반 칸씩 밀려 있었다.
+     *
+     * 그래서 칸 수를 세지 않는다. 카드가 놓일 수 있는 자리는 두 가지뿐이다.
+     * 홀수 장이면 한 장이 화면 한가운데에 오고, 짝수 장이면 가운데를 비우고
+     * 반 칸씩 좌우로 벌어진다. 읽은 글자 중심들이 어느 쪽에 잘 맞는지만
+     * 보고 고르면, 세 장이든 여섯 장이든 같은 식으로 맞는다.
      */
     const val PACK_COLUMN_COUNT = 5
 
@@ -66,50 +74,65 @@ object ScreenLayoutCalculator {
     const val PACK_FRAME_TOP_RATIO = 0.182f
     const val PACK_FRAME_HEIGHT_RATIO = 0.613f
 
+    /** 칸 하나의 가로 폭. 카드가 몇 장이든 이 값은 변하지 않는다. */
     private fun packColumnWidthPx(height: Int): Float =
         height * 16f / 9f / PACK_COLUMN_COUNT
 
-    private fun packGridLeftPx(width: Int, height: Int): Float =
-        width / 2f - height * 16f / 9f / 2f
-
-    /** 가로 비율이 몇 번째 칸에 드는지. */
-    fun packColumnIndexFor(centerXRatio: Float, width: Int, height: Int): Int {
-        val colW = packColumnWidthPx(height)
-        if (colW <= 0f) return 0
-        val x = centerXRatio * width - packGridLeftPx(width, height)
-        return (x / colW).toInt().coerceIn(0, PACK_COLUMN_COUNT - 1)
+    /**
+     * 읽은 글자 중심(px)을 격자에 맞춰 칸 한가운데로 옮긴다.
+     * halfPhase 가 true 면 짝수 장 배치, false 면 홀수 장 배치다.
+     */
+    fun packSnapCenterPx(centerXPx: Float, width: Int, height: Int, halfPhase: Boolean): Float {
+        val pitch = packColumnWidthPx(height)
+        val mid = width / 2f
+        if (pitch <= 0f) return mid
+        val phase = if (halfPhase) 0.5f else 0f
+        val k = ((centerXPx - mid) / pitch - phase).roundToInt()
+        return mid + (k + phase) * pitch
     }
 
-    /** 그 칸의 한가운데를 가로 비율로. */
-    fun packColumnCenterRatio(index: Int, width: Int, height: Int): Float {
-        val colW = packColumnWidthPx(height)
-        val cx = packGridLeftPx(width, height) + (index + 0.5f) * colW
-        return (cx / width.coerceAtLeast(1)).coerceIn(0f, 1f)
-    }
+    /** 위와 같되 화면 가로 대비 비율로 돌려준다. */
+    fun packSnapCenterRatio(centerXPx: Float, width: Int, height: Int, halfPhase: Boolean): Float =
+        (packSnapCenterPx(centerXPx, width, height, halfPhase) / width.coerceAtLeast(1))
+            .coerceIn(0f, 1f)
 
     /** 칸 한가운데에서 얼마나 벗어나 있는지. 칸 너비를 1 로 본 값. */
-    fun packColumnOffset(centerXRatio: Float, width: Int, height: Int): Float {
-        val colW = packColumnWidthPx(height)
-        if (colW <= 0f) return 1f
-        val index = packColumnIndexFor(centerXRatio, width, height)
-        val center = packColumnCenterRatio(index, width, height) * width
-        return kotlin.math.abs(centerXRatio * width - center) / colW
+    fun packSnapOffset(centerXPx: Float, width: Int, height: Int, halfPhase: Boolean): Float {
+        val pitch = packColumnWidthPx(height)
+        if (pitch <= 0f) return 1f
+        return abs(centerXPx - packSnapCenterPx(centerXPx, width, height, halfPhase)) / pitch
     }
 
-    /** 칸 하나를 덮는 사각형. 가로는 격자 그대로, 세로는 실측 비율. */
-    fun packColumnRect(index: Int, width: Int, height: Int): Rect {
-        val colW = packColumnWidthPx(height)
-        val left = packGridLeftPx(width, height) + index * colW
-        val top = height * PACK_FRAME_TOP_RATIO
+    /**
+     * 읽은 글자 중심들을 보고 짝수 장 배치인지 가린다.
+     * 두 배치의 어긋난 거리를 각각 더해 작은 쪽을 고른다. 한쪽이 맞으면
+     * 다른 쪽은 반 칸씩 어긋나므로 장수가 섞여도 흔들리지 않는다.
+     */
+    fun packGridHalfPhase(centersXPx: List<Float>, width: Int, height: Int): Boolean {
+        if (centersXPx.isEmpty()) return false
+        var even = 0f
+        var odd = 0f
+        for (c in centersXPx) {
+            odd += abs(c - packSnapCenterPx(c, width, height, false))
+            even += abs(c - packSnapCenterPx(c, width, height, true))
+        }
+        return even < odd
+    }
+
+    /** 칸 하나를 덮는 사각형. 가로는 격자 간격 그대로, 세로는 실측 비율. */
+    fun packRectAt(centerXRatio: Float, width: Int, height: Int): Rect {
+        val pitch = packColumnWidthPx(height)
+        val cx = centerXRatio * width
+        val top = (height * PACK_FRAME_TOP_RATIO).roundToInt()
+        val h = (height * PACK_FRAME_HEIGHT_RATIO).roundToInt()
         return Rect(
-            left.roundToInt(),
-            top.roundToInt(),
-            (left + colW).roundToInt(),
-            (top + height * PACK_FRAME_HEIGHT_RATIO).roundToInt()
+            (cx - pitch / 2f).roundToInt(),
+            top,
+            (cx + pitch / 2f).roundToInt(),
+            top + h
         )
     }
 
-    /** 덱 편성 화면의 카드 배치. 6칸씩 두 줄. */
     /**
      * 덱 카드 한 장에서 인격 그림만 남기는 창. 카드 폭·높이 대비 비율이다.
      *
@@ -131,6 +154,7 @@ object ScreenLayoutCalculator {
     const val DECK_FACE_RIGHT = 0.800f
     const val DECK_FACE_BOTTOM = 0.590f
 
+    /** 덱 편성 화면의 카드 배치. 6칸씩 두 줄. */
     const val DECK_CARD_COLUMNS = 6
 
     /**

@@ -106,16 +106,14 @@ class GiftOverlayManager(
         lastHighlightXRatios = rounded
 
         val metrics = ScreenLayoutCalculator.getSafeMetrics(context)
-        // 테두리를 카드가 아니라 화면을 5등분한 칸에 맞춘다. 2340x1080 실측으로
-        // 칸 경계가 16:9 참조 폭을 그대로 5등분한 자리이고, 세로는 y 197~858 이다.
+        // 테두리는 카드 그림이 아니라 칸에 맞춘다. 칸 간격은 16:9 참조 폭의
+        // 5분의 1 이고 세로는 실측 y 197~858 이다. 받은 가로 비율은 분석기가
+        // 이미 칸 한가운데로 맞춰 둔 값이라, 여기서는 그 자리에 칸만 그린다.
         val typeFlag = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
 
         for (cxRatio in centerXRatios) {
-            val col = ScreenLayoutCalculator.packColumnIndexFor(
+            val rect = ScreenLayoutCalculator.packRectAt(
                 cxRatio, metrics.widthPx, metrics.heightPx
-            )
-            val rect = ScreenLayoutCalculator.packColumnRect(
-                col, metrics.widthPx, metrics.heightPx
             )
             val cardW = rect.width().coerceAtLeast(80)
             val cardH = rect.height().coerceAtLeast(160)
