@@ -31,8 +31,10 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.RequiresApi
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import com.limbus.giftoverlay.BuildConfig
+import com.limbus.giftoverlay.R
 import com.limbus.giftoverlay.MainActivity
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.data.RoutePresetRepository
@@ -61,7 +63,15 @@ class OverlayCaptureService : Service() {
         const val ACTION_STOP = "com.limbus.giftoverlay.ACTION_STOP"
         const val ACTION_RESET_RUN = "com.limbus.giftoverlay.ACTION_RESET_RUN"
         const val ACTION_RELOAD_DATA = "com.limbus.giftoverlay.ACTION_RELOAD_DATA"
-        const val ACTION_CYCLE_ROUTE = "com.limbus.giftoverlay.ACTION_CYCLE_ROUTE"
+        const val ACTION_PICK_ROUTE = "com.limbus.giftoverlay.ACTION_PICK_ROUTE"
+        const val ACTION_SELECT_ROUTE = "com.limbus.giftoverlay.ACTION_SELECT_ROUTE"
+        const val EXTRA_SLOT_INDEX = "slot_index"
+
+        /** 알림 목록에 한 번에 보여 줄 루트 수. 더 있으면 끝에 몇 개 더 있는지만 알린다. */
+        private const val ROUTE_PICKER_MAX_ROWS = 8
+
+        /** 루트 줄마다 다른 요청 코드를 줘야 인텐트의 슬롯 번호가 덮이지 않는다. */
+        private const val ROUTE_PICK_REQUEST_BASE = 200
         const val ACTION_SET_ALPHA = "com.limbus.giftoverlay.ACTION_SET_ALPHA"
         const val ACTION_SET_SIZE = "com.limbus.giftoverlay.action.SET_SIZE"
         const val ACTION_DISMISS_NOTIF = "com.limbus.giftoverlay.ACTION_DISMISS_NOTIF"
@@ -253,6 +263,9 @@ class OverlayCaptureService : Service() {
 
     private var keepStandbyNotification = true
 
+    /** 알림의 루트 목록이 펼쳐져 있는지 */
+    private var routePickerOpen = false
+
     private val projectionCallback = object : MediaProjection.Callback() {
         /**
          * '단일 앱' 캡처에서 대상 앱 창 크기가 바뀔 때 호출된다(Android 14+).
@@ -375,19 +388,30 @@ class OverlayCaptureService : Service() {
             // 앱을 열지 않고 알림에서 루트를 바꾼다.
             // 판 도중에 프리셋을 잘못 고른 걸 알았을 때 쓰라고 둔 것이라
             // 판 상태는 건드리지 않는다.
-            ACTION_CYCLE_ROUTE -> {
-                val slots = routeRepository.loadStore().slots
-                val current = activePreset.slotIndex
-                val next = (1 until slots.size)
-                    .map { slots[(current + it) % slots.size] }
-                    .firstOrNull { it.floors.isNotEmpty() }
-                if (next == null) {
-                    updateNotification("전환할 루트 없음")
-                } else {
-                    routeRepository.setSelectedSlotIndex(next.slotIndex)
+            // 알림 안에서 목록을 폈다 접는다. 앱을 열지 않으므로 게임은 그대로 떠 있다.
+            ACTION_PICK_ROUTE -> {
+                routePickerOpen = !routePickerOpen
+                updateNotification(lastStatusText)
+            }
+
+            ACTION_SELECT_ROUTE -> {
+                val slot = intent.getIntExtra(EXTRA_SLOT_INDEX, -1)
+                if (slot >= 0) {
+                    routeRepository.setSelectedSlotIndex(slot)
                     activePreset = routeRepository.getSelectedPreset()
-                    updateNotification(lastStatusText)
+                    // 판 도중에 바꿨으면 지금 층의 목표도 새 루트 기준으로 다시 띄운다
+                    if (overlayManager.isVisible() &&
+                        (runState.currentFloor != null || runState.currentPackId != null)
+                    ) {
+                        val pack = repository.getPackById(runState.currentPackId)
+                        val targets = routeRepository.getTargetGiftIdsForPack(
+                            activePreset, pack?.packId, runState.currentFloor
+                        )
+                        overlayManager.showOrUpdate(pack, runState.acquiredGiftIds, targets)
+                    }
                 }
+                routePickerOpen = false
+                updateNotification(lastStatusText)
             }
 
             ACTION_RELOAD_DATA -> {
@@ -969,9 +993,9 @@ class OverlayCaptureService : Service() {
             Intent(this, OverlayCaptureService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE
         )
-        val cycleIntent = PendingIntent.getService(
+        val pickIntent = PendingIntent.getService(
             this, 3,
-            Intent(this, OverlayCaptureService::class.java).setAction(ACTION_CYCLE_ROUTE),
+            Intent(this, OverlayCaptureService::class.java).setAction(ACTION_PICK_ROUTE),
             PendingIntent.FLAG_IMMUTABLE
         )
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
@@ -1003,11 +1027,63 @@ class OverlayCaptureService : Service() {
             }
         }
 
+        if (routePickerOpen) {
+            builder.setStyle(NotificationCompat.DecoratedCustomViewStyle())
+                .setCustomBigContentView(buildRoutePickerViews())
+        }
+
         return builder
             .addAction(0, "새 판 초기화", resetIntent)
-            .addAction(0, "루트 전환", cycleIntent)
+            .addAction(0, if (routePickerOpen) "목록 닫기" else "루트 전환", pickIntent)
             .addAction(0, "종료", stopIntent)
             .build()
+    }
+
+    /**
+     * 알림 안에 깔 루트 목록.
+     *
+     * 줄마다 이 서비스로 바로 가는 인텐트를 달아 둔다. 액티비티를 띄우지 않으므로
+     * 알림에서 골라도 게임이 뒤로 밀리지 않는다. 층이 하나도 안 짜인 슬롯은
+     * 고를 수 없으니 빼고, 지금 쓰는 루트는 앞에 표시를 둔다.
+     */
+    private fun buildRoutePickerViews(): RemoteViews {
+        val views = RemoteViews(packageName, R.layout.notif_route_picker)
+        views.removeAllViews(R.id.routeRows)
+
+        val filled = routeRepository.loadStore().slots.filter { it.floors.isNotEmpty() }
+        if (filled.isEmpty()) {
+            val row = RemoteViews(packageName, R.layout.notif_route_row)
+            row.setTextViewText(R.id.routeRowText, "설정된 루트 없음")
+            views.addView(R.id.routeRows, row)
+            views.setTextViewText(R.id.routePickerHint, "루트 선택")
+            return views
+        }
+
+        for (preset in filled.take(ROUTE_PICKER_MAX_ROWS)) {
+            val name = preset.name.ifBlank { "슬롯 ${preset.slotIndex + 1}" }
+            val mark = if (preset.slotIndex == activePreset.slotIndex) "✓  " else "    "
+            val row = RemoteViews(packageName, R.layout.notif_route_row)
+            row.setTextViewText(R.id.routeRowText, "$mark$name  ·  ${preset.floors.size}층")
+            row.setOnClickPendingIntent(
+                R.id.routeRowText,
+                PendingIntent.getService(
+                    this,
+                    ROUTE_PICK_REQUEST_BASE + preset.slotIndex,
+                    Intent(this, OverlayCaptureService::class.java)
+                        .setAction(ACTION_SELECT_ROUTE)
+                        .putExtra(EXTRA_SLOT_INDEX, preset.slotIndex),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+            views.addView(R.id.routeRows, row)
+        }
+
+        val hidden = filled.size - ROUTE_PICKER_MAX_ROWS
+        views.setTextViewText(
+            R.id.routePickerHint,
+            if (hidden > 0) "루트 선택 · 아래 ${hidden}개는 앱에서" else "루트 선택"
+        )
+        return views
     }
 
     /** 이름이 비어 있으면 슬롯 번호로 부른다. 메인 화면 표기와 같다. */
