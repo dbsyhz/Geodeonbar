@@ -435,6 +435,7 @@ class RecordDetailActivity : AppCompatActivity() {
                 scaleType = ImageView.ScaleType.FIT_XY
                 contentDescription = null
                 setImageBitmap(face)
+                foreground = IdentityFrameDrawable(density)
             })
         }
     }
