@@ -182,10 +182,14 @@ object ScreenLayoutCalculator {
     private const val DECK_ROW_TOP_1 = 0.14074f     // 화면 높이 대비
     private const val DECK_ROW_TOP_2 = 0.47685f
     private const val DECK_CARD_HEIGHT = 0.31481f
-    private const val DECK_IN_LEFT = 0.035f         // 카드 너비 대비
-    private const val DECK_IN_RIGHT = 0.965f
-    private const val DECK_IN_TOP = 0.03f           // 카드 높이 대비
-    private const val DECK_IN_BOTTOM = 0.60f
+    // 카드를 통째로 뜬다. 예전에는 위쪽 57% 만 떠 왔는데(IN_BOTTOM 0.60),
+    // 그 잘린 칸에 아래 DECK_FACE_* 창을 다시 들이대는 바람에 이마와 눈만
+    // 남고 얼굴이 잘렸다. 창은 카드 한 장 전체를 기준으로 잰 값이므로,
+    // 저장도 카드 전체로 해야 둘이 맞는다.
+    private const val DECK_IN_LEFT = 0f             // 카드 너비 대비
+    private const val DECK_IN_RIGHT = 1f
+    private const val DECK_IN_TOP = 0f              // 카드 높이 대비
+    private const val DECK_IN_BOTTOM = 1f
 
     /**
      * 덱 편성 화면에서 index 번째 인격 그림의 사각형.
