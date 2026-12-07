@@ -231,9 +231,11 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 }
             }
 
-            // (3) 이름이 끝내 안 읽히면 팝업 중앙 아이콘을 직접 대조한다
+            // (3) 이름이 끝내 안 읽히면 팝업 중앙 아이콘을 직접 대조한다.
+            //     지금 층의 팩을 알고 있으면 그 팩 것부터 느슨한 기준으로 본다.
+            //     265개 전체를 엄격한 기준으로 보는 것보다 훨씬 잘 걸린다.
             if (foundIds.isEmpty()) {
-                matchIconInRect(frame, rois.acquireIcon)?.let {
+                matchIconInRect(frame, rois.acquireIcon, currentPackId)?.let {
                     foundIds.add(it.id)
                     via = "아이콘"
                 }
@@ -244,6 +246,17 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     screen = ScreenKind.GIFT_ACQUIRE,
                     newlyAcquiredGiftIds = foundIds,
                     debugSummary = "획득 감지: ${foundIds.size}개 ($via)"
+                )
+            }
+
+            // 팝업 문장까지 읽혔는데 무엇인지만 못 가려냈다면, 적어도 팝업이
+            // 떠 있다는 것은 알려 준다. 서비스가 곧바로 다시 보게 하기 위해서다.
+            // 예전에는 여기서 그냥 흘려보내 맵으로 판정됐고, 그러면 다음 검사가
+            // 2초 뒤라 그 사이에 팝업이 닫히면 영영 놓쳤다.
+            if (hasAcquireSentence(acqHeaderText)) {
+                return DetectionResult(
+                    screen = ScreenKind.GIFT_ACQUIRE,
+                    debugSummary = "획득 팝업이나 이름·아이콘 모두 못 읽음"
                 )
             }
         }
@@ -477,13 +490,17 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     }
 
     /** 지정한 영역의 그림을 전체 기프트 아이콘과 대조합니다. */
-    private fun matchIconInRect(frame: Bitmap, rect: Rect): GiftData? {
+    private fun matchIconInRect(
+        frame: Bitmap,
+        rect: Rect,
+        currentPackId: String? = null
+    ): GiftData? {
         if (rect.width() < 8 || rect.height() < 8) return null
         val bmp = runCatching {
             Bitmap.createBitmap(frame, rect.left, rect.top, rect.width(), rect.height())
         }.getOrNull() ?: return null
         return try {
-            repository.matchGiftByIcon(bmp)
+            repository.matchGiftByIcon(bmp, currentPackId)
         } finally {
             bmp.recycle()
         }

@@ -97,6 +97,15 @@ class OverlayCaptureService : Service() {
 
         /** 화면이 그대로여도 이 간격마다 한 번은 다시 판정한다(안전망). */
         private const val DECIDED_RECHECK_MS = 2_000L
+
+        /** 화면이 막 움직인 뒤 한 번 더 보는 간격. 팝업이 떠오르는 중일 수 있다. */
+        private const val SETTLE_RECHECK_MS = 350L
+
+        /** 획득 팝업이 떠 있는데 못 읽었을 때 다시 보는 간격 */
+        private const val ACQUIRE_RETRY_MS = 250L
+
+        /** 그 재시도 횟수 상한. 약 2초 동안 여덟 번 본다. */
+        private const val ACQUIRE_RETRY_LIMIT = 8
         private const val UNKNOWN_RECHECK_MS = 600L
 
 
@@ -183,6 +192,9 @@ class OverlayCaptureService : Service() {
 
     /** 덱 편성 화면에서 떠 둔 카드 그림. 판이 시작되면 기록에 붙이고 비운다. */
     private var pendingDeckGrid: Bitmap? = null
+
+    /** 획득 팝업이 떠 있는데 무엇인지 못 가려낸 연속 횟수 */
+    private var acquireRetryStreak = 0
 
     /** 기록에 경과 시간을 마지막으로 반영한 시각. 파일 쓰기를 30초에 한 번으로 묶는다. */
     private var lastRecordTouchAtMs: Long = 0L
@@ -608,12 +620,24 @@ class OverlayCaptureService : Service() {
             currentPackId = runState.currentPackId
         )
 
+        if (result.screen == ScreenKind.GIFT_ACQUIRE && result.newlyAcquiredGiftIds.isEmpty()) {
+            acquireRetryStreak++
+        } else {
+            acquireRetryStreak = 0
+        }
+
         // 판정된 화면이면 안전망 재검사 주기를 길게, 판정 실패면 짧게 잡는다
         nextForcedAnalyzeAtMs = now + when {
             result.screen == ScreenKind.UNKNOWN -> UNKNOWN_RECHECK_MS
             // 팩 선택 화면에서 카드가 아직 움직이는 중이면 곧 다시 본다.
             // 2초를 기다리면 멈춘 뒤에도 한참 테두리가 안 뜬다.
             result.screen == ScreenKind.PACK_SELECT && !frameStill -> PACK_SETTLE_RECHECK_MS
+            // 획득 팝업은 떠 있는데 무엇인지 못 가려냈다. 글자가 아직 다 그려지지
+            // 않았을 수 있으므로 곧바로 다시 본다. 다만 끝없이 돌지 않게 횟수를 막는다.
+            acquireRetryStreak in 1..ACQUIRE_RETRY_LIMIT -> ACQUIRE_RETRY_MS
+            // 방금 화면이 움직였다면 팝업이 떠오르는 중일 수 있다. 멈춘 뒤 한 번 더 본다.
+            // 움직이는 동안에는 어차피 매 프레임 보므로 이 값이 비용을 늘리지 않는다.
+            !frameStill -> SETTLE_RECHECK_MS
             else -> DECIDED_RECHECK_MS
         }
 
