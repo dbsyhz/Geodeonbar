@@ -181,6 +181,9 @@ class OverlayCaptureService : Service() {
     /** 진행 중인 판의 기록. 1층 진입에서 만들어지고 판이 도는 동안 덮어쓴다. */
     private var activeRecord: RunRecord? = null
 
+    /** 덱 편성 화면에서 떠 둔 카드 그림. 판이 시작되면 기록에 붙이고 비운다. */
+    private var pendingDeckGrid: Bitmap? = null
+
     /** 기록에 경과 시간을 마지막으로 반영한 시각. 파일 쓰기를 30초에 한 번으로 묶는다. */
     private var lastRecordTouchAtMs: Long = 0L
     private lateinit var analyzer: ScreenAnalyzer
@@ -622,8 +625,14 @@ class OverlayCaptureService : Service() {
 
         applyDetection(result, frameStill)
 
-        // 탐사 맵에서 덱 인격 바를 판마다 한 번만 찍어 둔다.
-        // 덱은 판 도중 바뀌지 않으므로 한 장이면 충분하다.
+        // 덱 편성 화면에서는 카드 그림을 떠 둔다. 하단 인격 바(칸당 53x48)보다
+        // 네 배 크다. 아직 판이 시작되지 않았으므로 들고 있다가 시작할 때 붙인다.
+        if (result.screen == ScreenKind.DECK_SELECT) {
+            keepDeckGrid(bitmap)
+        }
+
+        // 떠 둔 덱 그림이 없을 때만 쓰는 대비책. 탐사 맵의 하단 인격 바를
+        // 판마다 한 번 찍는다. 덱은 판 도중 바뀌지 않으므로 한 장이면 충분하다.
         if (result.screen == ScreenKind.DUNGEON_MAP) {
             capturePartyBarOnce(bitmap, scaledSafeLeft, scaledSafeRight)
         }
@@ -690,6 +699,7 @@ class OverlayCaptureService : Service() {
             ScreenKind.PACK_SELECT,
             ScreenKind.START_OBSERVE,
             ScreenKind.BATTLE_SETUP,
+            ScreenKind.DECK_SELECT,
             ScreenKind.EVENT_SCENE,
             ScreenKind.COMBAT,
             ScreenKind.LOADING -> {
@@ -748,6 +758,7 @@ class OverlayCaptureService : Service() {
                     activeRecord = runCatching {
                         recordRepository.startRun(activePreset.name)
                     }.getOrNull()
+                    attachPendingDeckGrid()
                     updateNotification("1층 진입")
                 }
             }
@@ -953,6 +964,30 @@ class OverlayCaptureService : Service() {
         activePreset.name.ifBlank { "슬롯 ${activePreset.slotIndex + 1}" }
 
     /** 이 판의 덱 이미지를 아직 못 찍었으면 지금 찍는다. */
+    /**
+     * 덱 편성 화면을 보고 있는 동안 카드 그림을 떠 둔다.
+     * 같은 화면이 매 프레임 잡히므로 마지막 한 장만 들고 있는다.
+     * 판이 시작되기 전에 덱을 바꾸면 마지막으로 본 편성이 남는다.
+     */
+    private fun keepDeckGrid(frame: Bitmap) {
+        val grid = analyzer.cropDeckGrid(frame) ?: return
+        pendingDeckGrid?.recycle()
+        pendingDeckGrid = grid
+    }
+
+    /** 판이 시작될 때 떠 둔 덱 그림을 기록에 붙인다. */
+    private fun attachPendingDeckGrid() {
+        val record = activeRecord ?: return
+        val grid = pendingDeckGrid ?: return
+        val name = runCatching { recordRepository.savePartyImage(record.id, grid) }.getOrNull()
+        grid.recycle()
+        pendingDeckGrid = null
+        if (name == null) return
+        val updated = record.copy(partyImage = name, partyGrid = true)
+        activeRecord = updated
+        runCatching { recordRepository.save(updated) }
+    }
+
     private fun capturePartyBarOnce(frame: Bitmap, safeLeft: Int, safeRight: Int) {
         val record = activeRecord ?: return
         if (record.partyImage != null) return

@@ -50,6 +50,56 @@ object ScreenLayoutCalculator {
         return Rect(left, top, right, bottom)
     }
 
+    /** 덱 편성 화면의 카드 배치. 6칸씩 두 줄. */
+    const val DECK_CARD_COLUMNS = 6
+
+    /**
+     * 덱 편성 화면에서 인격 카드 그림만 잘라내기 위한 비율.
+     *
+     * 2340x1080 실측: 카드 한 칸의 가로 간격이 241.5px, 1번 카드 왼쪽이 x=427,
+     * 화면 가운데가 x=1170 이므로 1번 카드 왼쪽은 중앙에서 -743px 떨어져 있다.
+     * 16:9 참조 폭(1920) 으로 환산하면 -0.387. 윗줄 카드는 y=152 부터 340px,
+     * 아랫줄은 y=515 부터 같은 높이다.
+     *
+     * 카드 안에서는 좌우 테두리를 조금 물리고, 아래쪽은 'Lv. 60' 글자가
+     * 들어오지 않도록 카드 높이의 60% 에서 끊는다.
+     *
+     * 하단 인격 바의 53x48 과 달리 여기서는 212x207 이 나온다. 가로 4배다.
+     */
+    private const val DECK_FIRST_LEFT = -0.387f     // 참조 폭 대비, 화면 중앙 기준
+    private const val DECK_CARD_STEP = 0.12578f     // 참조 폭 대비 칸 간격
+    private const val DECK_CARD_WIDTH = 0.11927f    // 참조 폭 대비 칸 너비
+    private const val DECK_ROW_TOP_1 = 0.14074f     // 화면 높이 대비
+    private const val DECK_ROW_TOP_2 = 0.47685f
+    private const val DECK_CARD_HEIGHT = 0.31481f
+    private const val DECK_IN_LEFT = 0.035f         // 카드 너비 대비
+    private const val DECK_IN_RIGHT = 0.965f
+    private const val DECK_IN_TOP = 0.03f           // 카드 높이 대비
+    private const val DECK_IN_BOTTOM = 0.60f
+
+    /**
+     * 덱 편성 화면에서 index 번째 인격 그림의 사각형.
+     * 화면 가운데를 기준으로 재므로 가로로 넓은 기기에서도 그대로 맞는다.
+     */
+    fun deckCardRect(index: Int, width: Int, height: Int): Rect? {
+        if (index !in 0 until PARTY_SLOT_COUNT) return null
+        val refW = height * 16f / 9f
+        val cx = width / 2f
+        val col = index % DECK_CARD_COLUMNS
+        val row = index / DECK_CARD_COLUMNS
+        val cardLeft = cx + (DECK_FIRST_LEFT + DECK_CARD_STEP * col) * refW
+        val cardW = DECK_CARD_WIDTH * refW
+        val cardTop = (if (row == 0) DECK_ROW_TOP_1 else DECK_ROW_TOP_2) * height
+        val cardH = DECK_CARD_HEIGHT * height
+
+        val left = (cardLeft + cardW * DECK_IN_LEFT).roundToInt().coerceIn(0, width - 1)
+        val right = (cardLeft + cardW * DECK_IN_RIGHT).roundToInt().coerceIn(left + 1, width)
+        val top = (cardTop + cardH * DECK_IN_TOP).roundToInt().coerceIn(0, height - 1)
+        val bottom = (cardTop + cardH * DECK_IN_BOTTOM).roundToInt().coerceIn(top + 1, height)
+        if (right - left < 24 || bottom - top < 24) return null
+        return Rect(left, top, right, bottom)
+    }
+
     /**
      * 하단 인격 아이콘 바의 윗변 비율. 1080p 스크린샷에서 육각 초상화 테두리가
      * y=922 부터 시작하는 것을 실측해 얻었다(922/1080 = 0.853).
@@ -110,6 +160,8 @@ object ScreenLayoutCalculator {
         val victoryHeader: Rect,
         /** 하단 인격(덱) 바. OCR 용이 아니라 그대로 잘라 저장하는 영역이다. */
         val partyBar: Rect,
+        /** 덱 편성 화면 좌측의 '편성' 머리글. 이 화면을 가려내는 데만 쓴다. */
+        val deckHeader: Rect,
         /** 이벤트 결과 보상 카드의 빨간 이름판. 픽셀 검사용이라 OCR 하지 않는다. */
         val eventRewardPlate: Rect,
         /** 이벤트 결과 보상 카드의 제목줄과 이름판. '기프트 ○○ 획득!' 이 들어 있다. */
@@ -345,6 +397,13 @@ object ScreenLayoutCalculator {
             // 1080p 실측: 인격 육각 테두리가 y=921~1039, x=333~2006.
             // 체력·레벨 숫자까지 들어오도록 아래위를 조금 넉넉히 잡는다.
             partyBar = clampRect(cx - refW * 0.45f, h * 0.840f, cx + refW * 0.45f, h * 0.970f),
+            // 덱 편성 화면 좌측 목록의 머리글 '편성'. 좌측 패널은 화면 왼쪽 끝에
+            // 붙으므로 층 HUD 와 같이 safeLeft 기준으로 잡는다.
+            // 2340x1080 실측: 글자 상자가 x 150~345, y 388~428.
+            deckHeader = clampRect(
+                safeLeft + h * 0.10f, h * 0.330f,
+                safeLeft + h * 0.36f, h * 0.412f
+            ),
             // 이벤트 결과 화면의 보상 카드. 우측 패널에 'E.G.O 기프트 ○○ 획득!' 과
             // 빨간 이름판이 같이 뜬다. 1080p 실측: 제목줄 y≈465, 이름판 x 1630~1895 y 528~582.
             eventRewardPlate = clampRect(cx + refW * 0.235f, h * 0.485f, cx + refW * 0.382f, h * 0.542f),

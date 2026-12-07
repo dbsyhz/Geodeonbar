@@ -37,8 +37,14 @@ data class RunRecord(
     @SerializedName("elapsed_ms") val elapsedMs: Long,
     @SerializedName("cleared") val cleared: Boolean = false,
     @SerializedName("floors") val floors: List<FloorEntry> = emptyList(),
-    /** 이 판의 덱 인격 바를 잘라 둔 파일 이름. 없으면 아직 못 찍었다. */
-    @SerializedName("party_image") val partyImage: String? = null
+    /** 이 판의 인격 그림을 잘라 둔 파일 이름. 없으면 아직 못 찍었다. */
+    @SerializedName("party_image") val partyImage: String? = null,
+    /**
+     * 그 파일이 덱 편성 화면에서 뜬 6x2 격자이면 true.
+     * false 이거나 없으면 예전처럼 하단 인격 바를 가로로 길게 자른 한 줄이다.
+     * 두 형식은 칸 크기가 네 배 차이라 자르는 방법이 다르다.
+     */
+    @SerializedName("party_grid") val partyGrid: Boolean = false
 ) {
     /** 층 번호 순으로 정렬된 층 목록. 저장 순서에 기대지 않는다. */
     fun floorsInOrder(): List<FloorEntry> = floors.sortedBy { it.floor }

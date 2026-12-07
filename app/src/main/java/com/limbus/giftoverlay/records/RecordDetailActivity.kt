@@ -84,7 +84,7 @@ class RecordDetailActivity : AppCompatActivity() {
                 val faces = withContext(Dispatchers.IO) {
                     val file = recordRepository.imageFile(name)
                     val full = if (file.exists()) BitmapFactory.decodeFile(file.absolutePath) else null
-                    full?.let { sliceFaces(it) }
+                    full?.let { sliceFaces(it, record.partyGrid) }
                 }
                 if (!faces.isNullOrEmpty()) {
                     layOutParty(partyContainer, faces)
@@ -226,8 +226,15 @@ class RecordDetailActivity : AppCompatActivity() {
         return section
     }
 
-    /** 덱 바에서 인격 그림 12장만 잘라 돌려준다. 원본은 잘라낸 뒤 버린다. */
-    private fun sliceFaces(full: Bitmap): List<Bitmap> {
+    /**
+     * 인격 그림 12장을 잘라 돌려준다. 원본은 잘라낸 뒤 버린다.
+     *
+     * 덱 편성 화면에서 뜬 격자는 이미 칸마다 반듯하게 들어 있으므로 6x2 로만
+     * 나누면 된다. 밝은 화면에서 찍힌 그림이라 밝기도 손대지 않는다.
+     * 옛 기록의 덱 바는 어두운 화면에서 찍혀서 펴 줘야 한다.
+     */
+    private fun sliceFaces(full: Bitmap, grid: Boolean): List<Bitmap> {
+        if (grid) return sliceGrid(full)
         val lifted = autoLevel(full)
         val faces = ArrayList<Bitmap>(ScreenLayoutCalculator.PARTY_SLOT_COUNT)
         for (i in 0 until ScreenLayoutCalculator.PARTY_SLOT_COUNT) {
@@ -237,6 +244,26 @@ class RecordDetailActivity : AppCompatActivity() {
             }.getOrNull()?.let { faces.add(it) }
         }
         if (lifted !== full) lifted.recycle()
+        full.recycle()
+        return faces
+    }
+
+    /** 6x2 격자를 칸 수대로 나눈다. */
+    private fun sliceGrid(full: Bitmap): List<Bitmap> {
+        val cols = ScreenLayoutCalculator.DECK_CARD_COLUMNS
+        val rows = ScreenLayoutCalculator.PARTY_SLOT_COUNT / cols
+        val cellW = full.width / cols
+        val cellH = full.height / rows
+        if (cellW < 8 || cellH < 8) {
+            full.recycle()
+            return emptyList()
+        }
+        val faces = ArrayList<Bitmap>(ScreenLayoutCalculator.PARTY_SLOT_COUNT)
+        for (i in 0 until ScreenLayoutCalculator.PARTY_SLOT_COUNT) {
+            runCatching {
+                Bitmap.createBitmap(full, (i % cols) * cellW, (i / cols) * cellH, cellW, cellH)
+            }.getOrNull()?.let { faces.add(it) }
+        }
         full.recycle()
         return faces
     }

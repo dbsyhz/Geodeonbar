@@ -35,6 +35,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         NODE_ENTER,
         /** 전투 배치(인격 선택) 화면 → 오버레이 숨김 */
         BATTLE_SETUP,
+        /** 던전 들어가기 전 덱 편성 화면 → 오버레이 숨김 + 인격 그림 보관 */
+        DECK_SELECT,
         /** 이벤트·연출 화면(SKIP 버튼, 선택지) → 오버레이 숨김 */
         EVENT_SCENE,
         /** 전투 화면(TURN / IDENTITY SYNERGY) → 오버레이 숨김 */
@@ -84,6 +86,9 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     private val SHOP_WEAK_KEYWORDS = listOf("강화", "판매", "휴식", "회복")
 
     private val BATTLE_SETUP_KEYWORDS = listOf("전투 인원", "전투인원", "전투 시작", "전투시작", "선택 초기화", "선택초기화")
+
+    /** 덱 편성 화면 좌측 목록의 머리글. 다른 화면에는 나오지 않는다. */
+    private val DECK_SELECT_KEYWORDS = listOf("편성")
 
     /** 전투 화면 좌상단에만 나오는 표기. 던전 맵 HUD 와 같은 ROI 에서 읽힌다. */
     private val COMBAT_KEYWORDS = listOf("TURN", "IDENTITY", "SYNERGY")
@@ -394,8 +399,45 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             )
         }
 
+        // 5) 덱 편성 화면. 던전 밖이라 위 분기에 걸릴 일이 없으므로 맨 끝에서만
+        //    확인한다. 매 프레임 OCR 을 한 번 더 돌리지 않기 위해서다.
+        val deckText = recognizeRect(frame, rois.deckHeader, boostContrast = true)
+        if (DECK_SELECT_KEYWORDS.any { deckText.contains(it) }) {
+            return DetectionResult(
+                screen = ScreenKind.DECK_SELECT,
+                debugSummary = "덱 편성 화면"
+            )
+        }
+
         // 어느 분기에도 걸리지 않음. 서비스는 이 결과로 가시성을 바꾸지 않는다.
         return DetectionResult(debugSummary = "인식된 화면 없음")
+    }
+
+    /**
+     * 덱 편성 화면의 인격 카드 12장을 6칸씩 두 줄로 모아 한 장으로 만든다.
+     * 하단 인격 바(칸당 53x48)와 달리 칸당 212x207 이 나온다.
+     */
+    fun cropDeckGrid(frame: Bitmap): Bitmap? {
+        val rects = (0 until ScreenLayoutCalculator.PARTY_SLOT_COUNT).map {
+            ScreenLayoutCalculator.deckCardRect(it, frame.width, frame.height) ?: return null
+        }
+        val cellW = rects[0].width()
+        val cellH = rects[0].height()
+        val cols = ScreenLayoutCalculator.DECK_CARD_COLUMNS
+        val rows = (rects.size + cols - 1) / cols
+        val out = runCatching {
+            Bitmap.createBitmap(cellW * cols, cellH * rows, Bitmap.Config.ARGB_8888)
+        }.getOrNull() ?: return null
+        val canvas = Canvas(out)
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+        rects.forEachIndexed { i, r ->
+            val dst = Rect(
+                (i % cols) * cellW, (i / cols) * cellH,
+                (i % cols + 1) * cellW, (i / cols + 1) * cellH
+            )
+            canvas.drawBitmap(frame, r, dst, paint)
+        }
+        return out
     }
 
     /** 진짜 획득 팝업은 'E.G.O 기프트를 획득했습니다.' 라는 문장이다. */
