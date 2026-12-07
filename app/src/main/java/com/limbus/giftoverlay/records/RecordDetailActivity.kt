@@ -10,7 +10,6 @@ import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
-import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -20,6 +19,7 @@ import com.limbus.giftoverlay.R
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.data.RunRecordRepository
 import com.limbus.giftoverlay.model.FloorEntry
+import com.limbus.giftoverlay.model.PackData
 import com.limbus.giftoverlay.model.RunRecord
 import com.limbus.giftoverlay.util.ScreenLayoutCalculator
 import kotlinx.coroutines.CoroutineScope
@@ -43,6 +43,12 @@ class RecordDetailActivity : AppCompatActivity() {
 
         /** 덱을 한 줄에 몇 명씩 놓을지 */
         private const val PARTY_PER_ROW = 6
+
+        /** 층 카드의 팩 커버 높이(dp) */
+        private const val COVER_HEIGHT_DP = 72f
+
+        /** 기프트 아이콘 한 변(dp). 예전 46 의 절반이다. */
+        private const val GIFT_ICON_DP = 23f
     }
 
     private val scope = CoroutineScope(Dispatchers.Main + Job())
@@ -154,10 +160,14 @@ class RecordDetailActivity : AppCompatActivity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, (density * 8f).toInt(), 0, 0)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
         }
 
         // 왼쪽: 그 층에서 고른 팩 커버
-        val coverH = (density * 72f).toInt()
+        val coverH = (density * COVER_HEIGHT_DP).toInt()
         val coverW = (coverH * 195f / 360f).toInt()
         val cover = ImageView(this).apply {
             layoutParams = LinearLayout.LayoutParams(coverW, coverH).also {
@@ -175,55 +185,86 @@ class RecordDetailActivity : AppCompatActivity() {
             }
         }
 
-        // 오른쪽: 그 층에서 먹은 기프트 아이콘
-        val giftColumn = LinearLayout(this).apply {
+        // 오른쪽: 팩 커버 옆에 틀을 하나 두고 그 안에 아이콘만 줄 세운다.
+        // 틀 높이는 커버에 맞춰, 한 층이 한 덩어리로 읽히게 한다.
+        val giftFrame = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundResource(R.drawable.bg_btn_normal)
+            val p = (density * 8f).toInt()
+            setPadding(p, p, p, p)
+            minimumHeight = coverH
             layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f
             )
         }
         if (entry.giftIds.isEmpty()) {
-            giftColumn.addView(bodyText("획득 없음"))
+            giftFrame.addView(bodyText("획득 없음"))
         } else {
-            giftColumn.addView(TextView(this).apply {
-                typeface = bodyFont()
-                text = "${entry.giftIds.size}개"
-                setTextColor(0xFF9C8A6E.toInt())
-                textSize = 13.5f
-            })
-            val strip = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                setPadding(0, (density * 6f).toInt(), 0, 0)
-            }
-            val iconSize = (density * 46f).toInt()
-            for (giftId in entry.giftIds) {
-                val iv = ImageView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).also {
-                        it.marginEnd = (density * 6f).toInt()
-                    }
-                    setBackgroundColor(0xFF1E1E26.toInt())
-                }
-                strip.addView(iv)
-                val gift = pack?.gifts?.firstOrNull { it.id == giftId }
-                    ?: packRepository.getAllPacks()
-                        .firstNotNullOfOrNull { p -> p.gifts.firstOrNull { it.id == giftId } }
-                if (gift != null) {
-                    iv.contentDescription = gift.name
-                    scope.launch {
-                        val bmp = withContext(Dispatchers.IO) { packRepository.loadGiftIcon(gift) }
-                        if (bmp != null) iv.setImageBitmap(bmp)
-                    }
-                }
-            }
-            giftColumn.addView(HorizontalScrollView(this).apply {
-                isHorizontalScrollBarEnabled = false
-                addView(strip)
-            })
+            layOutGifts(giftFrame, entry.giftIds, pack)
         }
-        row.addView(giftColumn)
+        row.addView(giftFrame)
         section.addView(row)
         return section
+    }
+
+    /**
+     * 기프트 아이콘을 틀 안에 두 줄로 나눈다.
+     *
+     * 한 줄로 길게 늘어놓으면 커버 옆이 가늘고 길어져서 층이 한 덩어리로
+     * 읽히지 않는다. 아이콘을 절반 크기로 줄이고 개수를 두 줄에 고르게
+     * 나누면 커버와 높이가 맞는 네모 덩어리가 된다. 폭이 모자라면
+     * 들어가는 만큼만 한 줄에 놓고 줄을 더 쓴다.
+     */
+    private fun layOutGifts(frame: LinearLayout, giftIds: List<String>, pack: PackData?) {
+        val density = resources.displayMetrics.density
+        val iconSize = (density * GIFT_ICON_DP).toInt()
+        val gap = (density * 5f).toInt()
+
+        // 바깥 여백 14 + 패널 패딩 12 + 층 카드 패딩 10 (양쪽) + 틀 패딩 8 (양쪽)
+        // + 커버 폭과 커버 오른쪽 여백
+        val coverH = (density * COVER_HEIGHT_DP).toInt()
+        val coverW = (coverH * 195f / 360f).toInt()
+        val inset = (density * ((14 + 12 + 10 + 8) * 2f + 10f)).toInt() + coverW
+        val available = (resources.displayMetrics.widthPixels - inset).coerceAtLeast(iconSize)
+        val maxPerRow = ((available + gap) / (iconSize + gap)).coerceAtLeast(1)
+
+        // 두 줄로 고르게. 둘 이하면 굳이 나누지 않는다.
+        val perRow = maxOf((giftIds.size + 1) / 2, 2).coerceAtMost(maxPerRow)
+
+        var row: LinearLayout? = null
+        giftIds.forEachIndexed { index, giftId ->
+            if (index % perRow == 0) {
+                row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).also { if (index > 0) it.topMargin = gap }
+                }
+                frame.addView(row)
+            }
+            val iv = ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).also {
+                    if (index % perRow > 0) it.marginStart = gap
+                }
+                setBackgroundColor(0xFF1E1E26.toInt())
+            }
+            row?.addView(iv)
+
+            val gift = pack?.gifts?.firstOrNull { it.id == giftId }
+                ?: packRepository.getAllPacks()
+                    .firstNotNullOfOrNull { p -> p.gifts.firstOrNull { it.id == giftId } }
+            if (gift != null) {
+                iv.contentDescription = gift.name
+                scope.launch {
+                    val bmp = withContext(Dispatchers.IO) { packRepository.loadGiftIcon(gift) }
+                    if (bmp != null) iv.setImageBitmap(bmp)
+                }
+            }
+        }
     }
 
     /**

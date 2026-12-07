@@ -4,7 +4,6 @@ import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -12,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.limbus.giftoverlay.R
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.model.RunRecord
+import com.limbus.giftoverlay.util.LimbusButtonEffects
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -40,7 +40,6 @@ class RunRecordAdapter(
         val time: TextView = view.findViewById(R.id.tvRecordTime)
         val sub: TextView = view.findViewById(R.id.tvRecordSub)
         val strip: LinearLayout = view.findViewById(R.id.packStrip)
-        val packScroll: HorizontalScrollView = view.findViewById(R.id.packScroll)
         val delete: ImageView = view.findViewById(R.id.btnDeleteRecord)
     }
 
@@ -51,8 +50,12 @@ class RunRecordAdapter(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
-        lp.bottomMargin = (parent.resources.displayMetrics.density * 10).toInt()
+        val density = parent.resources.displayMetrics.density
+        lp.bottomMargin = (density * 10).toInt()
         view.layoutParams = lp
+        // 다른 버튼과 같은 누름 효과. 테두리 안쪽 모서리가 4dp 라 거기에 맞춘다.
+        // 한 번만 달면 되므로 바인딩이 아니라 여기서 단다.
+        LimbusButtonEffects.attachFlameEffectToView(view, 4f * density)
         return VH(view)
     }
 
@@ -70,20 +73,13 @@ class RunRecordAdapter(
         holder.sub.text = "$state · 기프트 ${record.totalGiftCount()}개 · " +
             dateFormat.format(Date(record.startedAtEpochMs))
 
-        // 팩 띠는 가로 스크롤이라 그 위를 누르면 행까지 눌림이 가지 않는다.
-        // 띠와 그 안쪽에도 같은 동작을 달아 어디를 눌러도 들어가게 한다.
-        val open = View.OnClickListener { v ->
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            onClick(record)
-        }
-        val remove = View.OnLongClickListener { v ->
+        // 행 전체가 하나의 누름 대상이다. 썸네일도 띠도 누름을 가져가지 않으므로
+        // 행 어디를 눌러도 여기로 온다. 진동은 누름 효과가 대신 낸다.
+        holder.itemView.setOnClickListener { onClick(record) }
+        holder.itemView.setOnLongClickListener { v ->
             v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             onLongClick(record)
             true
-        }
-        for (v in arrayOf(holder.itemView, holder.packScroll, holder.strip)) {
-            v.setOnClickListener(open)
-            v.setOnLongClickListener(remove)
         }
         holder.delete.setOnClickListener { v ->
             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -107,8 +103,6 @@ class RunRecordAdapter(
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 setBackgroundColor(0xFF1E1E26.toInt())
                 contentDescription = "${entry.floor}층"
-                setOnClickListener(open)
-                setOnLongClickListener(remove)
             }
             holder.strip.addView(iv)
 

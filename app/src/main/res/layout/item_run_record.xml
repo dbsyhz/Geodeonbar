@@ -4,6 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_btn_normal"
+    android:clickable="true"
+    android:focusable="true"
     android:orientation="vertical"
     android:paddingHorizontal="12dp"
     android:paddingVertical="10dp">
@@ -61,19 +63,14 @@
         android:textColor="#9C8A6E"
         android:textSize="13.5sp" />
 
-    <HorizontalScrollView
-        android:id="@+id/packScroll"
-        android:clickable="true"
-        android:focusable="true"
+    <!--
+      가로 스크롤을 두면 썸네일 오른쪽 빈 자리의 누름을 스크롤 뷰가 삼켜서
+      행이 눌리지 않는다. 층은 많아야 다섯이라 넘칠 일이 없으므로 그냥 줄이다.
+    -->
+    <LinearLayout
+        android:id="@+id/packStrip"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="7dp"
-        android:scrollbars="none">
-
-        <LinearLayout
-            android:id="@+id/packStrip"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal" />
-    </HorizontalScrollView>
+        android:orientation="horizontal" />
 </LinearLayout>
