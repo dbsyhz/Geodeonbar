@@ -17,12 +17,19 @@
         android:layout_height="match_parent"
         android:background="#4A0A0807" />
 
-    <!-- 본문과 탭을 한 줄로 묶어, 탭이 패널 바닥을 따라오게 한다. -->
+    <!-- 본문과 탭을 한 줄로 묶어, 탭이 패널 바닥을 따라오게 한다.
+         위아래에 같은 무게의 빈 칸을 둬서 묶음째로 화면 가운데에 놓는다.
+         남는 높이가 생겨도 위아래로 똑같이 갈린다. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:fitsSystemWindows="true"
         android:orientation="vertical">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
 
     <!-- 두 화면이 같은 자리를 쓰고, 높이는 메인 패널이 정한다. -->
     <FrameLayout
@@ -42,7 +49,7 @@
             android:gravity="center_horizontal"
             android:orientation="vertical"
             android:paddingHorizontal="24dp"
-            android:paddingTop="36dp"
+            android:paddingTop="0dp"
             android:paddingBottom="0dp">
 
             <LinearLayout
@@ -276,7 +283,6 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:layout_marginHorizontal="24dp"
-            android:layout_marginTop="36dp"
             android:background="@drawable/bg_rivet_panel"
             android:orientation="vertical"
             android:paddingHorizontal="20dp"
@@ -330,18 +336,15 @@
 
     </FrameLayout>
 
-    <!-- 떠 있는 독. 놋쇠 껍데기 안에 탭 두 개가 앉는다.
-         남는 높이를 이 줄이 받아 두되 독은 위에 붙여, 패널이 커지면
-         밀려나는 대신 이 줄이 먼저 줄어들게 한다. -->
+    <!-- 떠 있는 독. 놋쇠 껍데기 안에 탭 두 개가 앉는다. 패널 바닥에 붙는다. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:gravity="top|center_horizontal"
+        android:gravity="center_horizontal"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp"
         android:paddingTop="14dp"
-        android:paddingBottom="18dp">
+        android:paddingBottom="0dp">
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -420,6 +423,11 @@
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
 
 </LinearLayout>
 
