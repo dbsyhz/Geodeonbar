@@ -90,13 +90,16 @@
                         app:iconTint="#CE2D3D" />
                 </LinearLayout>
 
+                <!--
+                  팩 수에 따라 줄 수와 칸 크기가 달라지므로 높이를 고정하지 않는다.
+                  세로로 두고 안에 가로 줄을 쌓는다.
+                -->
                 <LinearLayout
                     android:id="@+id/layoutSummaryThumbs"
                     android:layout_width="match_parent"
-                    android:layout_height="72dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal" />
+                    android:orientation="vertical" />
             </LinearLayout>
 
             <View

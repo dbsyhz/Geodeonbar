@@ -251,12 +251,15 @@ class RouteListActivity : AppCompatActivity() {
         val thumbsContainer = binding.layoutSummaryThumbs
         thumbsContainer.removeAllViews()
 
-        val previewPlans = slot.floors.sortedBy { it.floor }.take(5)
+        // 예전에는 다섯 칸만 보여 주고 나머지를 버렸다. 루트는 5·10·15 층까지
+        // 가므로 열다섯 개가 다 보여야 한다. 한 줄에 다 넣으면 칸이 너무
+        // 작아지니 최대 두 줄로 나누고, 그 줄에 맞는 가장 큰 칸을 쓴다.
+        val previewPlans = slot.floors.sortedBy { it.floor }
         if (previewPlans.isEmpty()) {
             val emptyTv = TextView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.MATCH_PARENT
+                    dp(72)
                 )
                 gravity = Gravity.CENTER
                 text = "하단 '루트 설정' 또는 가져오기로 프리셋을 구성해 보세요"
@@ -267,13 +270,33 @@ class RouteListActivity : AppCompatActivity() {
             return
         }
 
-        val thumbW = dp(54)
-        val thumbH = dp(72)
+        val rowCount = if (previewPlans.size <= 5) 1 else 2
+        val colCount = ((previewPlans.size + rowCount - 1) / rowCount).coerceAtLeast(1)
+        val gap = dp(6)
+        // 바깥 여백 14 + 바깥 패딩 12 + 카드 패딩 12, 양쪽
+        val sideInset = dp(14 + 12 + 12) * 2
+        val available = (resources.displayMetrics.widthPixels - sideInset).coerceAtLeast(dp(120))
+        val thumbW = ((available - gap * (colCount - 1)) / colCount).coerceAtMost(dp(54))
+        val thumbH = thumbW * 4 / 3
+        val withSuffix = thumbW >= dp(46)
+        val badgeSize = (13f * thumbW / dp(54).toFloat()).coerceAtLeast(9f)
+
+        var row: LinearLayout? = null
         for ((idx, fp) in previewPlans.withIndex()) {
+            if (idx % colCount == 0) {
+                row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).also { if (idx > 0) it.topMargin = gap }
+                }
+                thumbsContainer.addView(row)
+            }
             val pack = packRepository.getPackById(fp.packId) ?: continue
             val cell = FrameLayout(this).apply {
                 layoutParams = LinearLayout.LayoutParams(thumbW, thumbH).apply {
-                    if (idx < previewPlans.size - 1) marginEnd = dp(7)
+                    if (idx % colCount > 0) marginStart = gap
                 }
                 clipToOutline = true
                 background = GradientDrawable().apply {
@@ -300,8 +323,9 @@ class RouteListActivity : AppCompatActivity() {
                 ).apply {
                     setMargins(dp(2), dp(2), 0, 0)
                 }
-                text = if (fp.floor <= 4) "${fp.floor}F" else "5+"
-                textSize = 13f
+                // 예전에는 5층 이상을 전부 '5+' 로 적어 몇 층인지 알 수 없었다.
+                text = if (withSuffix) "${fp.floor}F" else "${fp.floor}"
+                textSize = badgeSize
                 setTypeface(null, Typeface.NORMAL)
                 setTextColor(Color.parseColor("#FFF3DC"))
                 setPadding(dp(3), dp(1), dp(3), dp(1))
@@ -324,7 +348,7 @@ class RouteListActivity : AppCompatActivity() {
                 }
             }
 
-            thumbsContainer.addView(cell)
+            row?.addView(cell)
         }
     }
 
