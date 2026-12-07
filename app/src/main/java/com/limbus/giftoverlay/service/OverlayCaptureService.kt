@@ -130,6 +130,15 @@ class OverlayCaptureService : Service() {
          * 덱 편성 화면 한가운데가 이보다 밝으면 확인창이 덮은 것으로 본다.
          * 2340x1080 실측: 깨끗한 화면 37, 확인창이 뜨면 139 다.
          */
+        /** 평소 캡처 가로 상한. 메모리와 배터리를 아낀다. */
+        private const val NORMAL_CAPTURE_WIDTH = 1280
+
+        /** 덱 편성 화면에서만 잠깐 쓰는 상한. 인격 그림을 또렷하게 뜨기 위해서다. */
+        private const val SHARP_CAPTURE_WIDTH = 2560
+
+        /** 덱 편성에서 벗어난 판정이 이만큼 이어지면 해상도를 되돌린다. */
+        private const val SHARP_CAPTURE_OFF_STREAK = 2
+
         private const val DECK_DIALOG_LUMA = 90
 
         /** 덱을 바꿔 밝기가 조금 움직이는 정도는 받아 준다. */
@@ -235,6 +244,13 @@ class OverlayCaptureService : Service() {
 
     /** 지금 들고 있는 덱 그림의 가운데 밝기. 확인창이 겹친 프레임을 가려낸다. */
     private var pendingDeckLuma = Int.MAX_VALUE
+
+    /** 지금 들고 있는 덱 그림을 뜬 원본 프레임의 가로 크기. */
+    private var pendingDeckSrcWidth = 0
+
+    /** 덱 편성 화면 동안만 원본 가까운 해상도로 뜬다. */
+    private var wantSharpCapture = false
+    private var sharpCaptureOffStreak = 0
 
     /** 획득 팝업이 떠 있는데 무엇인지 못 가려낸 연속 횟수 */
     private var acquireRetryStreak = 0
@@ -581,8 +597,11 @@ class OverlayCaptureService : Service() {
         // 단일 앱 캡처면 대상 창 크기, 전체 화면 캡처면 디스플레이 크기를 기준으로 잡는다
         val srcW = if (capturedContentWidth > 0) capturedContentWidth else metrics.widthPx
         val srcH = if (capturedContentHeight > 0) capturedContentHeight else metrics.heightPx
-        // 고해상도(S26 Ultra QHD+)에서도 메모리·배터리 절약을 위해 가로 최대 1280px 기준으로 다운스케일 캡처
-        val scale = if (srcW > 1280) 1280f / srcW else 1f
+        // 고해상도(S26 Ultra QHD+)에서도 메모리·배터리 절약을 위해 가로를 줄여 뜬다.
+        // 다만 덱 편성 화면에서는 인격 그림을 떠야 해서 잠깐 원본 가까이 올린다.
+        // 1280 으로 뜨면 인격 한 칸이 68x77 밖에 안 나와 두 배로 늘려 보여야 한다.
+        val cap = if (wantSharpCapture) SHARP_CAPTURE_WIDTH else NORMAL_CAPTURE_WIDTH
+        val scale = if (srcW > cap) cap.toFloat() / srcW else 1f
         val capW = (srcW * scale).toInt().coerceAtLeast(320)
         val capH = (srcH * scale).toInt().coerceAtLeast(180)
         val dpi = resources.displayMetrics.densityDpi
@@ -724,8 +743,28 @@ class OverlayCaptureService : Service() {
 
         // 덱 편성 화면에서는 카드 그림을 떠 둔다. 하단 인격 바(칸당 53x48)보다
         // 네 배 크다. 아직 판이 시작되지 않았으므로 들고 있다가 시작할 때 붙인다.
+        //
+        // 평소 캡처는 가로 1280 이라 인격 한 칸이 68x77 밖에 안 나온다. 보여 줄
+        // 때 두 배로 늘려야 해서 뭉갠 것처럼 보인다. 이 화면에 머무는 동안만
+        // 원본 가까이 올려 뜨고, 벗어나면 바로 되돌린다.
         if (result.screen == ScreenKind.DECK_SELECT) {
+            // 해상도가 오르기 전이라도 일단 떠 둔다. 바로 확인을 눌러 버리면
+            // 올린 프레임을 한 장도 못 볼 수 있다. 올라간 뒤에 들어오는
+            // 프레임이 이걸 밀어낸다.
             keepDeckGrid(bitmap)
+            sharpCaptureOffStreak = 0
+            if (!wantSharpCapture) {
+                wantSharpCapture = true
+                createOrResizeVirtualDisplay()
+            }
+        } else if (wantSharpCapture) {
+            // 판정이 한 번 흔들렸다고 바로 내리면 해상도가 오르내린다
+            sharpCaptureOffStreak++
+            if (sharpCaptureOffStreak >= SHARP_CAPTURE_OFF_STREAK) {
+                wantSharpCapture = false
+                sharpCaptureOffStreak = 0
+                createOrResizeVirtualDisplay()
+            }
         }
 
         // 떠 둔 덱 그림이 없을 때만 쓰는 대비책. 탐사 맵의 하단 인격 바를
@@ -1142,13 +1181,16 @@ class OverlayCaptureService : Service() {
         // 가운데가 밝은 판으로 덮였는지로 가린다.
         val luma = analyzer.centerPanelLuma(frame)
         if (luma > DECK_DIALOG_LUMA) return
-        // 머무는 동안 가장 어두웠던 프레임을 기준으로 삼는다. 덱을 바꾸면
-        // 밝기가 조금 움직이므로 그만큼은 받아 준다.
-        if (luma > pendingDeckLuma + DECK_LUMA_SLACK) return
+        // 해상도를 올린 프레임이 오면 밝기와 상관없이 그걸로 바꾼다.
+        // 그 외에는 머무는 동안 가장 어두웠던 프레임을 기준으로 삼되,
+        // 덱을 바꿔 밝기가 조금 움직이는 정도는 받아 준다.
+        val sharper = pendingDeckGrid == null || frame.width > pendingDeckSrcWidth
+        if (!sharper && luma > pendingDeckLuma + DECK_LUMA_SLACK) return
         val grid = analyzer.cropDeckGrid(frame) ?: return
         pendingDeckGrid?.recycle()
         pendingDeckGrid = grid
-        if (luma < pendingDeckLuma) pendingDeckLuma = luma
+        pendingDeckSrcWidth = frame.width
+        if (sharper || luma < pendingDeckLuma) pendingDeckLuma = luma
     }
 
     /** 판이 시작될 때 떠 둔 덱 그림을 기록에 붙인다. */
@@ -1159,6 +1201,7 @@ class OverlayCaptureService : Service() {
         grid.recycle()
         pendingDeckGrid = null
         pendingDeckLuma = Int.MAX_VALUE
+        pendingDeckSrcWidth = 0
         if (name == null) return
         val updated = record.copy(partyImage = name, partyGrid = true)
         activeRecord = updated
