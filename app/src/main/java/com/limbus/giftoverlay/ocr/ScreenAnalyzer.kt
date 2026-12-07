@@ -458,6 +458,42 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     }
 
     /**
+     * 화면 한가운데의 평균 밝기(0~255).
+     *
+     * 덱 편성 화면에서 '확인' 을 누르면 '권장 레벨보다 낮습니다' 확인창이
+     * 카드 위에 겹쳐 뜬다. 그 창의 밝은 판이 가운데 카드들을 덮어 버리는데,
+     * 창이 떠 있어도 왼쪽의 '편성' 머리글은 그대로 보여서 같은 화면으로
+     * 읽힌다. 그래서 글자가 아니라 가운데가 덮였는지로 가린다.
+     *
+     * 2340x1080 실측: 깨끗한 덱 편성은 이 자리가 카드 사이 어두운 틈이라
+     * 37, 확인창이 뜨면 밝은 판이 앉아 139 다. 네 배 가까이 벌어진다.
+     */
+    fun centerPanelLuma(frame: Bitmap): Int {
+        val x0 = (frame.width * 0.42f).toInt().coerceIn(0, frame.width - 2)
+        val x1 = (frame.width * 0.58f).toInt().coerceIn(x0 + 1, frame.width)
+        val y0 = (frame.height * 0.30f).toInt().coerceIn(0, frame.height - 2)
+        val y1 = (frame.height * 0.48f).toInt().coerceIn(y0 + 1, frame.height)
+        val stepX = ((x1 - x0) / 32).coerceAtLeast(1)
+        val stepY = ((y1 - y0) / 32).coerceAtLeast(1)
+        var sum = 0L
+        var count = 0
+        var y = y0
+        while (y < y1) {
+            var x = x0
+            while (x < x1) {
+                val p = frame.getPixel(x, y)
+                sum += ((p shr 16 and 0xFF) * 299 +
+                    (p shr 8 and 0xFF) * 587 +
+                    (p and 0xFF) * 114) / 1000
+                count++
+                x += stepX
+            }
+            y += stepY
+        }
+        return if (count == 0) 0 else (sum / count).toInt()
+    }
+
+    /**
      * 덱 편성 화면의 인격 카드 12장을 6칸씩 두 줄로 모아 한 장으로 만든다.
      * 하단 인격 바(칸당 53x48)와 달리 칸당 212x207 이 나온다.
      */

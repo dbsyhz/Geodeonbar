@@ -126,6 +126,15 @@ class OverlayCaptureService : Service() {
          */
         private const val PACK_LEAVE_DHASH_JUMP = 20
 
+        /**
+         * 덱 편성 화면 한가운데가 이보다 밝으면 확인창이 덮은 것으로 본다.
+         * 2340x1080 실측: 깨끗한 화면 37, 확인창이 뜨면 139 다.
+         */
+        private const val DECK_DIALOG_LUMA = 90
+
+        /** 덱을 바꿔 밝기가 조금 움직이는 정도는 받아 준다. */
+        private const val DECK_LUMA_SLACK = 12
+
         /** 화면이 그대로여도 이 간격마다 한 번은 다시 판정한다(안전망). */
         private const val DECIDED_RECHECK_MS = 2_000L
 
@@ -223,6 +232,9 @@ class OverlayCaptureService : Service() {
 
     /** 덱 편성 화면에서 떠 둔 카드 그림. 판이 시작되면 기록에 붙이고 비운다. */
     private var pendingDeckGrid: Bitmap? = null
+
+    /** 지금 들고 있는 덱 그림의 가운데 밝기. 확인창이 겹친 프레임을 가려낸다. */
+    private var pendingDeckLuma = Int.MAX_VALUE
 
     /** 획득 팝업이 떠 있는데 무엇인지 못 가려낸 연속 횟수 */
     private var acquireRetryStreak = 0
@@ -1117,16 +1129,26 @@ class OverlayCaptureService : Service() {
     private fun routeLabel(): String =
         activePreset.name.ifBlank { "슬롯 ${activePreset.slotIndex + 1}" }
 
-    /** 이 판의 덱 이미지를 아직 못 찍었으면 지금 찍는다. */
     /**
      * 덱 편성 화면을 보고 있는 동안 카드 그림을 떠 둔다.
-     * 같은 화면이 매 프레임 잡히므로 마지막 한 장만 들고 있는다.
-     * 판이 시작되기 전에 덱을 바꾸면 마지막으로 본 편성이 남는다.
+     *
+     * 확인을 누르기를 기다리지 않는다. 화면이 뜬 그 순간부터 들고 있다가
+     * 그림이 바뀌면 다시 뜬다. 덱을 바꾸면 마지막 편성이 남고, 확인창이
+     * 겹친 프레임은 받지 않는다.
      */
     private fun keepDeckGrid(frame: Bitmap) {
+        // 덱 편성 위에 확인창이 겹쳐도 왼쪽 '편성' 머리글은 그대로 보여서
+        // 같은 화면으로 읽힌다. 그 프레임을 뜨면 카드 자리에 창이 들어앉는다.
+        // 가운데가 밝은 판으로 덮였는지로 가린다.
+        val luma = analyzer.centerPanelLuma(frame)
+        if (luma > DECK_DIALOG_LUMA) return
+        // 머무는 동안 가장 어두웠던 프레임을 기준으로 삼는다. 덱을 바꾸면
+        // 밝기가 조금 움직이므로 그만큼은 받아 준다.
+        if (luma > pendingDeckLuma + DECK_LUMA_SLACK) return
         val grid = analyzer.cropDeckGrid(frame) ?: return
         pendingDeckGrid?.recycle()
         pendingDeckGrid = grid
+        if (luma < pendingDeckLuma) pendingDeckLuma = luma
     }
 
     /** 판이 시작될 때 떠 둔 덱 그림을 기록에 붙인다. */
@@ -1136,6 +1158,7 @@ class OverlayCaptureService : Service() {
         val name = runCatching { recordRepository.savePartyImage(record.id, grid) }.getOrNull()
         grid.recycle()
         pendingDeckGrid = null
+        pendingDeckLuma = Int.MAX_VALUE
         if (name == null) return
         val updated = record.copy(partyImage = name, partyGrid = true)
         activeRecord = updated
