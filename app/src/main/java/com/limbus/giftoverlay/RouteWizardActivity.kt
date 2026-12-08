@@ -228,7 +228,7 @@ class RouteWizardActivity : AppCompatActivity() {
         val existing = routeRepository.getSlot(slotIndex)
         // 난이도는 루트 이름을 지을 때 고른다. 그 값이 없으면 저장된 것을 쓴다.
         val picked = intent.getStringExtra(EXTRA_DIFFICULTY).orEmpty()
-            .ifBlank { existing.difficulty }
+            .ifBlank { existing.difficulty }   // 접근자가 null 을 빈 문자열로 바꾼다
         difficulty = if (picked == "normal") Difficulty.NORMAL else Difficulty.HARD
         maxFloor = if (isNormal) 5 else 15
         for (fp in existing.floors.sortedBy { it.floor }) {
@@ -359,7 +359,7 @@ class RouteWizardActivity : AppCompatActivity() {
                 slotIndex = slotIndex,
                 name = routeName,
                 maxFloor = if (isNormal) 5 else 15,
-                difficulty = if (isNormal) "normal" else "hard",
+                difficultyRaw = if (isNormal) "normal" else "hard",
                 floors = finalPlans
             )
         )
