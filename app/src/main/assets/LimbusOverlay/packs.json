@@ -579,8 +579,7 @@
       ],
       "floors": [
         3,
-        4,
-        5
+        4
       ],
       "gifts": [
         {
@@ -768,8 +767,7 @@
       "aliases": [],
       "floors": [
         3,
-        4,
-        5
+        4
       ],
       "gifts": [
         {
@@ -3845,5 +3843,5 @@
       "pack_image": "pack_icons/어느 도서관의 어떤 책 속으로.png"
     }
   ],
-  "floors_source": "game static data (mirrordungeon-theme-floor; dungeonIdx 1 base, 2 -> 6-10F, 3 -> 11-15F)"
+  "floors_source": "game static data via theme id (dungeonIdx 1 base, 2 -> 6-10F, 3 -> 11-15F)"
 }
