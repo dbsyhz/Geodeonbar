@@ -39,6 +39,8 @@ data class RoutePreset(
     @SerializedName("slot_index") val slotIndex: Int = 0,
     @SerializedName("name") val name: String = "",
     @SerializedName("max_floor") val maxFloor: Int = 15,
+    /** 이 루트가 어느 난이도용인지. 비어 있으면 예전에 만든 루트다. */
+    @SerializedName("difficulty") val difficulty: String = "",
     @SerializedName("floors") val floors: List<FloorPlan> = emptyList()
 )
 

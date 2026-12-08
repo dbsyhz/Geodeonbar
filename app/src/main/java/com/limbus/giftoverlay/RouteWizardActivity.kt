@@ -19,6 +19,7 @@ import androidx.core.content.res.ResourcesCompat
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.data.RoutePresetRepository
 import com.limbus.giftoverlay.databinding.ActivityRouteWizardBinding
+import com.limbus.giftoverlay.model.Difficulty
 import com.limbus.giftoverlay.model.FloorPlan
 import com.limbus.giftoverlay.model.PackData
 import com.limbus.giftoverlay.model.RoutePreset
@@ -193,6 +194,8 @@ class RouteWizardActivity : AppCompatActivity() {
     private var slotIndex: Int = 0
     private var routeName: String = ""
     private var maxFloor: Int = 15
+    /** 노말은 5층에서 끝나고 층마다 하나씩 고른다. 하드는 5~10층과 11~15층을 묶어 고른다. */
+    private var difficulty: Difficulty = Difficulty.HARD
     private var currentStep: Int = 1 // 1..4 = 개별 층, 5 = 5~10층(6개), 6 = 11~15층(5개)
     private var renderGeneration: Int = 0
 
@@ -221,22 +224,23 @@ class RouteWizardActivity : AppCompatActivity() {
 
         slotIndex = intent.getIntExtra(EXTRA_SLOT_INDEX, 0)
         routeName = intent.getStringExtra(EXTRA_ROUTE_NAME).orEmpty().ifBlank { "루트 ${slotIndex + 1}" }
-        maxFloor = 15
-
         val existing = routeRepository.getSlot(slotIndex)
+        difficulty = if (existing.difficulty == "normal") Difficulty.NORMAL else Difficulty.HARD
+        maxFloor = if (isNormal) 5 else 15
         for (fp in existing.floors.sortedBy { it.floor }) {
-            when (fp.floor) {
-                in 1..4 -> earlyPlans[fp.floor] = fp
-                in 5..10 -> if (midSelections.size < MAX_MID_PACKS && fp.packId.isNotBlank() && !midSelections.containsKey(fp.packId)) {
+            when {
+                fp.floor <= earlyLast() -> earlyPlans[fp.floor] = fp
+                fp.floor in 5..10 -> if (midSelections.size < MAX_MID_PACKS && fp.packId.isNotBlank() && !midSelections.containsKey(fp.packId)) {
                     midSelections[fp.packId] = fp.giftIds.toMutableSet()
                 }
-                in 11..15 -> if (extremeSelections.size < MAX_EXTREME_PACKS && fp.packId.isNotBlank() && !extremeSelections.containsKey(fp.packId)) {
+                fp.floor in 11..15 -> if (extremeSelections.size < MAX_EXTREME_PACKS && fp.packId.isNotBlank() && !extremeSelections.containsKey(fp.packId)) {
                     extremeSelections[fp.packId] = fp.giftIds.toMutableSet()
                 }
             }
         }
 
         binding.tvWizardName.text = routeName
+        renderDifficultyTabs()
         setupButtons()
         LimbusButtonEffects.applyToAllButtons(binding.root)
         binding.layoutPackList.post {
@@ -249,6 +253,44 @@ class RouteWizardActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         uiScope.cancel()
+    }
+
+    private val isNormal get() = difficulty == Difficulty.NORMAL
+
+    /** 층마다 하나씩 고르는 구간의 마지막 층. 노말은 5층까지가 전부다. */
+    private fun earlyLast(): Int = if (isNormal) 5 else 4
+
+    private fun lastStep(): Int = if (isNormal) 5 else STEP_EXTREME_POOL
+
+    private fun floorsOf(pack: PackData): List<Int> = when (difficulty) {
+        Difficulty.NORMAL -> pack.floorsNormal.ifEmpty { pack.floors }
+        else -> pack.floorsHard.ifEmpty { pack.floors }
+    }
+
+    private fun applyDifficulty(next: Difficulty) {
+        if (next == difficulty) return
+        difficulty = next
+        // 난이도가 바뀌면 고를 수 있는 팩이 달라지므로 고른 것을 비운다.
+        earlyPlans.clear(); midSelections.clear(); extremeSelections.clear()
+        selectedEarlyPackId = null; selectedEarlyGiftIds.clear()
+        focusedMidPackId = null; focusedExtremePackId = null
+        maxFloor = if (isNormal) 5 else 15
+        renderDifficultyTabs()
+        loadStep(1)
+    }
+
+    private fun renderDifficultyTabs() {
+        for ((view, on) in listOf(
+            binding.btnDiffNormal to isNormal,
+            binding.btnDiffHard to !isNormal
+        )) {
+            view.background = GradientDrawable().apply {
+                cornerRadius = dp(6).toFloat()
+                setColor(Color.parseColor(if (on) "#CC8A1C21" else "#33000000"))
+                setStroke(dp(1), Color.parseColor(if (on) "#F4DAA2" else "#55C89B54"))
+            }
+            view.setTextColor(Color.parseColor(if (on) "#F4DAA2" else "#8E7A55"))
+        }
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
@@ -265,9 +307,12 @@ class RouteWizardActivity : AppCompatActivity() {
             }
         }
 
+        binding.btnDiffNormal.setOnClickListener { applyDifficulty(Difficulty.NORMAL) }
+        binding.btnDiffHard.setOnClickListener { applyDifficulty(Difficulty.HARD) }
+
         binding.btnWizardNext.setOnClickListener {
             saveCurrentStep()
-            if (currentStep < STEP_EXTREME_POOL) {
+            if (currentStep < lastStep()) {
                 loadStep(currentStep + 1)
             } else {
                 saveFinalPresetAndFinish()
@@ -276,7 +321,7 @@ class RouteWizardActivity : AppCompatActivity() {
     }
 
     private fun saveCurrentStep() {
-        if (currentStep in 1..4) {
+        if (currentStep <= earlyLast()) {
             val pid = selectedEarlyPackId
             if (!pid.isNullOrBlank()) {
                 earlyPlans[currentStep] = FloorPlan(
@@ -284,7 +329,7 @@ class RouteWizardActivity : AppCompatActivity() {
                     packId = pid,
                     giftIds = selectedEarlyGiftIds.toList()
                 )
-                for (laterFloor in (currentStep + 1)..4) {
+                for (laterFloor in (currentStep + 1)..earlyLast()) {
                     if (earlyPlans[laterFloor]?.packId == pid) {
                         earlyPlans.remove(laterFloor)
                     }
@@ -308,7 +353,7 @@ class RouteWizardActivity : AppCompatActivity() {
         val usedIds = mutableSetOf<String>()
         val finalPlans = mutableListOf<FloorPlan>()
 
-        for (fl in 1..4) {
+        for (fl in 1..earlyLast()) {
             earlyPlans[fl]?.let {
                 finalPlans.add(it)
                 usedIds.add(it.packId)
@@ -316,7 +361,7 @@ class RouteWizardActivity : AppCompatActivity() {
         }
 
         var midFloor = 5
-        for ((packId, giftIds) in midSelections) {
+        if (!isNormal) for ((packId, giftIds) in midSelections) {
             if (midFloor > 10) break
             if (!usedIds.add(packId)) continue
             finalPlans.add(FloorPlan(floor = midFloor, packId = packId, giftIds = giftIds.toList()))
@@ -324,7 +369,7 @@ class RouteWizardActivity : AppCompatActivity() {
         }
 
         var extremeFloor = 11
-        for ((packId, giftIds) in extremeSelections) {
+        if (!isNormal) for ((packId, giftIds) in extremeSelections) {
             if (extremeFloor > 15) break
             if (!usedIds.add(packId)) continue
             finalPlans.add(FloorPlan(floor = extremeFloor, packId = packId, giftIds = giftIds.toList()))
@@ -336,7 +381,8 @@ class RouteWizardActivity : AppCompatActivity() {
             RoutePreset(
                 slotIndex = slotIndex,
                 name = routeName,
-                maxFloor = maxFloor,
+                maxFloor = if (isNormal) 5 else 15,
+                difficulty = if (isNormal) "normal" else "hard",
                 floors = finalPlans
             )
         )
@@ -345,9 +391,9 @@ class RouteWizardActivity : AppCompatActivity() {
     }
 
     private fun updateStepHeader() {
-        binding.tvWizardFloor.text = when (currentStep) {
-            in 1..4 -> "${currentStep}층"
-            STEP_MID_POOL -> "5~10층 (${midSelections.size} / $MAX_MID_PACKS)"
+        binding.tvWizardFloor.text = when {
+            currentStep <= earlyLast() -> "${currentStep}층"
+            currentStep == STEP_MID_POOL -> "5~10층 (${midSelections.size} / $MAX_MID_PACKS)"
             else -> "11~15층 (${extremeSelections.size} / $MAX_EXTREME_PACKS)"
         }
     }
@@ -356,21 +402,21 @@ class RouteWizardActivity : AppCompatActivity() {
         currentStep = step
         updateStepHeader()
 
-        when (currentStep) {
-            in 1..4 -> {
+        when {
+            currentStep <= earlyLast() -> {
                 val saved = earlyPlans[currentStep]
                 selectedEarlyPackId = saved?.packId
                 selectedEarlyGiftIds.clear()
                 if (saved != null) selectedEarlyGiftIds.addAll(saved.giftIds)
             }
-            STEP_MID_POOL -> {
+            currentStep == STEP_MID_POOL -> {
                 val earlyUsed = earlyPlans.values.map { it.packId }.toSet()
                 earlyUsed.forEach { midSelections.remove(it) }
                 if (focusedMidPackId == null || !midSelections.containsKey(focusedMidPackId)) {
                     focusedMidPackId = midSelections.keys.lastOrNull()
                 }
             }
-            STEP_EXTREME_POOL -> {
+            else -> {
                 val prevUsed = earlyPlans.values.map { it.packId }.toSet() + midSelections.keys
                 prevUsed.forEach { extremeSelections.remove(it) }
                 if (focusedExtremePackId == null || !extremeSelections.containsKey(focusedExtremePackId)) {
@@ -380,7 +426,7 @@ class RouteWizardActivity : AppCompatActivity() {
         }
 
         val isFirst = currentStep == 1
-        val isLast = currentStep == STEP_EXTREME_POOL
+        val isLast = currentStep == lastStep()
         binding.btnWizardPrev.visibility = if (isFirst) View.GONE else View.VISIBLE
         binding.btnWizardNext.text = if (isLast) "완료" else "다음 층"
 
@@ -391,18 +437,18 @@ class RouteWizardActivity : AppCompatActivity() {
 
     private fun getAvailablePacksForCurrentStep(): List<PackData> {
         val all = packRepository.getAllPacks()
-        return when (currentStep) {
-            in 1..4 -> {
+        return when {
+            currentStep <= earlyLast() -> {
                 val excluded = (1 until currentStep).mapNotNull { earlyPlans[it]?.packId }.toSet()
-                all.filter { it.floors.contains(currentStep) && it.packId !in excluded }
+                all.filter { floorsOf(it).contains(currentStep) && it.packId !in excluded }
             }
-            STEP_MID_POOL -> {
-                val excluded = (1..4).mapNotNull { earlyPlans[it]?.packId }.toSet()
-                all.filter { pack -> pack.floors.any { it in 5..10 } && pack.packId !in excluded }
+            currentStep == STEP_MID_POOL -> {
+                val excluded = (1..earlyLast()).mapNotNull { earlyPlans[it]?.packId }.toSet()
+                all.filter { pack -> floorsOf(pack).any { it in 5..10 } && pack.packId !in excluded }
             }
             else -> {
-                val excluded = (1..4).mapNotNull { earlyPlans[it]?.packId }.toSet() + midSelections.keys
-                all.filter { pack -> pack.floors.any { it in 11..15 } && pack.packId !in excluded }
+                val excluded = (1..earlyLast()).mapNotNull { earlyPlans[it]?.packId }.toSet() + midSelections.keys
+                all.filter { pack -> floorsOf(pack).any { it in 11..15 } && pack.packId !in excluded }
             }
         }
     }

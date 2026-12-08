@@ -1327,9 +1327,18 @@ class OverlayCaptureService : Service() {
      * 진행 중인 기록에 현재 층의 팩과 새로 먹은 기프트를 합쳐 저장한다.
      * 층을 아직 모르면 적을 자리가 없으므로 건너뛴다.
      */
+    /** 고른 루트가 난이도를 들고 있으면 그것을 쓴다. 없으면 추론에 맡긴다. */
+    private fun difficultyFromPreset(): Difficulty = when (activePreset.difficulty) {
+        "normal" -> Difficulty.NORMAL
+        "hard" -> Difficulty.HARD
+        else -> Difficulty.UNKNOWN
+    }
+
     /** 지나온 (층, 팩) 으로 난이도를 가린다. */
     private fun updateDifficulty() {
         if (runDifficulty != Difficulty.UNKNOWN) return
+        // 루트에 적혀 있으면 추론할 것 없이 그대로 쓴다.
+        difficultyFromPreset().let { if (it != Difficulty.UNKNOWN) { runDifficulty = it; return } }
         val floor = runState.currentFloor ?: return
         // 6 층 위는 하드에만 있다.
         if (floor >= 6) {
