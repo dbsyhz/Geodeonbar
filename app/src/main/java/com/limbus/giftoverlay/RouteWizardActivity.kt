@@ -284,12 +284,17 @@ class RouteWizardActivity : AppCompatActivity() {
             binding.btnDiffNormal to isNormal,
             binding.btnDiffHard to !isNormal
         )) {
+            // 팩 카드가 쓰는 색을 그대로 가져다 쓴다.
             view.background = GradientDrawable().apply {
                 cornerRadius = dp(6).toFloat()
                 setColor(Color.parseColor(if (on) "#CC8A1C21" else "#33000000"))
-                setStroke(dp(1), Color.parseColor(if (on) "#F4DAA2" else "#55C89B54"))
+                setStroke(
+                    dp(if (on) 2 else 1),
+                    Color.parseColor(if (on) "#FFD97D" else "#558C6B3B")
+                )
             }
             view.setTextColor(Color.parseColor(if (on) "#F4DAA2" else "#8E7A55"))
+            view.typeface = if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         }
     }
 
@@ -307,6 +312,10 @@ class RouteWizardActivity : AppCompatActivity() {
             }
         }
 
+        // 다른 버튼과 같은 불꽃 글로우와 진동을 쓴다.
+        val diffCorner = dp(6).toFloat()
+        LimbusButtonEffects.attachFlameEffectToView(binding.btnDiffNormal, diffCorner)
+        LimbusButtonEffects.attachFlameEffectToView(binding.btnDiffHard, diffCorner)
         binding.btnDiffNormal.setOnClickListener { applyDifficulty(Difficulty.NORMAL) }
         binding.btnDiffHard.setOnClickListener { applyDifficulty(Difficulty.HARD) }
 
@@ -509,10 +518,10 @@ class RouteWizardActivity : AppCompatActivity() {
         currentPackCards.clear()
 
         val floorPacks = getAvailablePacksForCurrentStep()
-        val gap = if (currentStep == STEP_EXTREME_POOL) dp(9) else dp(7)
+        val gap = if (!isNormal && currentStep == STEP_EXTREME_POOL) dp(9) else dp(7)
         val cols = computeGridColumns(gap)
 
-        val sections: List<Pair<String, List<PackData>>> = if (currentStep == STEP_EXTREME_POOL) {
+        val sections: List<Pair<String, List<PackData>>> = if (!isNormal && currentStep == STEP_EXTREME_POOL) {
             val railwayPacks = floorPacks.filter {
                 resolveChapterSection(it) == "거울굴절철도" || it.packName.contains("호선")
             }
@@ -682,7 +691,7 @@ class RouteWizardActivity : AppCompatActivity() {
      */
     private fun collectAllSelectedGiftIds(excludePackId: String? = null): Set<String> {
         val result = mutableSetOf<String>()
-        for (fl in 1..4) {
+        for (fl in 1..earlyLast()) {
             if (currentStep == fl) {
                 val pid = selectedEarlyPackId
                 if (!pid.isNullOrBlank() && pid != excludePackId) {
@@ -713,7 +722,7 @@ class RouteWizardActivity : AppCompatActivity() {
             return packRepository.getPackById(packId)?.gifts?.any { it.id == giftId } == true
         }
 
-        for (fl in 1..4) {
+        for (fl in 1..earlyLast()) {
             if (currentStep == fl) {
                 if (packHasGift(selectedEarlyPackId)) {
                     if (isSelected) selectedEarlyGiftIds.add(giftId) else selectedEarlyGiftIds.remove(giftId)
@@ -740,8 +749,8 @@ class RouteWizardActivity : AppCompatActivity() {
     }
 
     private fun onPackCardClicked(pack: PackData) {
-        when (currentStep) {
-            in 1..4 -> {
+        when {
+            currentStep <= earlyLast() -> {
                 if (selectedEarlyPackId == pack.packId) {
                     selectedEarlyPackId = null
                     selectedEarlyGiftIds.clear()
@@ -753,7 +762,7 @@ class RouteWizardActivity : AppCompatActivity() {
                     selectedEarlyGiftIds.addAll(inherited)
                 }
             }
-            STEP_MID_POOL -> {
+            currentStep == STEP_MID_POOL -> {
                 handleMultiPoolClick(
                     pack = pack,
                     poolMap = midSelections,
@@ -855,8 +864,9 @@ class RouteWizardActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER
             )
-            val minF = pack.floors.minOrNull() ?: currentStep
-            val maxF = pack.floors.maxOrNull() ?: currentStep
+            val fl = floorsOf(pack)
+            val minF = fl.minOrNull() ?: currentStep
+            val maxF = fl.maxOrNull() ?: currentStep
             text = if (minF == maxF) "${minF}F" else "${minF}-${maxF}F"
             textSize = 17f
             setTypeface(null, Typeface.NORMAL)
@@ -885,13 +895,13 @@ class RouteWizardActivity : AppCompatActivity() {
         val isFocused: Boolean
         val giftCount: Int
 
-        when (currentStep) {
-            in 1..4 -> {
+        when {
+            currentStep <= earlyLast() -> {
                 isSelected = refs.packId == selectedEarlyPackId
                 isFocused = isSelected
                 giftCount = if (isSelected) selectedEarlyGiftIds.size else 0
             }
-            STEP_MID_POOL -> {
+            currentStep == STEP_MID_POOL -> {
                 val gifts = midSelections[refs.packId]
                 isSelected = gifts != null
                 isFocused = isSelected && refs.packId == focusedMidPackId
@@ -930,7 +940,7 @@ class RouteWizardActivity : AppCompatActivity() {
         refs.labelView.setTypeface(null, if (isSelected) Typeface.BOLD else Typeface.NORMAL)
         refs.selectOverlay.visibility = if (isSelected) View.VISIBLE else View.GONE
 
-        if (isSelected && currentStep >= STEP_MID_POOL) {
+        if (isSelected && !isNormal && currentStep >= STEP_MID_POOL) {
             refs.badgeView.visibility = View.VISIBLE
             refs.badgeView.text = if (giftCount > 0) "✓ $giftCount" else "✓"
         } else {
@@ -938,17 +948,17 @@ class RouteWizardActivity : AppCompatActivity() {
         }
     }
 
-    private fun currentFocusedPackId(): String? = when (currentStep) {
-        in 1..4 -> selectedEarlyPackId
-        STEP_MID_POOL -> focusedMidPackId
+    private fun currentFocusedPackId(): String? = when {
+        currentStep <= earlyLast() -> selectedEarlyPackId
+        currentStep == STEP_MID_POOL -> focusedMidPackId
         else -> focusedExtremePackId
     }
 
     private fun renderGiftIcons() {
         val activePackId = currentFocusedPackId()
-        val activeGiftSet: MutableSet<String>? = when (currentStep) {
-            in 1..4 -> if (selectedEarlyPackId != null) selectedEarlyGiftIds else null
-            STEP_MID_POOL -> focusedMidPackId?.let { midSelections[it] }
+        val activeGiftSet: MutableSet<String>? = when {
+            currentStep <= earlyLast() -> if (selectedEarlyPackId != null) selectedEarlyGiftIds else null
+            currentStep == STEP_MID_POOL -> focusedMidPackId?.let { midSelections[it] }
             else -> focusedExtremePackId?.let { extremeSelections[it] }
         }
 
