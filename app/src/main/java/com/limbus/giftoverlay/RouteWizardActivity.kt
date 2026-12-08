@@ -36,6 +36,7 @@ class RouteWizardActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_SLOT_INDEX = "slot_index"
         const val EXTRA_ROUTE_NAME = "route_name"
+        const val EXTRA_DIFFICULTY = "difficulty"
         private const val MIN_GRID_COLUMNS = 4
         private const val TARGET_CARD_WIDTH_DP = 64
         private const val PACK_CARD_ASPECT_RATIO = 1.32f
@@ -225,7 +226,10 @@ class RouteWizardActivity : AppCompatActivity() {
         slotIndex = intent.getIntExtra(EXTRA_SLOT_INDEX, 0)
         routeName = intent.getStringExtra(EXTRA_ROUTE_NAME).orEmpty().ifBlank { "루트 ${slotIndex + 1}" }
         val existing = routeRepository.getSlot(slotIndex)
-        difficulty = if (existing.difficulty == "normal") Difficulty.NORMAL else Difficulty.HARD
+        // 난이도는 루트 이름을 지을 때 고른다. 그 값이 없으면 저장된 것을 쓴다.
+        val picked = intent.getStringExtra(EXTRA_DIFFICULTY).orEmpty()
+            .ifBlank { existing.difficulty }
+        difficulty = if (picked == "normal") Difficulty.NORMAL else Difficulty.HARD
         maxFloor = if (isNormal) 5 else 15
         for (fp in existing.floors.sortedBy { it.floor }) {
             when {
@@ -240,7 +244,7 @@ class RouteWizardActivity : AppCompatActivity() {
         }
 
         binding.tvWizardName.text = routeName
-        renderDifficultyTabs()
+        binding.tvWizardDifficulty.text = if (isNormal) "노말" else "하드"
         setupButtons()
         LimbusButtonEffects.applyToAllButtons(binding.root)
         binding.layoutPackList.post {
@@ -267,36 +271,7 @@ class RouteWizardActivity : AppCompatActivity() {
         else -> pack.floorsHard.ifEmpty { pack.floors }
     }
 
-    private fun applyDifficulty(next: Difficulty) {
-        if (next == difficulty) return
-        difficulty = next
-        // 난이도가 바뀌면 고를 수 있는 팩이 달라지므로 고른 것을 비운다.
-        earlyPlans.clear(); midSelections.clear(); extremeSelections.clear()
-        selectedEarlyPackId = null; selectedEarlyGiftIds.clear()
-        focusedMidPackId = null; focusedExtremePackId = null
-        maxFloor = if (isNormal) 5 else 15
-        renderDifficultyTabs()
-        loadStep(1)
-    }
 
-    private fun renderDifficultyTabs() {
-        for ((view, on) in listOf(
-            binding.btnDiffNormal to isNormal,
-            binding.btnDiffHard to !isNormal
-        )) {
-            // 팩 카드가 쓰는 색을 그대로 가져다 쓴다.
-            view.background = GradientDrawable().apply {
-                cornerRadius = dp(6).toFloat()
-                setColor(Color.parseColor(if (on) "#CC8A1C21" else "#33000000"))
-                setStroke(
-                    dp(if (on) 2 else 1),
-                    Color.parseColor(if (on) "#FFD97D" else "#558C6B3B")
-                )
-            }
-            view.setTextColor(Color.parseColor(if (on) "#F4DAA2" else "#8E7A55"))
-            view.typeface = if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-        }
-    }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
@@ -311,13 +286,6 @@ class RouteWizardActivity : AppCompatActivity() {
                 loadStep(currentStep - 1)
             }
         }
-
-        // 다른 버튼과 같은 불꽃 글로우와 진동을 쓴다.
-        val diffCorner = dp(6).toFloat()
-        LimbusButtonEffects.attachFlameEffectToView(binding.btnDiffNormal, diffCorner)
-        LimbusButtonEffects.attachFlameEffectToView(binding.btnDiffHard, diffCorner)
-        binding.btnDiffNormal.setOnClickListener { applyDifficulty(Difficulty.NORMAL) }
-        binding.btnDiffHard.setOnClickListener { applyDifficulty(Difficulty.HARD) }
 
         binding.btnWizardNext.setOnClickListener {
             saveCurrentStep()

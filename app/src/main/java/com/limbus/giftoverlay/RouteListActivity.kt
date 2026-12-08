@@ -623,6 +623,31 @@ class RouteListActivity : AppCompatActivity() {
         }
         box.addView(etName)
 
+        // 난이도는 층마다 나오는 팩을 바꾸므로 루트를 짜기 전에 정해야 한다.
+        var isNormal = slot.difficulty == "normal"
+        val diffRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12) }
+        }
+        val tabNormal = makeDifficultyTab("노말")
+        val tabHard = makeDifficultyTab("하드")
+        fun paintTabs() {
+            styleDifficultyTab(tabNormal, isNormal)
+            styleDifficultyTab(tabHard, !isNormal)
+        }
+        tabNormal.layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f)
+            .apply { marginEnd = dp(10) }
+        tabHard.layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f)
+        tabNormal.setOnClickListener { if (!isNormal) { isNormal = true; paintTabs() } }
+        tabHard.setOnClickListener { if (isNormal) { isNormal = false; paintTabs() } }
+        paintTabs()
+        diffRow.addView(tabNormal)
+        diffRow.addView(tabHard)
+        box.addView(diffRow)
+
         val btnRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
@@ -643,6 +668,7 @@ class RouteListActivity : AppCompatActivity() {
             val intent = Intent(this@RouteListActivity, RouteWizardActivity::class.java).apply {
                 putExtra(RouteWizardActivity.EXTRA_SLOT_INDEX, slot.slotIndex)
                 putExtra(RouteWizardActivity.EXTRA_ROUTE_NAME, chosenName)
+                putExtra(RouteWizardActivity.EXTRA_DIFFICULTY, if (isNormal) "normal" else "hard")
             }
             startActivity(intent)
         }.apply {
@@ -652,6 +678,24 @@ class RouteListActivity : AppCompatActivity() {
         btnRow.addView(btnConfirm)
         box.addView(btnRow)
         dialog = showLimbusDialog(box)
+    }
+
+    /** 노말·하드 전환 탭. 팩 카드와 같은 색과 같은 누름 효과를 쓴다. */
+    private fun makeDifficultyTab(label: String): TextView = TextView(this).apply {
+        text = label
+        gravity = Gravity.CENTER
+        textSize = 16f
+        LimbusButtonEffects.attachFlameEffectToView(this, dp(6).toFloat())
+    }
+
+    private fun styleDifficultyTab(view: TextView, on: Boolean) {
+        view.background = GradientDrawable().apply {
+            cornerRadius = dp(6).toFloat()
+            setColor(Color.parseColor(if (on) "#CC8A1C21" else "#33000000"))
+            setStroke(dp(if (on) 2 else 1), Color.parseColor(if (on) "#FFD97D" else "#558C6B3B"))
+        }
+        view.setTextColor(Color.parseColor(if (on) "#F4DAA2" else "#8E7A55"))
+        view.typeface = if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
     }
 
     private fun showExportDialog(slot: RoutePreset) {
