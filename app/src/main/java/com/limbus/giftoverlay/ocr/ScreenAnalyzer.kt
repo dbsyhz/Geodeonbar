@@ -237,9 +237,10 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             // (2) 플레이트가 실패하면 넓은 영역을 훑는다 (레이아웃이 다른 팝업 대비).
             //     이 영역에는 뒤에 깔린 선택 카드 글자가 섞이므로, 걸리는 것을 모두
             //     등록하던 matchAllGiftsFromOcr 대신 가장 잘 맞는 하나만 받는다.
+            var wideText = ""
             if (foundIds.isEmpty()) {
-                val giftNameText = recognizeRect(frame, rois.acquireName, boostContrast = true)
-                repository.matchGiftFromOcr(giftNameText, currentPackId)?.let {
+                wideText = recognizeRect(frame, rois.acquireName, boostContrast = true)
+                repository.matchGiftFromOcr(wideText, currentPackId)?.let {
                     foundIds.add(it.id)
                     via = "넓은영역"
                 }
@@ -270,7 +271,12 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             if (isPopupSentence) {
                 return DetectionResult(
                     screen = ScreenKind.GIFT_ACQUIRE,
-                    debugSummary = "획득 팝업이나 이름·아이콘 모두 못 읽음 | 제목읽기='${titleText.take(40)}'"
+                    // 이름을 못 읽은 것인지, 읽었는데 못 맞춘 것인지 가르려면
+                    // 읽은 원문이 있어야 한다. 실패했을 때만 남긴다.
+                    debugSummary = "획득 팝업이나 이름·아이콘 모두 못 읽음" +
+                        " | 이름판='${plateText.replace("\n", "/").trim().take(40)}'" +
+                        " | 넓은영역='${wideText.replace("\n", "/").trim().take(60)}'" +
+                        " | 팩=${currentPackId ?: "없음"}"
                 )
             }
         }
