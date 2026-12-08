@@ -451,6 +451,20 @@ class PackRepository(private val context: Context) {
     fun getPackById(packId: String?): PackData? =
         config.packs.firstOrNull { it.packId == packId }
 
+    /**
+     * 그 기프트를 주는 팩. 테마팩 한정 기프트는 자기 팩에서만 나오므로,
+     * 어느 층에 적어야 하는지를 이걸로 되짚을 수 있다.
+     */
+    fun getPackIdOfGift(giftId: String): String? = giftOwner[giftId]
+
+    private val giftOwner: Map<String, String> by lazy {
+        buildMap {
+            for (pack in config.packs) {
+                for (gift in pack.gifts) putIfAbsent(gift.id, pack.packId)
+            }
+        }
+    }
+
     fun loadGiftIcon(gift: GiftData): Bitmap? {
         val rel = gift.icon.orEmpty()
         if (rel.isBlank()) return null

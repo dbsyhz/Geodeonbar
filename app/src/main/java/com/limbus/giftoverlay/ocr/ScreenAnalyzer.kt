@@ -234,17 +234,11 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 via = "이름"
             }
 
-            // (2) 플레이트가 실패하면 넓은 영역을 훑는다 (레이아웃이 다른 팝업 대비).
-            //     이 영역에는 뒤에 깔린 선택 카드 글자가 섞이므로, 걸리는 것을 모두
-            //     등록하던 matchAllGiftsFromOcr 대신 가장 잘 맞는 하나만 받는다.
-            var wideText = ""
-            if (foundIds.isEmpty()) {
-                wideText = recognizeRect(frame, rois.acquireName, boostContrast = true)
-                repository.matchGiftFromOcr(wideText, currentPackId)?.let {
-                    foundIds.add(it.id)
-                    via = "넓은영역"
-                }
-            }
+            // (2) 넓은 영역을 훑던 폴백은 없앴다. 그 영역은 팝업 뒤에 깔린 선택
+            //     카드와 설명 문단까지 덮는데, 이름 맞추기는 글자 더미 안에
+            //     이름이 부분 문자열로 들어 있기만 하면 그대로 확정해 버린다.
+            //     한 판 치 기록에서 이 경로로 3개를 잡았고 그 중 2개가, 고정
+            //     기프트가 아예 없는 1층 팩에 박힌 오독이었다.
 
             // (3) 이름이 끝내 안 읽히면 팝업 중앙 아이콘을 직접 대조한다.
             //     지금 층의 팩을 알고 있으면 그 팩 것부터 느슨한 기준으로 본다.
@@ -275,7 +269,6 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     // 읽은 원문이 있어야 한다. 실패했을 때만 남긴다.
                     debugSummary = "획득 팝업이나 이름·아이콘 모두 못 읽음" +
                         " | 이름판='${plateText.replace("\n", "/").trim().take(40)}'" +
-                        " | 넓은영역='${wideText.replace("\n", "/").trim().take(60)}'" +
                         " | 팩=${currentPackId ?: "없음"}"
                 )
             }
