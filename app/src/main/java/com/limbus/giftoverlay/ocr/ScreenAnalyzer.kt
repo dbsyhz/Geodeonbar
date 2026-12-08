@@ -149,7 +149,9 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         safeRight: Int,
         skipObsCheck: Boolean = false,
         /** 지금 층의 테마팩. 보유 목록에서 아이콘 후보를 좁히는 데 쓴다. */
-        currentPackId: String? = null
+        currentPackId: String? = null,
+        /** 지금 층. 그 층에 나올 수 있는 기프트로 후보를 좁히는 데 쓴다. */
+        currentFloor: Int? = null
     ): DetectionResult {
         val rois = ScreenLayoutCalculator.computeOcrRois(
             width = frame.width,
@@ -175,7 +177,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     val iconMatched: GiftData?
                     try {
                         blank = repository.isSlotBlank(slotBmp)
-                        iconMatched = if (blank) null else repository.matchGiftByIcon(slotBmp, currentPackId)
+                        iconMatched = if (blank) null else
+                            repository.matchOwnedIconByFloor(slotBmp, currentPackId, currentFloor)
                     } finally {
                         slotBmp.recycle()
                     }
@@ -184,7 +187,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 }
 
                 val bodyText = recognizeRect(frame, rois.giftListBody, boostContrast = false)
-                repository.matchGiftFromOcr(bodyText, currentPackId)?.let { foundIds.add(it.id) }
+                repository.matchGiftFromOwnedList(bodyText, currentPackId, currentFloor)
+                    ?.let { foundIds.add(it.id) }
 
                 if (foundIds.isNotEmpty()) {
                     return DetectionResult(
@@ -229,7 +233,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             // (1) 이름 플레이트. 단색 배경 위 흰 굵은 글씨라 가장 잘 읽히고,
             //     뒤에 깔린 선택 카드의 글자가 섞이지 않아 오등록이 없다.
             val plateText = recognizeRect(frame, rois.acquireNamePlate, boostContrast = true)
-            repository.matchGiftFromOcr(plateText, currentPackId)?.let {
+            repository.matchGiftFromOcr(plateText, currentPackId, currentFloor)?.let {
                 foundIds.add(it.id)
                 via = "이름"
             }
@@ -244,7 +248,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             //     지금 층의 팩을 알고 있으면 그 팩 것부터 느슨한 기준으로 본다.
             //     265개 전체를 엄격한 기준으로 보는 것보다 훨씬 잘 걸린다.
             if (foundIds.isEmpty()) {
-                matchIconInRect(frame, rois.acquireIcon, currentPackId)?.let {
+                matchIconInRect(frame, rois.acquireIcon, currentPackId, currentFloor)?.let {
                     foundIds.add(it.id)
                     via = "아이콘"
                 }
@@ -282,8 +286,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 for (slotRect in rois.obsSlots) {
                     val slotText = recognizeRect(frame, slotRect)
                     val firstLine = slotText.lines().firstOrNull().orEmpty()
-                    val matched = repository.matchGiftFromOcr(firstLine, currentPackId)
-                        ?: repository.matchGiftFromOcr(slotText, currentPackId)
+                    val matched = repository.matchGiftFromOcr(firstLine, currentPackId, currentFloor)
+                        ?: repository.matchGiftFromOcr(slotText, currentPackId, currentFloor)
                     if (matched != null) {
                         foundIds.add(matched.id)
                     }
@@ -358,7 +362,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         //      위 팩 선택 ROI 가 같은 가로 띠를 이미 덮으므로 OCR 을 더 돌리지 않는다.
         //      (victoryHeader 의 붉은/금색 강조 필터로는 브라스 바까지 함께 흰색으로 날아가 읽히지 않는다)
         if (skipObsCheck && packHeaderText.contains("선택지")) {
-            return eventSceneResult(frame, rois, currentPackId)
+            return eventSceneResult(frame, rois, currentPackId, currentFloor)
         }
 
         // 4) 화면 우하단 버튼 영역 한 번으로 '노드 입장'과 '전투 배치'를 함께 가른다.
@@ -381,7 +385,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             }
             // 이벤트·연출 화면: 같은 자리에 'SKIP' 버튼이 크게 뜬다
             if (enterText.contains("SKIP", ignoreCase = true)) {
-                return eventSceneResult(frame, rois, currentPackId)
+                return eventSceneResult(frame, rois, currentPackId, currentFloor)
             }
             if (enterText.contains("입장")) {
                 return DetectionResult(
@@ -571,14 +575,15 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     private fun matchIconInRect(
         frame: Bitmap,
         rect: Rect,
-        currentPackId: String? = null
+        currentPackId: String? = null,
+        currentFloor: Int? = null
     ): GiftData? {
         if (rect.width() < 8 || rect.height() < 8) return null
         val bmp = runCatching {
             Bitmap.createBitmap(frame, rect.left, rect.top, rect.width(), rect.height())
         }.getOrNull() ?: return null
         return try {
-            repository.matchGiftByIcon(bmp, currentPackId)
+            repository.matchGiftByIcon(bmp, currentPackId, currentFloor)
         } finally {
             bmp.recycle()
         }
@@ -772,7 +777,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     private suspend fun eventSceneResult(
         frame: Bitmap,
         rois: ScreenLayoutCalculator.OcrRois,
-        currentPackId: String?
+        currentPackId: String?,
+        currentFloor: Int?
     ): DetectionResult {
         if (!hasRewardPlate(frame, rois.eventRewardPlate)) {
             return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트/연출 화면")
@@ -781,7 +787,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         if (!cardText.contains("획득")) {
             return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트/연출 화면")
         }
-        val gift = repository.matchGiftFromOcr(cardText, currentPackId)
+        val gift = repository.matchGiftFromOcr(cardText, currentPackId, currentFloor)
             ?: return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트 보상: 이름 인식 실패")
         return DetectionResult(
             screen = ScreenKind.EVENT_SCENE,

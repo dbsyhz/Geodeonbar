@@ -670,14 +670,75 @@ class PackRepository(private val context: Context) {
      * 전체에서 다시 찾는다. 상점의 통상 기프트처럼 팩 밖에서 오는 경우가
      * 있어 여기서 끊지는 않는다.
      */
-    fun matchGiftFromOcr(ocrText: String, preferPackId: String? = null): GiftData? {
+    fun matchGiftFromOcr(
+        ocrText: String,
+        preferPackId: String? = null,
+        floor: Int? = null
+    ): GiftData? {
         if (preferPackId != null) {
             val pack = config.packs.firstOrNull { it.packId == preferPackId }
             if (pack != null) {
                 matchGiftIn(listOf(pack), ocrText)?.let { return it }
             }
         }
+        // 층을 알면 그 층에 나올 수 있는 팩의 기프트만 본다. 1 층이면 265 개가
+        // 10 개로 줄어 엉뚱한 이름에 걸릴 여지 자체가 없어진다. 층을 아는데도
+        // 거기서 못 나오는 것이 걸렸다면 그것은 오독이므로 전체는 보지 않는다.
+        val pool = giftPoolForFloor(floor)
+        if (pool != null) return matchGiftIn(pool, ocrText)
         return matchGiftIn(config.packs, ocrText)
+    }
+
+    /**
+     * 그 층에 나올 수 있는 팩들. 층을 모르거나 걸러지지 않으면 null.
+     *
+     * upTo 를 주면 '1 층부터 그 층까지' 중 어디서든 나올 수 있는 팩을 모은다.
+     * 보유 목록에는 지나온 층의 기프트가 함께 들어 있어 지금 층만으로는
+     * 좁힐 수 없기 때문이다. 3 층이면 265 개가 60 개로 줄어든다.
+     */
+    private fun giftPoolForFloor(floor: Int?, upTo: Boolean = false): List<PackData>? {
+        if (floor == null) return null
+        val pool = config.packs.filter { pack ->
+            when {
+                pack.floors.isEmpty() -> true
+                upTo -> pack.floors.any { it <= floor }
+                else -> floor in pack.floors
+            }
+        }
+        return pool.takeIf { it.isNotEmpty() && it.size < config.packs.size }
+    }
+
+    /** 보유 목록 전용. 지나온 층 전체에서 나올 수 있는 것만 본다. */
+    fun matchGiftFromOwnedList(ocrText: String, preferPackId: String?, floor: Int?): GiftData? {
+        if (preferPackId != null) {
+            config.packs.firstOrNull { it.packId == preferPackId }?.let { pack ->
+                matchGiftIn(listOf(pack), ocrText)?.let { return it }
+            }
+        }
+        val pool = giftPoolForFloor(floor, upTo = true) ?: config.packs
+        return matchGiftIn(pool, ocrText)
+    }
+
+    /** 보유 목록 전용 아이콘 대조. 위와 같은 이유로 지나온 층 전체를 본다. */
+    fun matchOwnedIconByFloor(slotBitmap: Bitmap, currentPackId: String?, floor: Int?): GiftData? {
+        val all = getOrBuildIconVectors()
+        if (currentPackId != null) {
+            val packGiftIds = getPackById(currentPackId)?.gifts?.map { it.id }?.toSet()
+            if (!packGiftIds.isNullOrEmpty()) {
+                val narrowed = all.filter { it.first.id in packGiftIds }
+                if (narrowed.isNotEmpty()) {
+                    matchGiftByIcon(slotBitmap, narrowed, 0.60f, 0.08f)?.let { return it }
+                }
+            }
+        }
+        val pool = giftPoolForFloor(floor, upTo = true)
+        if (pool != null) {
+            val ids = pool.flatMap { pack -> pack.gifts.map { it.id } }.toSet()
+            val narrowed = all.filter { it.first.id in ids }
+            if (narrowed.isNotEmpty()) return matchGiftByIcon(slotBitmap, narrowed, 0.72f, 0.05f)
+            return null
+        }
+        return matchGiftByIcon(slotBitmap, all, 0.72f, 0.05f)
     }
 
     private fun matchGiftIn(packs: List<PackData>, ocrText: String): GiftData? {
@@ -730,7 +791,11 @@ class PackRepository(private val context: Context) {
     fun isSlotBlank(slotBitmap: Bitmap): Boolean =
         extractCenterFeature(slotBitmap, isSlot = true) == null
 
-    fun matchGiftByIcon(slotBitmap: Bitmap, currentPackId: String? = null): GiftData? {
+    fun matchGiftByIcon(
+        slotBitmap: Bitmap,
+        currentPackId: String? = null,
+        floor: Int? = null
+    ): GiftData? {
         val all = getOrBuildIconVectors()
         if (currentPackId != null) {
             val packGiftIds = getPackById(currentPackId)?.gifts?.map { it.id }?.toSet()
@@ -740,6 +805,14 @@ class PackRepository(private val context: Context) {
                     matchGiftByIcon(slotBitmap, narrowed, 0.60f, 0.08f)?.let { return it }
                 }
             }
+        }
+        // 이름과 같은 이유로, 층을 알면 그 층 것만 본다.
+        val floorPool = giftPoolForFloor(floor)
+        if (floorPool != null) {
+            val ids = floorPool.flatMap { pack -> pack.gifts.map { it.id } }.toSet()
+            val narrowed = all.filter { it.first.id in ids }
+            if (narrowed.isNotEmpty()) return matchGiftByIcon(slotBitmap, narrowed, 0.72f, 0.05f)
+            return null
         }
         return matchGiftByIcon(slotBitmap, all, 0.72f, 0.05f)
     }

@@ -705,7 +705,8 @@ class OverlayCaptureService : Service() {
         val result = analyzer.analyzeFrame(
             bitmap, scaledSafeLeft, scaledSafeRight,
             skipObsCheck = alreadyInDungeon,
-            currentPackId = runState.currentPackId
+            currentPackId = runState.currentPackId,
+            currentFloor = runState.currentFloor
         )
 
         if (result.screen == ScreenKind.GIFT_ACQUIRE && result.newlyAcquiredGiftIds.isEmpty()) {
