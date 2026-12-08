@@ -160,6 +160,9 @@ class OverlayCaptureService : Service() {
 
         /** 그 재시도 횟수 상한. 약 2초 동안 여덟 번 본다. */
         private const val ACQUIRE_RETRY_LIMIT = 8
+
+        /** 획득 팝업에서 같은 후보를 이만큼 봐야 바로 받는다. */
+        private const val ACQUIRE_VOTES_NEEDED = 2
         private const val UNKNOWN_RECHECK_MS = 600L
 
 
@@ -301,6 +304,15 @@ class OverlayCaptureService : Service() {
     /** 팩 하이라이트가 떠 있는 동안 판정이 연달아 실패한 횟수 */
     private var packUnknownStreak = 0
     private var prefetchedPackId: String? = null
+
+    /**
+     * 획득 팝업이 떠 있는 동안 모은 후보와 그 표. 팝업 하나를 다섯에서 여덟
+     * 번쯤 보는데 예전에는 처음 걸린 하나를 그대로 확정했다. 그래서 한 프레임
+     * 짜리 오독이 그대로 기록에 남았다. 두 번 본 것은 바로 받고, 한 번뿐인
+     * 것은 팝업이 닫힐 때 가장 표가 많은 하나만 받는다.
+     */
+    private val acquireVotes = LinkedHashMap<String, Int>()
+    private var acquireCommitted = false
     private var lastDebugSummary = ""
 
     private var keepStandbyNotification = true
@@ -414,6 +426,8 @@ class OverlayCaptureService : Service() {
                 unknownStreak = 0
                 packHighlightActive = false
                 prefetchedPackId = null
+                acquireVotes.clear()
+                acquireCommitted = false
                 hasLastDHash = false
                 nextForcedAnalyzeAtMs = 0L
                 lastDebugSummary = ""
@@ -459,6 +473,8 @@ class OverlayCaptureService : Service() {
             ACTION_RELOAD_DATA -> {
                 repository.reload()
                 prefetchedPackId = null
+                acquireVotes.clear()
+                acquireCommitted = false
                 activePreset = routeRepository.getSelectedPreset()
                 if (overlayManager.isVisible() && (runState.currentFloor != null || runState.currentPackId != null)) {
                     val pack = repository.getPackById(runState.currentPackId)
@@ -791,6 +807,8 @@ class OverlayCaptureService : Service() {
             unknownStreak = 0
             packHighlightActive = false
             prefetchedPackId = null
+            acquireVotes.clear()
+            acquireCommitted = false
             withContext(Dispatchers.Main) {
                 overlayManager.hideAll()
             }
@@ -815,12 +833,37 @@ class OverlayCaptureService : Service() {
 
         touchRecordElapsed()
 
-        if (result.newlyAcquiredGiftIds.isNotEmpty()) {
+        // 획득 팝업에서 나온 후보는 바로 받지 않고 표를 센다. 보유 목록
+        // 동기화처럼 다른 화면에서 온 것은 지금까지대로 바로 받는다.
+        val fromAcquirePopup = result.screen == ScreenKind.GIFT_ACQUIRE
+        var acceptedIds: Collection<String> = result.newlyAcquiredGiftIds
+        if (fromAcquirePopup) {
+            acceptedIds = emptyList()
+            for (id in result.newlyAcquiredGiftIds) {
+                val votes = (acquireVotes[id] ?: 0) + 1
+                acquireVotes[id] = votes
+                if (votes >= ACQUIRE_VOTES_NEEDED) {
+                    acceptedIds = acceptedIds + id
+                    acquireCommitted = true
+                }
+            }
+        } else if (acquireVotes.isNotEmpty()) {
+            // 팝업이 닫혔다. 두 번 못 본 채 끝났으면 가장 표가 많은 하나를 받는다.
+            if (!acquireCommitted) {
+                acquireVotes.maxByOrNull { it.value }?.let {
+                    acceptedIds = result.newlyAcquiredGiftIds + it.key
+                }
+            }
+            acquireVotes.clear()
+            acquireCommitted = false
+        }
+
+        if (acceptedIds.isNotEmpty()) {
             // 이번에 처음 본 것만 추려 낸다. 보유 목록 동기화는 지금까지 모은
             // 기프트를 통째로 돌려주는데, 예전에는 그 중 하나만 새것이어도
             // 전부를 지금 층에 적었다. 그래서 2층에서 먹은 것이 3층 칸에
             // 다시 나타났다.
-            val fresh = result.newlyAcquiredGiftIds.filterNot { it in runState.acquiredGiftIds }
+            val fresh = acceptedIds.filterNot { it in runState.acquiredGiftIds }
             if (fresh.isNotEmpty()) {
                 runState = runState.copy(acquiredGiftIds = runState.acquiredGiftIds + fresh)
                 stateChanged = true
@@ -875,16 +918,29 @@ class OverlayCaptureService : Service() {
             // 맞는 값이 아닌데, 그대로 끌고 가면 새 층 기록에 그 팩이 박힌다.
             // 5층과 6층이 똑같은 팩으로 남던 원인이다. 층이 넘어가면 비워 두고,
             // 그 층의 팩을 실제로 읽었을 때 채운다.
-            val floorChanged = result.detectedFloor != null &&
+            // 층은 1 에서 15 로만 간다. 뒤로 가는 읽기는 오독이므로 버린다.
+            // 판을 새로 시작할 때는 1 층 팩 선택에서 상태를 비우므로 막히지 않는다.
+            val readFloor = result.detectedFloor?.takeIf { f ->
+                val cur = runState.currentFloor
+                cur == null || f >= cur
+            }
+            val floorChanged = readFloor != null &&
                 runState.currentFloor != null &&
-                result.detectedFloor != runState.currentFloor
+                readFloor != runState.currentFloor
+            // 층은 알겠는데 팩을 못 읽었으면, 짜 둔 루트의 그 층 팩을 잠정값으로
+            // 쓴다. 계획대로 안 갔을 수 있으니 확정이 아니라, 실제로 읽히면
+            // 그쪽이 덮어쓴다.
+            val plannedPackId = (readFloor ?: runState.currentFloor)?.let { f ->
+                activePreset.floors.firstOrNull { it.floor == f }?.packId
+            }
             val newPackId = result.detectedPackId
-                ?: if (floorChanged) null else runState.currentPackId
+                ?: (if (floorChanged) null else runState.currentPackId)
+                ?: plannedPackId
             if (newPackId != runState.currentPackId ||
-                (result.detectedFloor != null && result.detectedFloor != runState.currentFloor)
+                (readFloor != null && readFloor != runState.currentFloor)
             ) {
                 runState = runState.copy(
-                    currentFloor = result.detectedFloor ?: runState.currentFloor,
+                    currentFloor = readFloor ?: runState.currentFloor,
                     currentPackId = newPackId
                 )
                 stateChanged = true
@@ -965,11 +1021,14 @@ class OverlayCaptureService : Service() {
         // 아이콘 선행 로드는 팩이 바뀔 때만. 예전에는 매 프레임 전체 기프트를 훑었다.
         if (pack != null && pack.packId != prefetchedPackId) {
             prefetchedPackId = pack.packId
+            var fetched = false
             for (g in pack.gifts) {
                 if (repository.loadGiftIcon(g) == null) {
-                    repository.loadGiftIconRemoteOrCache(g)
+                    if (repository.loadGiftIconRemoteOrCache(g) != null) fetched = true
                 }
             }
+            // 새로 받은 아이콘이 있으면 대조용 뱅크를 다시 만들게 한다.
+            if (fetched) repository.invalidateIconVectors()
         }
         val targetGiftIds = routeRepository.getTargetGiftIdsForPack(activePreset, pack?.packId, runState.currentFloor)
         val hasEnteredFloor = runState.currentFloor != null || runState.currentPackId != null

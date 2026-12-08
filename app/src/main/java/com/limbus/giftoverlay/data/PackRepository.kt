@@ -870,6 +870,18 @@ class PackRepository(private val context: Context) {
      * 1KB 남짓한 8x8 특징 벡터뿐이므로, 한 번 계산해 파일(약 280KB)에 저장하고
      * 이후에는 아이콘을 디코딩하지 않는다. packs.json 버전이 바뀌면 다시 만든다.
      */
+    /**
+     * 아이콘 대조용 특징 뱅크를 버린다.
+     *
+     * 뱅크는 처음 쓸 때 한 번 만들어지고 그대로 들고 있었다. 그런데 APK 에는
+     * 아이콘이 들어 있지 않고(빌드가 떼어 낸다) 팩을 만날 때마다 내려받는다.
+     * 그래서 앱을 켠 직후 만들어진 뱅크는 거의 비어 있고, 나중에 아이콘을
+     * 받아도 뱅크는 그대로라 대조가 영영 걸리지 않았다. 새로 받았으면 버린다.
+     */
+    fun invalidateIconVectors() {
+        iconVectorCache = null
+    }
+
     private fun getOrBuildIconVectors(): List<Pair<GiftData, IconFeature>> {
         iconVectorCache?.let { return it }
 
