@@ -298,20 +298,22 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             val obsHeaderText = recognizeRect(frame, rois.obsHeader)
             if (obsHeaderText.contains("선택한") && obsHeaderText.contains("기프트")) {
                 val foundIds = mutableSetOf<String>()
+                val foundNames = mutableListOf<String>()
                 for (slotRect in rois.obsSlots) {
                     val slotText = recognizeRect(frame, slotRect)
                     val firstLine = slotText.lines().firstOrNull().orEmpty()
                     val matched = repository.matchGiftFromOcr(firstLine, currentPackId, currentFloor, difficulty)
                         ?: repository.matchGiftFromOcr(slotText, currentPackId, currentFloor, difficulty)
-                    if (matched != null) {
-                        foundIds.add(matched.id)
+                    if (matched != null && foundIds.add(matched.id)) {
+                        foundNames.add(matched.name)
                     }
                 }
                 if (foundIds.isNotEmpty()) {
                     return DetectionResult(
                         screen = ScreenKind.START_OBSERVE,
                         newlyAcquiredGiftIds = foundIds,
-                        debugSummary = "시작 관측 기프트 ${foundIds.size}개 등록"
+                        debugSummary = "시작 관측 기프트 ${foundIds.size}개 등록 [" +
+                            foundNames.joinToString(", ") + "]"
                     )
                 }
             }

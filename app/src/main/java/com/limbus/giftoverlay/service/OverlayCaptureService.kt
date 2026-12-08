@@ -252,7 +252,7 @@ class OverlayCaptureService : Service() {
     private var pendingDeckGrid: Bitmap? = null
 
     /** 지금 들고 있는 덱 그림의 가운데 밝기. 확인창이 겹친 프레임을 가려낸다. */
-    private var pendingDeckLuma = Int.MAX_VALUE
+    private var pendingDeckLuma = -1
 
     /** 지금 들고 있는 덱 그림을 뜬 원본 프레임의 가로 크기. */
     private var pendingDeckSrcWidth = 0
@@ -896,6 +896,12 @@ class OverlayCaptureService : Service() {
             // 전부를 지금 층에 적었다. 그래서 2층에서 먹은 것이 3층 칸에
             // 다시 나타났다.
             val fresh = acceptedIds.filterNot { it in runState.acquiredGiftIds }
+            if (BuildConfig.DEBUG && fresh.isNotEmpty()) {
+                val names = fresh.mapNotNull { id -> repository.getAllPacks()
+                    .firstNotNullOfOrNull { p -> p.gifts.firstOrNull { it.id == id }?.name } }
+                DiagnosticLog.write(this, "기프트 추가: ${names.joinToString(", ")}" +
+                    " (${result.screen}, ${runState.currentFloor ?: "?"}층)")
+            }
             if (fresh.isNotEmpty()) {
                 runState = runState.copy(acquiredGiftIds = runState.acquiredGiftIds + fresh)
                 stateChanged = true
@@ -1283,17 +1289,33 @@ class OverlayCaptureService : Service() {
         // 같은 화면으로 읽힌다. 그 프레임을 뜨면 카드 자리에 창이 들어앉는다.
         // 가운데가 밝은 판으로 덮였는지로 가린다.
         val luma = analyzer.centerPanelLuma(frame)
-        if (luma > DECK_DIALOG_LUMA) return
-        // 해상도를 올린 프레임이 오면 밝기와 상관없이 그걸로 바꾼다.
-        // 그 외에는 머무는 동안 가장 어두웠던 프레임을 기준으로 삼되,
-        // 덱을 바꿔 밝기가 조금 움직이는 정도는 받아 준다.
+        // 확인창이 덮인 프레임만 걷어낸다. 실측으로 덱 화면은 40 언저리,
+        // 확인창이 덮이면 140 언저리였다.
+        if (luma > DECK_DIALOG_LUMA) {
+            if (BuildConfig.DEBUG) DiagnosticLog.write(this, "덱 그림 거름: 확인창(밝기 $luma)")
+            return
+        }
+        // 가장 어두운 프레임을 고르던 것을 뒤집는다. 덱 화면은 어두운 데서
+        // 밝아지며 들어오는데, 그러면 맨 처음 까만 프레임이 기준으로 박혀
+        // 뒤따르는 멀쩡한 프레임이 전부 밀려났다. 확인창만 아니라면 밝은
+        // 쪽이 다 그려진 쪽이므로 그쪽을 고른다.
         val sharper = pendingDeckGrid == null || frame.width > pendingDeckSrcWidth
-        if (!sharper && luma > pendingDeckLuma + DECK_LUMA_SLACK) return
-        val grid = analyzer.cropDeckGrid(frame) ?: return
+        if (!sharper && luma + DECK_LUMA_SLACK < pendingDeckLuma) {
+            if (BuildConfig.DEBUG) DiagnosticLog.write(this, "덱 그림 거름: 더 어두움($luma < $pendingDeckLuma)")
+            return
+        }
+        val grid = analyzer.cropDeckGrid(frame)
+        if (grid == null) {
+            if (BuildConfig.DEBUG) DiagnosticLog.write(this, "덱 그림 거름: 카드 자리를 못 잡음")
+            return
+        }
         pendingDeckGrid?.recycle()
         pendingDeckGrid = grid
         pendingDeckSrcWidth = frame.width
-        if (sharper || luma < pendingDeckLuma) pendingDeckLuma = luma
+        if (sharper || luma > pendingDeckLuma) pendingDeckLuma = luma
+        if (BuildConfig.DEBUG) {
+            DiagnosticLog.write(this, "덱 그림 간직: 밝기 $luma, ${grid.width}x${grid.height}")
+        }
     }
 
     /** 판이 시작될 때 떠 둔 덱 그림을 기록에 붙인다. */
@@ -1303,8 +1325,11 @@ class OverlayCaptureService : Service() {
         val name = runCatching { recordRepository.savePartyImage(record.id, grid) }.getOrNull()
         grid.recycle()
         pendingDeckGrid = null
-        pendingDeckLuma = Int.MAX_VALUE
+        pendingDeckLuma = -1
         pendingDeckSrcWidth = 0
+        if (BuildConfig.DEBUG) {
+            DiagnosticLog.write(this, "덱 그림 기록에 붙임: ${name ?: "저장 실패"}")
+        }
         if (name == null) return
         val updated = record.copy(partyImage = name, partyGrid = true)
         activeRecord = updated
