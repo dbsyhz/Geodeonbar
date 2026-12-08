@@ -11,6 +11,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import com.limbus.giftoverlay.data.PackRepository
+import com.limbus.giftoverlay.model.Difficulty
 import com.limbus.giftoverlay.model.GiftData
 import com.limbus.giftoverlay.util.ScreenLayoutCalculator
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -151,7 +152,9 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         /** 지금 층의 테마팩. 보유 목록에서 아이콘 후보를 좁히는 데 쓴다. */
         currentPackId: String? = null,
         /** 지금 층. 그 층에 나올 수 있는 기프트로 후보를 좁히는 데 쓴다. */
-        currentFloor: Int? = null
+        currentFloor: Int? = null,
+        /** 지금 난이도. 노말과 하드는 층마다 나오는 팩이 다르다. */
+        difficulty: Difficulty = Difficulty.UNKNOWN
     ): DetectionResult {
         val rois = ScreenLayoutCalculator.computeOcrRois(
             width = frame.width,
@@ -183,7 +186,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     try {
                         blank = repository.isSlotBlank(slotBmp)
                         iconMatched = if (blank) null else
-                            repository.matchOwnedIconByFloor(slotBmp, currentPackId, currentFloor)
+                            repository.matchOwnedIconByFloor(slotBmp, currentPackId, currentFloor, difficulty)
                     } finally {
                         slotBmp.recycle()
                     }
@@ -192,7 +195,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 }
 
                 val bodyText = recognizeRect(frame, rois.giftListBody, boostContrast = false)
-                repository.matchGiftFromOwnedList(bodyText, currentPackId, currentFloor)
+                repository.matchGiftFromOwnedList(bodyText, currentPackId, currentFloor, difficulty)
                     ?.let { foundIds.add(it.id) }
 
                 if (foundIds.isNotEmpty()) {
@@ -245,7 +248,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             if (plateText.isBlank()) {
                 plateText = recognizeRect(frame, rois.acquireNamePlate, boostContrast = false)
             }
-            repository.matchGiftFromOcr(plateText, currentPackId, currentFloor)?.let {
+            repository.matchGiftFromOcr(plateText, currentPackId, currentFloor, difficulty)?.let {
                 foundIds.add(it.id)
                 via = "이름"
             }
@@ -260,7 +263,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             //     지금 층의 팩을 알고 있으면 그 팩 것부터 느슨한 기준으로 본다.
             //     265개 전체를 엄격한 기준으로 보는 것보다 훨씬 잘 걸린다.
             if (foundIds.isEmpty()) {
-                matchIconInRect(frame, rois.acquireIcon, currentPackId, currentFloor)?.let {
+                matchIconInRect(frame, rois.acquireIcon, currentPackId, currentFloor, difficulty)?.let {
                     foundIds.add(it.id)
                     via = "아이콘"
                 }
@@ -298,8 +301,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 for (slotRect in rois.obsSlots) {
                     val slotText = recognizeRect(frame, slotRect)
                     val firstLine = slotText.lines().firstOrNull().orEmpty()
-                    val matched = repository.matchGiftFromOcr(firstLine, currentPackId, currentFloor)
-                        ?: repository.matchGiftFromOcr(slotText, currentPackId, currentFloor)
+                    val matched = repository.matchGiftFromOcr(firstLine, currentPackId, currentFloor, difficulty)
+                        ?: repository.matchGiftFromOcr(slotText, currentPackId, currentFloor, difficulty)
                     if (matched != null) {
                         foundIds.add(matched.id)
                     }
@@ -344,7 +347,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             val detectedSlots = mutableListOf<DetectedPackSlot>()
             val seenIds = mutableSetOf<String>()
             for ((text, boxInFrame) in blocks) {
-                val matched = repository.matchPackFromOcr(text, packSelectFloor) ?: continue
+                val matched = repository.matchPackFromOcr(text, packSelectFloor, difficulty) ?: continue
                 if (seenIds.add(matched.packId)) {
                     val cxPx = boxInFrame.exactCenterX()
                     detectedSlots.add(
@@ -374,7 +377,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         //      위 팩 선택 ROI 가 같은 가로 띠를 이미 덮으므로 OCR 을 더 돌리지 않는다.
         //      (victoryHeader 의 붉은/금색 강조 필터로는 브라스 바까지 함께 흰색으로 날아가 읽히지 않는다)
         if (skipObsCheck && packHeaderText.contains("선택지")) {
-            return eventSceneResult(frame, rois, currentPackId, currentFloor)
+            return eventSceneResult(frame, rois, currentPackId, currentFloor, difficulty)
         }
 
         // 4) 화면 우하단 버튼 영역 한 번으로 '노드 입장'과 '전투 배치'를 함께 가른다.
@@ -397,7 +400,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             }
             // 이벤트·연출 화면: 같은 자리에 'SKIP' 버튼이 크게 뜬다
             if (enterText.contains("SKIP", ignoreCase = true)) {
-                return eventSceneResult(frame, rois, currentPackId, currentFloor)
+                return eventSceneResult(frame, rois, currentPackId, currentFloor, difficulty)
             }
             if (enterText.contains("입장")) {
                 return DetectionResult(
@@ -425,7 +428,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         }
         val parsedFloor = floorRegex.find(mapText)?.groupValues?.getOrNull(1)?.toIntOrNull()?.takeIf { it in 1..15 }
         // 층을 함께 넘겨 그 층에 나올 수 없는 팩은 후보에서 뺀다.
-        val parsedPack = repository.matchPackFromOcr(mapText, parsedFloor)
+        val parsedPack = repository.matchPackFromOcr(mapText, parsedFloor, difficulty)
         if (mapText.contains("탐사") || (parsedFloor != null && parsedPack != null)) {
             // 보유 판정은 '보유' 탭이 선택된 E.G.O 기프트 목록에서만 한다.
             // 좌상단 기프트 바를 아이콘 대조하던 방식은 오탐이 있어 제거했다.
@@ -588,14 +591,15 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         frame: Bitmap,
         rect: Rect,
         currentPackId: String? = null,
-        currentFloor: Int? = null
+        currentFloor: Int? = null,
+        difficulty: Difficulty = Difficulty.UNKNOWN
     ): GiftData? {
         if (rect.width() < 8 || rect.height() < 8) return null
         val bmp = runCatching {
             Bitmap.createBitmap(frame, rect.left, rect.top, rect.width(), rect.height())
         }.getOrNull() ?: return null
         return try {
-            repository.matchGiftByIcon(bmp, currentPackId, currentFloor)
+            repository.matchGiftByIcon(bmp, currentPackId, currentFloor, difficulty)
         } finally {
             bmp.recycle()
         }
@@ -790,7 +794,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         frame: Bitmap,
         rois: ScreenLayoutCalculator.OcrRois,
         currentPackId: String?,
-        currentFloor: Int?
+        currentFloor: Int?,
+        difficulty: Difficulty
     ): DetectionResult {
         if (!hasRewardPlate(frame, rois.eventRewardPlate)) {
             return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트/연출 화면")
@@ -799,7 +804,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         if (!cardText.contains("획득")) {
             return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트/연출 화면")
         }
-        val gift = repository.matchGiftFromOcr(cardText, currentPackId, currentFloor)
+        val gift = repository.matchGiftFromOcr(cardText, currentPackId, currentFloor, difficulty)
             ?: return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트 보상: 이름 인식 실패")
         return DetectionResult(
             screen = ScreenKind.EVENT_SCENE,

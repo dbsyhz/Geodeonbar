@@ -39,6 +39,7 @@ import com.limbus.giftoverlay.util.DiagnosticLog
 import com.limbus.giftoverlay.MainActivity
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.data.RoutePresetRepository
+import com.limbus.giftoverlay.model.Difficulty
 import com.limbus.giftoverlay.model.RoutePreset
 import com.limbus.giftoverlay.model.RunState
 import com.limbus.giftoverlay.ocr.ScreenAnalyzer
@@ -313,6 +314,18 @@ class OverlayCaptureService : Service() {
      */
     private val acquireVotes = LinkedHashMap<String, Int>()
     private var acquireCommitted = false
+
+    /**
+     * 이번 판의 난이도. 노말과 하드는 층마다 나올 수 있는 팩이 달라서,
+     * 이걸 알면 후보가 크게 줄어든다(3층이면 45 개에서 14 개로).
+     *
+     * 따로 읽지 않고 지나온 (층, 팩) 으로 가린다. 한쪽에서만 나올 수 있는
+     * 조합을 보면 그쪽에 표를 준다. 6 층 위는 하드에만 있으므로 그것만으로
+     * 정해진다. 한 번 정해지면 판이 끝날 때까지 유지한다.
+     */
+    private var runDifficulty = Difficulty.UNKNOWN
+    private var normalVotes = 0
+    private var hardVotes = 0
     private var lastDebugSummary = ""
 
     private var keepStandbyNotification = true
@@ -428,6 +441,9 @@ class OverlayCaptureService : Service() {
                 prefetchedPackId = null
                 acquireVotes.clear()
                 acquireCommitted = false
+                runDifficulty = Difficulty.UNKNOWN
+                normalVotes = 0
+                hardVotes = 0
                 hasLastDHash = false
                 nextForcedAnalyzeAtMs = 0L
                 lastDebugSummary = ""
@@ -475,6 +491,9 @@ class OverlayCaptureService : Service() {
                 prefetchedPackId = null
                 acquireVotes.clear()
                 acquireCommitted = false
+                runDifficulty = Difficulty.UNKNOWN
+                normalVotes = 0
+                hardVotes = 0
                 activePreset = routeRepository.getSelectedPreset()
                 if (overlayManager.isVisible() && (runState.currentFloor != null || runState.currentPackId != null)) {
                     val pack = repository.getPackById(runState.currentPackId)
@@ -722,7 +741,8 @@ class OverlayCaptureService : Service() {
             bitmap, scaledSafeLeft, scaledSafeRight,
             skipObsCheck = alreadyInDungeon,
             currentPackId = runState.currentPackId,
-            currentFloor = runState.currentFloor
+            currentFloor = runState.currentFloor,
+            difficulty = runDifficulty
         )
 
         if (result.screen == ScreenKind.GIFT_ACQUIRE && result.newlyAcquiredGiftIds.isEmpty()) {
@@ -761,6 +781,7 @@ class OverlayCaptureService : Service() {
         }
 
         applyDetection(result, frameStill)
+        updateDifficulty()
 
         // 판정이 상태에 어떻게 반영됐는지까지 남긴다. 읽은 값과 그 결과로
         // 바뀐 층·팩을 나란히 봐야 "잘못 읽었다"와 "읽은 값이 상태에 잘못
@@ -772,6 +793,11 @@ class OverlayCaptureService : Service() {
                 "${result.screen} 멈춤=${if (frameStill) "y" else "n"} 차이=$hashDistance" +
                     " | 읽음: ${result.debugSummary}" +
                     " | 상태: ${runState.currentFloor ?: "?"}층 ${pack?.packName ?: "팩없음"}" +
+                " ${when (runDifficulty) {
+                    Difficulty.NORMAL -> "노말"
+                    Difficulty.HARD -> "하드"
+                    Difficulty.UNKNOWN -> "난이도?($normalVotes/$hardVotes)"
+                }}" +
                     " 보유${runState.acquiredGiftIds.size}"
             )
         }
@@ -809,6 +835,9 @@ class OverlayCaptureService : Service() {
             prefetchedPackId = null
             acquireVotes.clear()
             acquireCommitted = false
+            runDifficulty = Difficulty.UNKNOWN
+            normalVotes = 0
+            hardVotes = 0
             withContext(Dispatchers.Main) {
                 overlayManager.hideAll()
             }
@@ -856,6 +885,9 @@ class OverlayCaptureService : Service() {
             }
             acquireVotes.clear()
             acquireCommitted = false
+            runDifficulty = Difficulty.UNKNOWN
+            normalVotes = 0
+            hardVotes = 0
         }
 
         if (acceptedIds.isNotEmpty()) {
@@ -1295,6 +1327,26 @@ class OverlayCaptureService : Service() {
      * 진행 중인 기록에 현재 층의 팩과 새로 먹은 기프트를 합쳐 저장한다.
      * 층을 아직 모르면 적을 자리가 없으므로 건너뛴다.
      */
+    /** 지나온 (층, 팩) 으로 난이도를 가린다. */
+    private fun updateDifficulty() {
+        if (runDifficulty != Difficulty.UNKNOWN) return
+        val floor = runState.currentFloor ?: return
+        // 6 층 위는 하드에만 있다.
+        if (floor >= 6) {
+            runDifficulty = Difficulty.HARD
+            return
+        }
+        val pack = repository.getPackById(runState.currentPackId) ?: return
+        when (repository.difficultyHint(pack, floor)) {
+            Difficulty.NORMAL -> normalVotes++
+            Difficulty.HARD -> hardVotes++
+            Difficulty.UNKNOWN -> return
+        }
+        // 한쪽이 둘 이상 앞서야 정한다. 팩 한 번 잘못 읽은 것으로는 안 뒤집힌다.
+        if (hardVotes - normalVotes >= 2) runDifficulty = Difficulty.HARD
+        else if (normalVotes - hardVotes >= 2) runDifficulty = Difficulty.NORMAL
+    }
+
     private fun recordFloorProgress(newGiftIds: Collection<String>) {
         val record = activeRecord ?: return
         val floor = runState.currentFloor ?: return
@@ -1307,7 +1359,7 @@ class OverlayCaptureService : Service() {
         // 층을 모르는 프레임에서 읽힌 팩이 엉뚱한 층에 박히는 것을 막는다.
         val packIdForFloor = runState.currentPackId?.takeIf { id ->
             val pack = repository.getPackById(id)
-            pack == null || pack.floors.isEmpty() || floor in pack.floors
+            pack == null || repository.canAppearOn(pack, floor, runDifficulty)
         }
         // 테마팩 한정 기프트는 자기 팩 층에서만 나온다. 그러니 적힐 자리는
         // '지금 층'이 아니라 '그 기프트의 팩을 쓴 층'이다. 보유 목록 동기화가

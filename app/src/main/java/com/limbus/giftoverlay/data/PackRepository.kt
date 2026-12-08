@@ -9,6 +9,7 @@ import com.google.gson.Gson
 import com.limbus.giftoverlay.BuildConfig
 import com.limbus.giftoverlay.model.GiftData
 import com.limbus.giftoverlay.model.PackConfig
+import com.limbus.giftoverlay.model.Difficulty
 import com.limbus.giftoverlay.model.PackData
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -613,7 +614,40 @@ class PackRepository(private val context: Context) {
      * 그 층에 가능한 팩이 하나도 없으면(데이터가 비었거나 층을 모르면)
      * 전체에서 찾는다.
      */
-    fun matchPackFromOcr(ocrText: String, floor: Int? = null): PackData? {
+    /** 그 난이도에서 이 팩이 나올 수 있는 층. 난이도를 모르면 합집합. */
+    fun floorsOf(pack: PackData, difficulty: Difficulty): List<Int> = when (difficulty) {
+        Difficulty.NORMAL -> pack.floorsNormal.ifEmpty { pack.floors }
+        Difficulty.HARD -> pack.floorsHard.ifEmpty { pack.floors }
+        Difficulty.UNKNOWN -> pack.floors
+    }
+
+    fun canAppearOn(pack: PackData, floor: Int, difficulty: Difficulty): Boolean {
+        val fl = floorsOf(pack, difficulty)
+        return fl.isEmpty() || floor in fl
+    }
+
+    /**
+     * 이 층에서 이 팩을 만났다는 것이 어느 난이도를 가리키는지.
+     * 한쪽에서만 나올 수 있으면 그쪽, 아니면 UNKNOWN.
+     */
+    fun difficultyHint(pack: PackData, floor: Int): Difficulty {
+        val n = pack.floorsNormal
+        val h = pack.floorsHard
+        if (n.isEmpty() && h.isEmpty()) return Difficulty.UNKNOWN
+        val inN = n.isNotEmpty() && floor in n
+        val inH = h.isNotEmpty() && floor in h
+        return when {
+            inN && !inH -> Difficulty.NORMAL
+            inH && !inN -> Difficulty.HARD
+            else -> Difficulty.UNKNOWN
+        }
+    }
+
+    fun matchPackFromOcr(
+        ocrText: String,
+        floor: Int? = null,
+        difficulty: Difficulty = Difficulty.UNKNOWN
+    ): PackData? {
         val pool = if (floor != null) {
             config.packs.filter { it.floors.isEmpty() || floor in it.floors }
         } else {
@@ -673,7 +707,8 @@ class PackRepository(private val context: Context) {
     fun matchGiftFromOcr(
         ocrText: String,
         preferPackId: String? = null,
-        floor: Int? = null
+        floor: Int? = null,
+        difficulty: Difficulty = Difficulty.UNKNOWN
     ): GiftData? {
         if (preferPackId != null) {
             val pack = config.packs.firstOrNull { it.packId == preferPackId }
@@ -684,7 +719,7 @@ class PackRepository(private val context: Context) {
         // 층을 알면 그 층에 나올 수 있는 팩의 기프트만 본다. 1 층이면 265 개가
         // 10 개로 줄어 엉뚱한 이름에 걸릴 여지 자체가 없어진다. 층을 아는데도
         // 거기서 못 나오는 것이 걸렸다면 그것은 오독이므로 전체는 보지 않는다.
-        val pool = giftPoolForFloor(floor)
+        val pool = giftPoolForFloor(floor, difficulty = difficulty)
         if (pool != null) return matchGiftIn(pool, ocrText)
         return matchGiftIn(config.packs, ocrText)
     }
@@ -696,31 +731,46 @@ class PackRepository(private val context: Context) {
      * 보유 목록에는 지나온 층의 기프트가 함께 들어 있어 지금 층만으로는
      * 좁힐 수 없기 때문이다. 3 층이면 265 개가 60 개로 줄어든다.
      */
-    private fun giftPoolForFloor(floor: Int?, upTo: Boolean = false): List<PackData>? {
+    private fun giftPoolForFloor(
+        floor: Int?,
+        upTo: Boolean = false,
+        difficulty: Difficulty = Difficulty.UNKNOWN
+    ): List<PackData>? {
         if (floor == null) return null
         val pool = config.packs.filter { pack ->
+            val fl = floorsOf(pack, difficulty)
             when {
-                pack.floors.isEmpty() -> true
-                upTo -> pack.floors.any { it <= floor }
-                else -> floor in pack.floors
+                fl.isEmpty() -> true
+                upTo -> fl.any { it <= floor }
+                else -> floor in fl
             }
         }
         return pool.takeIf { it.isNotEmpty() && it.size < config.packs.size }
     }
 
     /** 보유 목록 전용. 지나온 층 전체에서 나올 수 있는 것만 본다. */
-    fun matchGiftFromOwnedList(ocrText: String, preferPackId: String?, floor: Int?): GiftData? {
+    fun matchGiftFromOwnedList(
+        ocrText: String,
+        preferPackId: String?,
+        floor: Int?,
+        difficulty: Difficulty = Difficulty.UNKNOWN
+    ): GiftData? {
         if (preferPackId != null) {
             config.packs.firstOrNull { it.packId == preferPackId }?.let { pack ->
                 matchGiftIn(listOf(pack), ocrText)?.let { return it }
             }
         }
-        val pool = giftPoolForFloor(floor, upTo = true) ?: config.packs
+        val pool = giftPoolForFloor(floor, upTo = true, difficulty = difficulty) ?: config.packs
         return matchGiftIn(pool, ocrText)
     }
 
     /** 보유 목록 전용 아이콘 대조. 위와 같은 이유로 지나온 층 전체를 본다. */
-    fun matchOwnedIconByFloor(slotBitmap: Bitmap, currentPackId: String?, floor: Int?): GiftData? {
+    fun matchOwnedIconByFloor(
+        slotBitmap: Bitmap,
+        currentPackId: String?,
+        floor: Int?,
+        difficulty: Difficulty = Difficulty.UNKNOWN
+    ): GiftData? {
         val all = getOrBuildIconVectors()
         if (currentPackId != null) {
             val packGiftIds = getPackById(currentPackId)?.gifts?.map { it.id }?.toSet()
@@ -731,7 +781,7 @@ class PackRepository(private val context: Context) {
                 }
             }
         }
-        val pool = giftPoolForFloor(floor, upTo = true)
+        val pool = giftPoolForFloor(floor, upTo = true, difficulty = difficulty)
         if (pool != null) {
             val ids = pool.flatMap { pack -> pack.gifts.map { it.id } }.toSet()
             val narrowed = all.filter { it.first.id in ids }
@@ -794,7 +844,8 @@ class PackRepository(private val context: Context) {
     fun matchGiftByIcon(
         slotBitmap: Bitmap,
         currentPackId: String? = null,
-        floor: Int? = null
+        floor: Int? = null,
+        difficulty: Difficulty = Difficulty.UNKNOWN
     ): GiftData? {
         val all = getOrBuildIconVectors()
         if (currentPackId != null) {
@@ -807,7 +858,7 @@ class PackRepository(private val context: Context) {
             }
         }
         // 이름과 같은 이유로, 층을 알면 그 층 것만 본다.
-        val floorPool = giftPoolForFloor(floor)
+        val floorPool = giftPoolForFloor(floor, difficulty = difficulty)
         if (floorPool != null) {
             val ids = floorPool.flatMap { pack -> pack.gifts.map { it.id } }.toSet()
             val narrowed = all.filter { it.first.id in ids }

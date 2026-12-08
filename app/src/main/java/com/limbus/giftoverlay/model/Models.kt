@@ -11,10 +11,16 @@ data class PackData(
     @SerializedName("pack_id") val packId: String,
     @SerializedName("pack_name") val packName: String,
     @SerializedName("aliases") val aliases: List<String> = emptyList(),
+    /** 노말과 하드를 합친 층. 난이도를 아직 모를 때 쓴다. */
     @SerializedName("floors") val floors: List<Int> = emptyList(),
+    @SerializedName("floors_normal") val floorsNormal: List<Int> = emptyList(),
+    @SerializedName("floors_hard") val floorsHard: List<Int> = emptyList(),
     @SerializedName("gifts") val gifts: List<GiftData> = emptyList(),
     @SerializedName("pack_image") val packImage: String? = null
 )
+
+/** 거울던전 난이도. 층마다 나오는 팩이 다르다. */
+enum class Difficulty { UNKNOWN, NORMAL, HARD }
 
 data class GiftData(
     @SerializedName("id") val id: String,
