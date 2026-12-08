@@ -161,7 +161,12 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         )
 
         // 0) 보유 E.G.O 기프트 목록 모달: 주황 테두리 픽셀 검사로 먼저 걸러 OCR 비용을 아낀다
-        if (isOwnedTabActive(frame, rois.ownedTabBox)) {
+        // 보유 탭이 켜져 있고, 옆 세 탭은 모두 꺼져 있어야 한다. 탭을 바꾸는
+        // 중간 프레임에서는 둘 다 빛나는 순간이 있는데, 그때 읽으면 '클리어
+        // 보상'처럼 아직 얻지도 않은 기프트가 보유로 들어간다.
+        if (isOwnedTabActive(frame, rois.ownedTabBox) &&
+            !isOwnedTabActive(frame, rois.otherGiftTabsBox)
+        ) {
             val listHeaderText = recognizeRect(frame, rois.giftListHeader)
             if (listHeaderText.contains("기프트") || listHeaderText.contains("보유")) {
                 val foundIds = mutableSetOf<String>()
@@ -232,7 +237,14 @@ class ScreenAnalyzer(private val repository: PackRepository) {
 
             // (1) 이름 플레이트. 단색 배경 위 흰 굵은 글씨라 가장 잘 읽히고,
             //     뒤에 깔린 선택 카드의 글자가 섞이지 않아 오등록이 없다.
-            val plateText = recognizeRect(frame, rois.acquireNamePlate, boostContrast = true)
+            // 이름판은 밝은 단색 판에 어두운 글씨다. 대비 보정은 어두운 배경을
+            // 전제로 만들어져 있어 노란 판에서는 글자가 배경에 묻는다. 실측으로
+            // 노란 판은 화소의 90% 가 197~206 에 몰려 있고 글자는 2% 뿐이었다.
+            // 그래서 비면 보정 없이 한 번 더 읽는다.
+            var plateText = recognizeRect(frame, rois.acquireNamePlate, boostContrast = true)
+            if (plateText.isBlank()) {
+                plateText = recognizeRect(frame, rois.acquireNamePlate, boostContrast = false)
+            }
             repository.matchGiftFromOcr(plateText, currentPackId, currentFloor)?.let {
                 foundIds.add(it.id)
                 via = "이름"

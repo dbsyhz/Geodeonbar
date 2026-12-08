@@ -267,6 +267,7 @@ object ScreenLayoutCalculator {
         val giftListBody: Rect,
         val themeGiftSlots: List<Rect>,
         val ownedTabBox: Rect,
+        val otherGiftTabsBox: Rect,
         val packSelectHeader: Rect,
         val shopHeader: Rect,
         /** 상점 좌측 '기프트 강화/합성/판매·수감자 회복' 버튼 군집. 밝은 글씨라 가장 잘 읽힌다. */
@@ -494,6 +495,16 @@ object ScreenLayoutCalculator {
             h * 0.258f
         )
 
+        // '보유' 오른쪽의 클리어 보상 / 현재 팩 한정 / 등장 가능 세 탭을 한 덩이로.
+        // 이 중 하나라도 켜져 있으면 지금 보이는 목록은 보유 목록이 아니다.
+        // 실측: 보유 탭이 켜진 화면에서 이 영역의 주황 표본은 0 이었다.
+        val otherGiftTabsBox = clampRect(
+            cx + refW * 0.101f,
+            h * 0.175f,
+            cx + refW * 0.434f,
+            h * 0.258f
+        )
+
         return OcrRois(
             mapFloorPack = mapFloorPack,
             acquireHeader = acquireHeader,
@@ -514,6 +525,7 @@ object ScreenLayoutCalculator {
             giftListBody = giftListBody,
             themeGiftSlots = themeGiftSlots,
             ownedTabBox = ownedTabBox,
+            otherGiftTabsBox = otherGiftTabsBox,
             packSelectHeader = clampRect(cx - refW * 0.24f, h * 0.01f, cx + refW * 0.24f, h * 0.18f),
             // 기존 0.135h 에서 제목('특별한 상점')이 아래쪽에서 잘려 OCR 이 실패했다
             shopHeader = clampRect(0f, h * 0.01f, leftAnchor + h * 0.70f, h * 0.20f),
