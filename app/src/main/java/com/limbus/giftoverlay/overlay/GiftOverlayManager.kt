@@ -2,7 +2,6 @@ package com.limbus.giftoverlay.overlay
 
 import android.animation.ValueAnimator
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
@@ -30,6 +29,10 @@ class GiftOverlayManager(
     private val context: Context,
     private val repository: PackRepository
 ) {
+    private companion object {
+        const val OBSERVE_PACK_ID = "__observed__"
+    }
+
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private var rootView: FrameLayout? = null
     private var columnsLayout: LinearLayout? = null
@@ -45,14 +48,14 @@ class GiftOverlayManager(
     private var lastTargetIds: Set<String> = emptySet()
     private var lastShowEmptyMessage: Boolean = false
 
-    private var observeView: View? = null
-    private var observeKey: List<String> = emptyList()
+    /** 관측 아이콘을 띄우고 있으면 그 루트의 관측 기프트 id 목록, 아니면 null */
+    private var observeKey: List<String>? = null
 
     fun isVisible(): Boolean = rootView != null
 
-    fun isObservedIconsVisible(): Boolean = observeView != null
+    fun isObservedIconsVisible(): Boolean = rootView != null && observeKey != null
 
-    fun isObservedIconsShowing(key: List<String>): Boolean = observeView != null && key == observeKey
+    fun isObservedIconsShowing(key: List<String>): Boolean = isObservedIconsVisible() && key == observeKey
 
     fun isPackSelectRouteVisible(): Boolean = packHighlightViews.isNotEmpty()
 
@@ -60,13 +63,15 @@ class GiftOverlayManager(
         currentAlpha = alpha.coerceIn(0.30f, 1.0f)
         rootView?.alpha = currentAlpha
         packHighlightViews.forEach { it.alpha = currentAlpha }
-        observeView?.alpha = currentAlpha
     }
 
     fun setSizeProgress(progress: Int) {
         currentSizeProgress = progress.coerceIn(0, 100)
         if (rootView != null && (lastPack != null || lastShowEmptyMessage)) {
+            // 다시 그려도 관측 아이콘이었다는 표시는 남긴다
+            val key = observeKey
             showOrUpdate(lastPack, lastAcquiredIds, lastTargetIds, lastShowEmptyMessage)
+            observeKey = key?.takeIf { rootView != null }
         }
     }
 
@@ -79,6 +84,7 @@ class GiftOverlayManager(
         showEmptyMessage: Boolean = false
     ) {
         hidePackHighlights()
+        observeKey = null
         lastPack = pack
         lastAcquiredIds = acquiredGiftIds
         lastTargetIds = targetGiftIds
@@ -168,7 +174,10 @@ class GiftOverlayManager(
 
     fun refreshLayoutForOrientationChange() {
         if (rootView != null && (lastPack != null || lastShowEmptyMessage)) {
+            // 다시 그려도 관측 아이콘이었다는 표시는 남긴다
+            val key = observeKey
             showOrUpdate(lastPack, lastAcquiredIds, lastTargetIds, lastShowEmptyMessage)
+            observeKey = key?.takeIf { rootView != null }
         }
     }
 
@@ -179,72 +188,32 @@ class GiftOverlayManager(
         rootView = null
         columnsLayout = null
         layoutParams = null
+        observeKey = null
     }
 
     fun hideAll() {
         hide()
         hidePackHighlights()
-        hideObservedIcons()
     }
 
     /**
-     * 관측 화면 오른쪽 패널에 루트에서 고른 관측 기프트 아이콘만 띄운다.
-     * 틀이나 글자는 두지 않는다. 터치는 게임으로 그대로 넘긴다.
+     * 관측 화면에서 루트에서 고른 관측 기프트를 띄운다.
+     * 따로 창을 만들지 않고 평소 오버레이(왼쪽 벽, 위에서 아래로 쌓고 넘치면
+     * 다음 줄)를 그대로 쓴다. 루트에서 고른 것이므로 목표 칸 모양으로 그린다.
      */
-    fun showObservedIcons(key: List<String>, icons: List<Bitmap>) {
+    fun showObservedIcons(key: List<String>, gifts: List<GiftData>) {
         if (isObservedIconsShowing(key)) return
-        hideObservedIcons()
-        if (icons.isEmpty()) return
-
-        val metrics = ScreenLayoutCalculator.getSafeMetrics(context)
-        val rect = ScreenLayoutCalculator.observePanelRect(metrics.widthPx, metrics.heightPx, metrics.safeRight)
-        if (rect.width() <= 0 || rect.height() <= 0) return
-        // 세 개가 패널 폭에 들어가는 크기. 게임 격자 아이콘보다 조금 크다.
-        val size = minOf(rect.width() * 0.28f, rect.height() * 0.32f).toInt().coerceAtLeast(24)
-        val gap = (size * 0.12f).toInt()
-
-        val row = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            alpha = currentAlpha
+        if (gifts.isEmpty()) {
+            hideObservedIcons()
+            return
         }
-        icons.forEachIndexed { i, bmp ->
-            row.addView(ImageView(context).apply {
-                setImageBitmap(bmp)
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                layoutParams = LinearLayout.LayoutParams(size, size).apply {
-                    if (i > 0) marginStart = gap
-                }
-            })
-        }
-        val params = WindowManager.LayoutParams(
-            rect.width(),
-            rect.height(),
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            x = rect.left
-            y = rect.top
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                layoutInDisplayCutoutMode =
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            }
-        }
-        runCatching {
-            windowManager.addView(row, params)
-            observeView = row
-            observeKey = key
-        }
+        val pack = PackData(packId = OBSERVE_PACK_ID, packName = "관측", gifts = gifts)
+        showOrUpdate(pack, emptySet(), gifts.map { it.id }.toSet())
+        observeKey = if (rootView != null) key else null
     }
 
     fun hideObservedIcons() {
-        observeView?.let { runCatching { windowManager.removeView(it) } }
-        observeView = null
-        observeKey = emptyList()
+        if (observeKey != null) hide()
     }
 
     private fun createOverlayWindow(spec: ScreenLayoutCalculator.OverlayLayoutSpec) {

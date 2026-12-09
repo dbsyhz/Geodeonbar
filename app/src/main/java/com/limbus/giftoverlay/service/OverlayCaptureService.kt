@@ -1107,7 +1107,8 @@ class OverlayCaptureService : Service() {
                     )
                 }
             }
-        } else if (overlayManager.isVisible()) {
+        } else if (overlayManager.isVisible() && !overlayManager.isObservedIconsVisible()) {
+            // 관측 아이콘도 같은 오버레이 창을 쓴다. 그건 updateObservedIcons 가 거둔다.
             withContext(Dispatchers.Main) {
                 overlayManager.hideAll()
             }
@@ -1407,7 +1408,7 @@ class OverlayCaptureService : Service() {
     }
 
     /**
-     * 관측 화면이면 루트에서 고른 관측 기프트를 오른쪽 패널에 띄우고,
+     * 관측 화면이면 루트에서 고른 관측 기프트를 평소 오버레이 자리에 띄우고,
      * 다른 화면으로 넘어가면 거둔다. 판정 실패 한 번에 깜빡이지 않도록
      * UNKNOWN 은 몇 번 이어질 때만 거둔다.
      */
@@ -1416,11 +1417,12 @@ class OverlayCaptureService : Service() {
         if (screen == ScreenKind.START_OBSERVE && observed.isNotEmpty()) {
             observeMissStreak = 0
             if (overlayManager.isObservedIconsShowing(observed)) return
-            val icons = withContext(Dispatchers.IO) {
-                observed.mapNotNull { id -> repository.getObservationGift(id) }
-                    .mapNotNull { repository.loadGiftIconRemoteOrCache(it.asGiftData()) }
+            // 평소 오버레이는 기기에 있는 아이콘만 그리므로 없는 것은 먼저 받아 둔다.
+            val gifts = withContext(Dispatchers.IO) {
+                observed.mapNotNull { id -> repository.getObservationGift(id)?.asGiftData() }
+                    .onEach { repository.loadGiftIconRemoteOrCache(it) }
             }
-            withContext(Dispatchers.Main) { overlayManager.showObservedIcons(observed, icons) }
+            withContext(Dispatchers.Main) { overlayManager.showObservedIcons(observed, gifts) }
             return
         }
         if (!overlayManager.isObservedIconsVisible()) return

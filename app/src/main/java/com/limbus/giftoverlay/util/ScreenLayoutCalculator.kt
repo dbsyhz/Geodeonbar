@@ -119,22 +119,6 @@ object ScreenLayoutCalculator {
         return even < odd
     }
 
-    /**
-     * 관측 화면 오른쪽 '선택한 E.G.O 기프트' 패널의 몸통(제목 아래, 버튼 위).
-     * 분석기의 obsHeader 와 같이 오른쪽 안전 영역 끝을 기준으로 높이 비율로 잰다.
-     * 2340x1080 실측: x 1498~2194, y 259~864.
-     */
-    fun observePanelRect(width: Int, height: Int, safeRight: Int): Rect {
-        val h = height.toFloat()
-        val right = width - safeRight.toFloat()
-        return Rect(
-            (right - h * 0.78f).roundToInt(),
-            (h * 0.24f).roundToInt(),
-            (right - h * 0.135f).roundToInt(),
-            (h * 0.80f).roundToInt()
-        )
-    }
-
     /** 칸 하나를 덮는 사각형. 가로는 격자 간격 그대로, 세로는 실측 비율. */
     fun packRectAt(centerXRatio: Float, width: Int, height: Int): Rect {
         val pitch = packColumnWidthPx(height)
