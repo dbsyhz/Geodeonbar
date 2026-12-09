@@ -1099,7 +1099,6 @@ class RouteWizardActivity : AppCompatActivity() {
         val giftId: String,
         val cell: View,
         val bg: GradientDrawable,
-        val label: TextView,
         val star: ImageView
     )
 
@@ -1250,30 +1249,13 @@ class RouteWizardActivity : AppCompatActivity() {
         frame.addView(iv)
         frame.addView(star)
 
-        val label = TextView(this).apply {
-            text = gift.name
-            textSize = 11.5f
-            gravity = Gravity.CENTER
-            maxLines = 2
-            minLines = 2
-            ellipsize = TextUtils.TruncateAt.END
-            setPadding(dp(1), dp(3), dp(1), 0)
-            setLineSpacing(0f, 1.0f)
-        }
-        val cell = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            isClickable = true
-            isFocusable = true
-            addView(frame)
-            addView(label)
-        }
-        val refs = ObserveCellRefs(gift.id, frame, bg, label, star)
+        frame.contentDescription = gift.name
+        val refs = ObserveCellRefs(gift.id, frame, bg, star)
         observeCells += refs
         paintObserveCell(refs, picked)
 
         LimbusButtonEffects.attachFlameEffectToView(frame, dp(6).toFloat())
         frame.setOnClickListener { toggleObserved(gift.id, refs) }
-        label.setOnClickListener { toggleObserved(gift.id, refs) }
 
         loadObserveIcon(gift) { bmp ->
             if (gen == renderGeneration) {
@@ -1282,7 +1264,7 @@ class RouteWizardActivity : AppCompatActivity() {
                 fallback.visibility = View.GONE
             }
         }
-        return cell
+        return frame
     }
 
     private fun paintObserveCell(refs: ObserveCellRefs, picked: Boolean) {
@@ -1292,8 +1274,6 @@ class RouteWizardActivity : AppCompatActivity() {
             if (picked) dp(2) else dp(1),
             Color.parseColor(if (picked) "#FFF7D070" else "#66C9A96E")
         )
-        refs.label.setTextColor(Color.parseColor(if (picked) "#FFF4CC" else "#DFC8A2"))
-        refs.label.typeface = if (picked) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         refs.star.visibility = if (picked) View.VISIBLE else View.GONE
     }
 
