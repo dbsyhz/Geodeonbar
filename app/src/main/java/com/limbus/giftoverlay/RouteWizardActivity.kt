@@ -537,34 +537,37 @@ class RouteWizardActivity : AppCompatActivity() {
         for ((sectionTitle, sectionPacks) in sections) {
             if (sectionPacks.isEmpty()) continue
 
-            val headerTv = TextView(this).apply {
-                text = sectionTitle
-                textSize = 18f
-                typeface = runCatching { ResourcesCompat.getFont(this@RouteWizardActivity, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT
-                setTextColor(Color.parseColor("#E6C07B"))
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    topMargin = if (renderedSections == 0) dp(2) else dp(14)
-                    bottomMargin = dp(4)
-                }
-            }
-            val divider = View(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    dp(1)
-                ).apply {
-                    bottomMargin = dp(9)
-                }
-                setBackgroundColor(Color.parseColor("#55C89B54"))
-            }
-            container.addView(headerTv)
-            container.addView(divider)
+            addSectionHeader(container, sectionTitle, first = renderedSections == 0)
             renderedSections++
 
             appendPackRows(container, sectionPacks, gen, gap, cols)
         }
+    }
+
+    /** 팩 목록의 챕터 제목 줄. 관측 기프트의 등급 제목에도 쓴다. */
+    private fun addSectionHeader(container: LinearLayout, title: String, first: Boolean) {
+        container.addView(TextView(this).apply {
+            text = title
+            textSize = 18f
+            typeface = runCatching { ResourcesCompat.getFont(this@RouteWizardActivity, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT
+            setTextColor(Color.parseColor("#E6C07B"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = if (first) dp(2) else dp(14)
+                bottomMargin = dp(4)
+            }
+        })
+        container.addView(View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(1)
+            ).apply {
+                bottomMargin = dp(9)
+            }
+            setBackgroundColor(Color.parseColor("#55C89B54"))
+        })
     }
 
     private fun createPackCard(pack: PackData, gen: Int): LinearLayout {
@@ -1183,27 +1186,34 @@ class RouteWizardActivity : AppCompatActivity() {
         // 팩 카드 격자의 두 배 열. 칸이 가로세로 절반쯤 된다.
         val gap = dp(5)
         val cols = computeGridColumns(dp(7)) * 2
-        var idx = 0
-        while (idx < gifts.size) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = gap }
-            }
-            for (col in 0 until cols) {
-                val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    if (col < cols - 1) marginEnd = gap
+        // 등급별로 나눠 3등급부터 깐다. 등급을 모르는 기프트는 맨 뒤에 둔다.
+        val byTier = gifts.groupBy { it.tier }
+        val tierOrder = byTier.keys.sortedWith(compareByDescending<Int?> { it ?: Int.MIN_VALUE })
+        tierOrder.forEachIndexed { i, tier ->
+            addSectionHeader(container, if (tier != null) "${tier}등급" else "기타", first = i == 0)
+            val tierGifts = byTier[tier].orEmpty()
+            var idx = 0
+            while (idx < tierGifts.size) {
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { bottomMargin = gap }
                 }
-                val gift = gifts.getOrNull(idx + col)
-                row.addView(
-                    if (gift != null) createObserveCell(gift, gen).also { it.layoutParams = lp }
-                    else View(this).also { it.layoutParams = lp }
-                )
+                for (col in 0 until cols) {
+                    val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        if (col < cols - 1) marginEnd = gap
+                    }
+                    val gift = tierGifts.getOrNull(idx + col)
+                    row.addView(
+                        if (gift != null) createObserveCell(gift, gen).also { it.layoutParams = lp }
+                        else View(this).also { it.layoutParams = lp }
+                    )
+                }
+                container.addView(row)
+                idx += cols
             }
-            container.addView(row)
-            idx += cols
         }
         renderObservedStrip()
     }
