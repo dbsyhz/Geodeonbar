@@ -6,8 +6,11 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.util.LruCache
 import com.google.gson.Gson
+import com.google.gson.JsonParser
 import com.limbus.giftoverlay.BuildConfig
 import com.limbus.giftoverlay.model.GiftData
+import com.limbus.giftoverlay.model.ObservationConfig
+import com.limbus.giftoverlay.model.ObservationGift
 import com.limbus.giftoverlay.model.PackConfig
 import com.limbus.giftoverlay.model.Difficulty
 import com.limbus.giftoverlay.model.PackData
@@ -39,6 +42,7 @@ class PackRepository(private val context: Context) {
         private val ALLOWED_APK_PREFIX =
             "https://github.com/$REPO/releases/download/"
         private const val MAX_JSON_BYTES = 5L * 1024L * 1024L
+        private const val OBSERVATION_JSON = "observation.json"
         private const val MAX_IMAGE_BYTES = 5L * 1024L * 1024L
         private const val MAX_APK_BYTES = 100L * 1024L * 1024L
 
@@ -110,6 +114,12 @@ class PackRepository(private val context: Context) {
     private val jsonFile: File
         get() = File(dataDir, "packs.json")
 
+    private val observationFile: File
+        get() = File(dataDir, OBSERVATION_JSON)
+
+    private var observation: ObservationConfig = ObservationConfig()
+    private var observationById: Map<String, ObservationGift> = emptyMap()
+
     /**
      * 원격 packs.json의 상대 경로가 LimbusOverlay 폴더 바깥(../ 등)으로 벗어나지 않도록 검증합니다.
      */
@@ -139,8 +149,35 @@ class PackRepository(private val context: Context) {
         if (assetRaw.isNotBlank() && (!jsonFile.exists() || assetVersion > localVersion)) {
             jsonFile.writeText(assetRaw, Charsets.UTF_8)
         }
+        copyAssetIfNewer(OBSERVATION_JSON, observationFile)
         return reload()
     }
+
+    /** 앱에 든 파일이 기기에 받아 둔 것보다 새것이면 덮어쓴다. */
+    private fun copyAssetIfNewer(assetName: String, target: File) {
+        val assetRaw = runCatching {
+            context.assets.open("LimbusOverlay/$assetName").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        }.getOrDefault("")
+        if (assetRaw.isBlank()) return
+        if (!target.exists() || versionOf(assetRaw) > versionOf(target.readText(Charsets.UTF_8))) {
+            target.writeText(assetRaw, Charsets.UTF_8)
+        }
+    }
+
+    private fun versionOf(raw: String): Int = runCatching {
+        JsonParser.parseString(raw).asJsonObject.get("version")?.asInt ?: 0
+    }.getOrDefault(0)
+
+    private fun loadObservation() {
+        val raw = runCatching { observationFile.readText(Charsets.UTF_8) }.getOrDefault("")
+        observation = runCatching { gson.fromJson(raw, ObservationConfig::class.java) }
+            .getOrNull() ?: ObservationConfig()
+        observationById = observation.gifts.associateBy { it.id }
+    }
+
+    fun getObservation(): ObservationConfig = observation
+
+    fun getObservationGift(id: String): ObservationGift? = observationById[id]
 
     fun reload(): PackConfig {
         iconCache.evictAll()
@@ -151,6 +188,7 @@ class PackRepository(private val context: Context) {
         val raw = runCatching { jsonFile.readText(Charsets.UTF_8) }.getOrDefault("")
         config = runCatching { gson.fromJson(raw, PackConfig::class.java) }
             .getOrNull() ?: PackConfig()
+        loadObservation()
         return config
     }
 
@@ -221,7 +259,17 @@ class PackRepository(private val context: Context) {
             }
         }
 
-        if (isNewer || downloadedIcons > 0) {
+        // 관측 기프트 목록. 아이콘은 고르는 화면에서 보일 때 받는다.
+        val observationUpdated = fetchRemoteText(baseUrl, OBSERVATION_JSON)?.let { raw ->
+            val remote = runCatching { gson.fromJson(raw, ObservationConfig::class.java) }.getOrNull()
+            if (remote != null && remote.gifts.isNotEmpty() && remote.version > observation.version) {
+                if (!dataDir.exists()) dataDir.mkdirs()
+                observationFile.writeText(raw, Charsets.UTF_8)
+                true
+            } else false
+        } ?: false
+
+        if (isNewer || downloadedIcons > 0 || observationUpdated) {
             reload()
             return SyncResult(true, config.version, config.packs.size, downloadedIcons)
         }
@@ -325,23 +373,28 @@ class PackRepository(private val context: Context) {
 
     private fun fetchRemotePacksJson(): Pair<String, String>? {
         for (base in listOf(GITHUB_RAW_BASE_MAIN, GITHUB_RAW_BASE_MASTER)) {
-            val raw = runCatching {
-                val conn = (URL("$base/packs.json").openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 5000
-                    readTimeout = 5000
-                    instanceFollowRedirects = true
-                }
-                try {
-                    if (conn.responseCode == HttpURLConnection.HTTP_OK) {
-                        readBoundedUtf8(conn, MAX_JSON_BYTES)
-                    } else null
-                } finally {
-                    conn.disconnect()
-                }
-            }.getOrNull()
+            val raw = fetchRemoteText(base, "packs.json")
             if (!raw.isNullOrBlank()) return base to raw
         }
         return null
+    }
+
+    private fun fetchRemoteText(base: String, name: String): String? {
+        val raw = runCatching {
+            val conn = (URL("$base/$name").openConnection() as HttpURLConnection).apply {
+                connectTimeout = 5000
+                readTimeout = 5000
+                instanceFollowRedirects = true
+            }
+            try {
+                if (conn.responseCode == HttpURLConnection.HTTP_OK) {
+                    readBoundedUtf8(conn, MAX_JSON_BYTES)
+                } else null
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrNull()
+        return raw?.takeIf { it.isNotBlank() }
     }
 
     private fun downloadBinary(urlStr: String, outFile: File): Boolean {

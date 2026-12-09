@@ -866,6 +866,11 @@ class OverlayCaptureService : Service() {
         // 동기화처럼 다른 화면에서 온 것은 지금까지대로 바로 받는다.
         val fromAcquirePopup = result.screen == ScreenKind.GIFT_ACQUIRE
         var acceptedIds: Collection<String> = result.newlyAcquiredGiftIds
+        // 루트에 관측 기프트를 정해 뒀으면 판 시작에 이미 보유로 넣었다.
+        // 관측 결과 창을 다시 읽으면 오독만 더해지므로 버린다.
+        if (result.screen == ScreenKind.START_OBSERVE && activePreset.observedGifts.isNotEmpty()) {
+            acceptedIds = emptyList()
+        }
         if (fromAcquirePopup) {
             acceptedIds = emptyList()
             for (id in result.newlyAcquiredGiftIds) {
@@ -998,8 +1003,23 @@ class OverlayCaptureService : Service() {
                     runFinishedElapsedMs = null
                     lastRecordTouchAtMs = 0L
                     activeRecord = runCatching {
-                        recordRepository.startRun(activePreset.name)
+                        recordRepository.startRun(activePreset.name, activePreset.observedGifts)
                     }.getOrNull()
+                    // 관측으로 가져간 기프트 중 테마팩 기프트는 처음부터 보유로 친다.
+                    // 그 팩이 나오면 오버레이에 이미 가진 것으로 뜬다.
+                    val observedPackGifts = activePreset.observedGifts
+                        .mapNotNull { repository.getObservationGift(it)?.packGiftId }
+                    if (observedPackGifts.isNotEmpty()) {
+                        runState = runState.copy(
+                            acquiredGiftIds = runState.acquiredGiftIds + observedPackGifts
+                        )
+                    }
+                    if (BuildConfig.DEBUG && activePreset.observedGifts.isNotEmpty()) {
+                        val names = activePreset.observedGifts
+                            .map { repository.getObservationGift(it)?.name ?: it }
+                        DiagnosticLog.write(this@OverlayCaptureService,
+                            "관측 기프트 ${names.joinToString(", ")} (팩 기프트 ${observedPackGifts.size}개 보유로)")
+                    }
                     attachPendingDeckGrid()
                     updateNotification("1층 진입")
                 }

@@ -21,6 +21,7 @@ import com.limbus.giftoverlay.R
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.data.RunRecordRepository
 import com.limbus.giftoverlay.model.FloorEntry
+import com.limbus.giftoverlay.model.GiftData
 import com.limbus.giftoverlay.model.PackData
 import com.limbus.giftoverlay.model.RunRecord
 import com.limbus.giftoverlay.util.ScreenLayoutCalculator
@@ -113,6 +114,11 @@ class RecordDetailActivity : AppCompatActivity() {
                     partyContainer.visibility = View.VISIBLE
                 }
             }
+        }
+
+        val observed = record.observedGifts.mapNotNull { packRepository.getObservationGift(it) }
+        if (observed.isNotEmpty()) {
+            container.addView(buildObservedSection(observed.map { it.asGiftData() }))
         }
 
         val floors = record.floorsInOrder()
@@ -237,7 +243,49 @@ class RecordDetailActivity : AppCompatActivity() {
      * 나누면 커버와 높이가 맞는 네모 덩어리가 된다. 폭이 모자라면
      * 들어가는 만큼만 한 줄에 놓고 줄을 더 쓴다.
      */
-    private fun layOutGifts(frame: LinearLayout, giftIds: List<String>, pack: PackData?) {
+    /** 판 시작에 관측으로 가져간 기프트. 층 카드와 같은 틀에 팩 커버 없이 둔다. */
+    private fun buildObservedSection(gifts: List<GiftData>): LinearLayout {
+        val density = resources.displayMetrics.density
+        val section = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_btn_normal)
+            val pad = (density * 10f).toInt()
+            setPadding(pad, pad, pad, pad)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).also { it.bottomMargin = (density * 10f).toInt() }
+        }
+        section.addView(TextView(this).apply {
+            typeface = titleFont()
+            text = "관측"
+            setTextColor(0xFFF4DAA2.toInt())
+            textSize = 19f
+        })
+        val giftFrame = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_gift_frame)
+            val p = (density * 8f).toInt()
+            setPadding(p, p, p, p + (density * GIFT_FRAME_LIFT_DP).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).also { it.topMargin = (density * 8f).toInt() }
+        }
+        layOutGifts(giftFrame, gifts.map { it.id }, null, withCover = false) { id ->
+            gifts.firstOrNull { it.id == id }
+        }
+        section.addView(giftFrame)
+        return section
+    }
+
+    private fun layOutGifts(
+        frame: LinearLayout,
+        giftIds: List<String>,
+        pack: PackData?,
+        withCover: Boolean = true,
+        resolve: ((String) -> GiftData?)? = null
+    ) {
         val density = resources.displayMetrics.density
         val iconSize = (density * GIFT_ICON_DP).toInt()
         val gap = (density * 5f).toInt()
@@ -246,12 +294,13 @@ class RecordDetailActivity : AppCompatActivity() {
         // + 커버 폭과 커버 오른쪽 여백
         val coverH = (density * COVER_HEIGHT_DP).toInt()
         val coverW = (coverH * 195f / 360f).toInt()
-        val inset = (density * ((14 + 12 + 10 + 8) * 2f + 10f)).toInt() + coverW
+        val inset = (density * ((14 + 12 + 10 + 8) * 2f + 10f)).toInt() + (if (withCover) coverW else 0)
         val available = (resources.displayMetrics.widthPixels - inset).coerceAtLeast(iconSize)
         val maxPerRow = ((available + gap) / (iconSize + gap)).coerceAtLeast(1)
 
-        // 두 줄로 고르게. 둘 이하면 굳이 나누지 않는다.
-        val perRow = maxOf((giftIds.size + 1) / 2, 2).coerceAtMost(maxPerRow)
+        // 두 줄로 고르게. 둘 이하면 굳이 나누지 않는다. 커버가 없으면 한 줄로 둔다.
+        val perRow = (if (withCover) maxOf((giftIds.size + 1) / 2, 2) else giftIds.size)
+            .coerceIn(1, maxPerRow)
 
         var row: LinearLayout? = null
         giftIds.forEachIndexed { index, giftId ->
@@ -273,7 +322,8 @@ class RecordDetailActivity : AppCompatActivity() {
             }
             row?.addView(iv)
 
-            val gift = pack?.gifts?.firstOrNull { it.id == giftId }
+            val gift = resolve?.invoke(giftId)
+                ?: pack?.gifts?.firstOrNull { it.id == giftId }
                 ?: packRepository.getAllPacks()
                     .firstNotNullOfOrNull { p -> p.gifts.firstOrNull { it.id == giftId } }
             if (gift != null) {

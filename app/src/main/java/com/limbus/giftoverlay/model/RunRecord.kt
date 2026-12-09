@@ -44,8 +44,12 @@ data class RunRecord(
      * false 이거나 없으면 예전처럼 하단 인격 바를 가로로 길게 자른 한 줄이다.
      * 두 형식은 칸 크기가 네 배 차이라 자르는 방법이 다르다.
      */
-    @SerializedName("party_grid") val partyGrid: Boolean = false
+    @SerializedName("party_grid") val partyGrid: Boolean = false,
+    /** 판을 시작할 때 관측으로 가져간 기프트(observation.json 의 게임 id). 예전 기록엔 없다. */
+    @SerializedName("observed_gifts") private val observedRaw: List<String>? = null
 ) {
+    val observedGifts: List<String> get() = observedRaw ?: emptyList()
+
     /** 층 번호 순으로 정렬된 층 목록. 저장 순서에 기대지 않는다. */
     fun floorsInOrder(): List<FloorEntry> = floors.sortedBy { it.floor }
 

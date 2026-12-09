@@ -10,6 +10,7 @@ import android.view.Gravity
 import android.view.animation.OvershootInterpolator
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -21,6 +22,7 @@ import com.limbus.giftoverlay.data.RoutePresetRepository
 import com.limbus.giftoverlay.databinding.ActivityRouteWizardBinding
 import com.limbus.giftoverlay.model.Difficulty
 import com.limbus.giftoverlay.model.FloorPlan
+import com.limbus.giftoverlay.model.ObservationGift
 import com.limbus.giftoverlay.model.PackData
 import com.limbus.giftoverlay.model.RoutePreset
 import com.limbus.giftoverlay.util.LimbusButtonEffects
@@ -40,6 +42,7 @@ class RouteWizardActivity : AppCompatActivity() {
         private const val MIN_GRID_COLUMNS = 4
         private const val TARGET_CARD_WIDTH_DP = 64
         private const val PACK_CARD_ASPECT_RATIO = 1.32f
+        private const val STEP_OBSERVE = 0       // 판 시작 관측 기프트 (최대 3개)
         private const val STEP_MID_POOL = 5      // 5~10층 (최대 6개, 챕터 구분 O)
         private const val STEP_EXTREME_POOL = 6  // 11~15층 (최대 5개, 챕터 구분 X)
         private const val MAX_MID_PACKS = 6
@@ -197,7 +200,7 @@ class RouteWizardActivity : AppCompatActivity() {
     private var maxFloor: Int = 15
     /** 노말은 5층에서 끝나고 층마다 하나씩 고른다. 하드는 5~10층과 11~15층을 묶어 고른다. */
     private var difficulty: Difficulty = Difficulty.HARD
-    private var currentStep: Int = 1 // 1..4 = 개별 층, 5 = 5~10층(6개), 6 = 11~15층(5개)
+    private var currentStep: Int = STEP_OBSERVE // 0 = 관측, 1..4 = 개별 층, 5 = 5~10층(6개), 6 = 11~15층(5개)
     private var renderGeneration: Int = 0
 
     // 1~4층 개별 선택
@@ -214,6 +217,10 @@ class RouteWizardActivity : AppCompatActivity() {
     private var focusedExtremePackId: String? = null
 
     private val currentPackCards = mutableListOf<PackCardRefs>()
+
+    // 관측 기프트. 고른 순서를 지킨다.
+    private val observedIds = linkedSetOf<String>()
+    private var observeKeyword: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -243,13 +250,18 @@ class RouteWizardActivity : AppCompatActivity() {
             }
         }
 
+        val known = packRepository.getObservation().gifts.map { it.id }.toSet()
+        existing.observedGifts.filter { it in known }
+            .take(packRepository.getObservation().maxSelect)
+            .forEach { observedIds.add(it) }
+
         binding.tvWizardName.text = routeName
         binding.tvWizardDifficulty.text = if (isNormal) "노말" else "하드"
         setupButtons()
         LimbusButtonEffects.applyToAllButtons(binding.root)
         binding.layoutPackList.post {
             if (!isFinishing && !isDestroyed) {
-                loadStep(1)
+                loadStep(if (packRepository.getObservation().gifts.isEmpty()) 1 else STEP_OBSERVE)
             }
         }
     }
@@ -281,7 +293,7 @@ class RouteWizardActivity : AppCompatActivity() {
         }
 
         binding.btnWizardPrev.setOnClickListener {
-            if (currentStep > 1) {
+            if (currentStep > firstStep()) {
                 saveCurrentStep()
                 loadStep(currentStep - 1)
             }
@@ -297,7 +309,12 @@ class RouteWizardActivity : AppCompatActivity() {
         }
     }
 
+    /** 관측 목록을 못 불러왔으면 관측 단계를 건너뛴다. */
+    private fun firstStep(): Int =
+        if (packRepository.getObservation().gifts.isEmpty()) 1 else STEP_OBSERVE
+
     private fun saveCurrentStep() {
+        if (currentStep == STEP_OBSERVE) return
         if (currentStep <= earlyLast()) {
             val pid = selectedEarlyPackId
             if (!pid.isNullOrBlank()) {
@@ -360,7 +377,8 @@ class RouteWizardActivity : AppCompatActivity() {
                 name = routeName,
                 maxFloor = if (isNormal) 5 else 15,
                 difficultyRaw = if (isNormal) "normal" else "hard",
-                floors = finalPlans
+                floors = finalPlans,
+                observedRaw = observedIds.toList()
             )
         )
         routeRepository.setSelectedSlotIndex(slotIndex)
@@ -369,6 +387,8 @@ class RouteWizardActivity : AppCompatActivity() {
 
     private fun updateStepHeader() {
         binding.tvWizardFloor.text = when {
+            currentStep == STEP_OBSERVE ->
+                "관측 (${observedIds.size} / ${packRepository.getObservation().maxSelect})"
             currentStep <= earlyLast() -> "${currentStep}층"
             currentStep == STEP_MID_POOL -> "5~10층 (${midSelections.size} / $MAX_MID_PACKS)"
             else -> "11~15층 (${extremeSelections.size} / $MAX_EXTREME_PACKS)"
@@ -378,6 +398,14 @@ class RouteWizardActivity : AppCompatActivity() {
     private fun loadStep(step: Int) {
         currentStep = step
         updateStepHeader()
+
+        if (currentStep == STEP_OBSERVE) {
+            binding.btnWizardPrev.visibility = View.GONE
+            binding.btnWizardNext.text = "다음 층"
+            renderObservation()
+            binding.scrollPackList.post { binding.scrollPackList.scrollTo(0, 0) }
+            return
+        }
 
         when {
             currentStep <= earlyLast() -> {
@@ -402,7 +430,7 @@ class RouteWizardActivity : AppCompatActivity() {
             }
         }
 
-        val isFirst = currentStep == 1
+        val isFirst = currentStep == firstStep()
         val isLast = currentStep == lastStep()
         binding.btnWizardPrev.visibility = if (isFirst) View.GONE else View.VISIBLE
         binding.btnWizardNext.text = if (isLast) "완료" else "다음 층"
@@ -1062,6 +1090,322 @@ class RouteWizardActivity : AppCompatActivity() {
             }
 
             container.addView(cell)
+        }
+    }
+
+    // ───────────────────────── 관측 기프트 ─────────────────────────
+
+    private class ObserveCellRefs(
+        val giftId: String,
+        val cell: View,
+        val bg: GradientDrawable,
+        val label: TextView,
+        val star: ImageView
+    )
+
+    private val observeCells = mutableListOf<ObserveCellRefs>()
+    private val observeTabs = mutableListOf<Pair<String, TextView>>()
+
+    /**
+     * 게임 관측창과 같은 키워드 묶음을 탭으로 두고, 고른 묶음의 기프트를 격자로 깐다.
+     * 고른 기프트는 아래 띠에 모인다. 띠의 기프트를 누르면 뺀다.
+     */
+    private fun renderObservation() {
+        renderGeneration++
+        val gen = renderGeneration
+        val container = binding.layoutPackList
+        container.removeAllViews()
+        currentPackCards.clear()
+        observeCells.clear()
+        observeTabs.clear()
+
+        val obs = packRepository.getObservation()
+        val groups = obs.groups.filter { it.giftIds.isNotEmpty() }
+        if (groups.isEmpty()) return
+        val keyword = observeKeyword?.takeIf { k -> groups.any { it.keyword == k } }
+            ?: groups.firstOrNull { g -> g.giftIds.any { it in observedIds } }?.keyword
+            ?: groups.first().keyword
+        observeKeyword = keyword
+
+        val tabRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        for (group in groups) {
+            val tab = TextView(this).apply {
+                gravity = Gravity.CENTER
+                textSize = 15f
+                setPadding(dp(14), 0, dp(14), 0)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)
+                ).apply { marginEnd = dp(6) }
+                LimbusButtonEffects.attachFlameEffectToView(this, dp(6).toFloat())
+                setOnClickListener {
+                    if (observeKeyword != group.keyword) {
+                        observeKeyword = group.keyword
+                        renderObservation()
+                        binding.scrollPackList.scrollTo(0, 0)
+                    }
+                }
+            }
+            observeTabs += group.keyword to tab
+            tabRow.addView(tab)
+        }
+        val tabScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(10) }
+            addView(tabRow)
+        }
+        container.addView(tabScroll)
+        paintObserveTabs()
+        observeTabs.firstOrNull { it.first == keyword }?.second?.let { active ->
+            tabScroll.post { tabScroll.smoothScrollTo((active.left - dp(24)).coerceAtLeast(0), 0) }
+        }
+
+        val gifts = groups.first { it.keyword == keyword }.giftIds
+            .mapNotNull { packRepository.getObservationGift(it) }
+        val gap = dp(7)
+        val cols = computeGridColumns(gap)
+        var idx = 0
+        while (idx < gifts.size) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = gap }
+            }
+            for (col in 0 until cols) {
+                val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (col < cols - 1) marginEnd = gap
+                }
+                val gift = gifts.getOrNull(idx + col)
+                row.addView(
+                    if (gift != null) createObserveCell(gift, gen).also { it.layoutParams = lp }
+                    else View(this).also { it.layoutParams = lp }
+                )
+            }
+            container.addView(row)
+            idx += cols
+        }
+        renderObservedStrip()
+    }
+
+    private fun paintObserveTabs() {
+        val obs = packRepository.getObservation()
+        for ((keyword, tab) in observeTabs) {
+            val on = keyword == observeKeyword
+            val group = obs.groups.firstOrNull { it.keyword == keyword }
+            val picked = group?.giftIds?.count { it in observedIds } ?: 0
+            tab.text = if (picked > 0) "${group?.label} $picked" else group?.label.orEmpty()
+            // 루트 이름 창의 노말/하드 탭과 같은 모양
+            tab.background = GradientDrawable().apply {
+                cornerRadius = dp(6).toFloat()
+                setColor(Color.parseColor(if (on) "#CC8A1C21" else "#33000000"))
+                setStroke(dp(if (on) 2 else 1), Color.parseColor(if (on) "#FFD97D" else "#558C6B3B"))
+            }
+            tab.setTextColor(Color.parseColor(if (on) "#F4DAA2" else if (picked > 0) "#E6C07B" else "#8E7A55"))
+            tab.typeface = if (on || picked > 0) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        }
+    }
+
+    private fun createObserveCell(gift: ObservationGift, gen: Int): View {
+        val picked = gift.id in observedIds
+        val bg = GradientDrawable().apply { cornerRadius = dp(6).toFloat() }
+        val frame = PortraitCardFrame(this, 1f).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            background = bg
+        }
+        val fallback = TextView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            gravity = Gravity.CENTER
+            text = gift.name.take(3)
+            textSize = 14f
+            setTextColor(Color.parseColor("#F0E6D2"))
+        }
+        val iv = ImageView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            ).apply { val m = dp(3); setMargins(m, m, m, m) }
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            visibility = View.GONE
+        }
+        val star = ImageView(this).apply {
+            setImageResource(R.drawable.ic_gift_target_star)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutParams = FrameLayout.LayoutParams(dp(16), dp(16), Gravity.TOP or Gravity.END).apply {
+                topMargin = dp(2)
+                marginEnd = dp(2)
+            }
+        }
+        frame.addView(fallback)
+        frame.addView(iv)
+        frame.addView(star)
+
+        val label = TextView(this).apply {
+            text = gift.name
+            textSize = 11.5f
+            gravity = Gravity.CENTER
+            maxLines = 2
+            minLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(dp(1), dp(3), dp(1), 0)
+            setLineSpacing(0f, 1.0f)
+        }
+        val cell = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            isClickable = true
+            isFocusable = true
+            addView(frame)
+            addView(label)
+        }
+        val refs = ObserveCellRefs(gift.id, frame, bg, label, star)
+        observeCells += refs
+        paintObserveCell(refs, picked)
+
+        LimbusButtonEffects.attachFlameEffectToView(frame, dp(6).toFloat())
+        frame.setOnClickListener { toggleObserved(gift.id, refs) }
+        label.setOnClickListener { toggleObserved(gift.id, refs) }
+
+        loadObserveIcon(gift) { bmp ->
+            if (gen == renderGeneration) {
+                iv.setImageBitmap(bmp)
+                iv.visibility = View.VISIBLE
+                fallback.visibility = View.GONE
+            }
+        }
+        return cell
+    }
+
+    private fun paintObserveCell(refs: ObserveCellRefs, picked: Boolean) {
+        // 층 단계의 기프트 칸과 같은 색
+        refs.bg.setColor(Color.parseColor(if (picked) "#66523912" else "#881E1E26"))
+        refs.bg.setStroke(
+            if (picked) dp(2) else dp(1),
+            Color.parseColor(if (picked) "#FFF7D070" else "#66C9A96E")
+        )
+        refs.label.setTextColor(Color.parseColor(if (picked) "#FFF4CC" else "#DFC8A2"))
+        refs.label.typeface = if (picked) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        refs.star.visibility = if (picked) View.VISIBLE else View.GONE
+    }
+
+    private fun toggleObserved(giftId: String, refs: ObserveCellRefs?) {
+        val max = packRepository.getObservation().maxSelect
+        val nowPicked = if (giftId in observedIds) {
+            observedIds.remove(giftId)
+            false
+        } else {
+            if (observedIds.size >= max) {
+                Toast.makeText(this, "최대 ${max}개", Toast.LENGTH_SHORT).show()
+                return
+            }
+            observedIds.add(giftId)
+            true
+        }
+        (refs ?: observeCells.firstOrNull { it.giftId == giftId })?.let { r ->
+            paintObserveCell(r, nowPicked)
+            if (nowPicked) {
+                r.star.scaleX = 0.2f
+                r.star.scaleY = 0.2f
+                r.star.animate().cancel()
+                r.star.animate().scaleX(1f).scaleY(1f).setDuration(240L)
+                    .setInterpolator(OvershootInterpolator(2.8f)).start()
+            }
+            val peak = if (nowPicked) 1.13f else 0.90f
+            r.cell.animate().cancel()
+            r.cell.animate().scaleX(peak).scaleY(peak).setDuration(90L).withEndAction {
+                r.cell.animate().scaleX(1f).scaleY(1f).setDuration(220L)
+                    .setInterpolator(OvershootInterpolator(2.6f)).start()
+            }.start()
+        }
+        updateStepHeader()
+        paintObserveTabs()
+        renderObservedStrip()
+    }
+
+    /** 고른 관측 기프트를 아래 띠에 모은다. 앞에 별빛 비용을 붙인다. */
+    private fun renderObservedStrip() {
+        val strip = binding.layoutGiftIcons
+        strip.removeAllViews()
+        if (observedIds.isEmpty()) {
+            binding.scrollGiftIcons.visibility = View.GONE
+            return
+        }
+        binding.scrollGiftIcons.visibility = View.VISIBLE
+        packRepository.getObservation().starlightCosts.getOrNull(observedIds.size - 1)?.let { cost ->
+            strip.addView(TextView(this).apply {
+                text = "별빛 $cost"
+                textSize = 14f
+                typeface = runCatching { ResourcesCompat.getFont(this@RouteWizardActivity, R.font.limbus_title) }
+                    .getOrNull() ?: Typeface.DEFAULT
+                setTextColor(Color.parseColor("#E6C07B"))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = dp(10) }
+            })
+        }
+        val size = dp(54)
+        val gen = renderGeneration
+        for (id in observedIds.toList()) {
+            val gift = packRepository.getObservationGift(id) ?: continue
+            val cell = FrameLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams(size, size).apply { marginEnd = dp(8) }
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor("#66523912"))
+                    setStroke(dp(2), Color.parseColor("#FFF7D070"))
+                    cornerRadius = dp(6).toFloat()
+                }
+                contentDescription = gift.name
+            }
+            val tv = TextView(this).apply {
+                layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+                gravity = Gravity.CENTER
+                text = gift.name.take(3)
+                textSize = 14.5f
+                setTextColor(Color.parseColor("#FFF4CC"))
+            }
+            val iv = ImageView(this).apply {
+                layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                ).apply { val m = dp(2); setMargins(m, m, m, m) }
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                visibility = View.GONE
+            }
+            cell.addView(tv)
+            cell.addView(iv)
+            LimbusButtonEffects.attachFlameEffectToView(cell, dp(6).toFloat())
+            cell.setOnClickListener { toggleObserved(id, null) }
+            loadObserveIcon(gift) { bmp ->
+                if (gen == renderGeneration && currentStep == STEP_OBSERVE) {
+                    iv.setImageBitmap(bmp)
+                    iv.visibility = View.VISIBLE
+                    tv.visibility = View.GONE
+                }
+            }
+            strip.addView(cell)
+        }
+    }
+
+    /** 기기에 없으면 저장소에서 받아 온다. 새 시즌 기프트도 앱 업데이트 없이 보인다. */
+    private fun loadObserveIcon(gift: ObservationGift, onLoaded: (android.graphics.Bitmap) -> Unit) {
+        val data = gift.asGiftData()
+        // 한 묶음에 80개 넘게 깔리므로 풀기는 모두 IO 에서 한다.
+        uiScope.launch {
+            val bmp = withContext(Dispatchers.IO) { packRepository.loadGiftIconRemoteOrCache(data) }
+            if (bmp != null) onLoaded(bmp)
         }
     }
 }

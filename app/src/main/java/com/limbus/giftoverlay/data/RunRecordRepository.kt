@@ -85,7 +85,7 @@ class RunRecordRepository(private val context: Context) {
      * 새 판을 시작하고 그 기록을 돌려준다.
      * 제목은 같은 루트 이름 안에서 가장 큰 번호 다음을 쓴다. #1 이 있으면 #2 가 된다.
      */
-    fun startRun(routeName: String): RunRecord {
+    fun startRun(routeName: String, observedGifts: List<String> = emptyList()): RunRecord {
         val name = routeName.ifBlank { "이름 없는 루트" }
         val nextIndex = all()
             .filter { it.routeName == name }
@@ -101,7 +101,8 @@ class RunRecordRepository(private val context: Context) {
             startedAtEpochMs = System.currentTimeMillis(),
             elapsedMs = 0L,
             cleared = false,
-            floors = emptyList()
+            floors = emptyList(),
+            observedRaw = observedGifts.takeIf { it.isNotEmpty() }
         )
         save(record)
         return record

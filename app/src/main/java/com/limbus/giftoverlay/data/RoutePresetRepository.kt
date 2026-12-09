@@ -27,6 +27,8 @@ class RoutePresetRepository(private val context: Context) {
         private val HEADER_REGEX = Regex("^GDB(\\d+):(.*)$", RegexOption.IGNORE_CASE)
         private val BASE64URL_REGEX = Regex("^[A-Za-z0-9\\-_]+$")
         private val PACK_ID_REGEX = Regex("^[A-Za-z0-9_]{1,40}$")
+        private val OBSERVED_ID_REGEX = Regex("^[0-9]{1,8}$")
+        private const val MAX_OBSERVED = 3
         private val STRIP_INVISIBLE_REGEX = Regex("[\\s\\u200B\\u200C\\u200D\\u2060\\uFEFF]+")
         private val CONTROL_CHAR_REGEX = Regex("[\\p{Cntrl}]")
     }
@@ -182,6 +184,11 @@ class RoutePresetRepository(private val context: Context) {
             if (arr.length() >= MAX_PACKS) break
         }
         root.put("p", arr)
+        // 관측 기프트. 예전 앱은 모르는 키를 건너뛰므로 코드 버전은 그대로 둔다.
+        val observed = preset.observedGifts.filter { OBSERVED_ID_REGEX.matches(it) }.distinct().take(MAX_OBSERVED)
+        if (observed.isNotEmpty()) {
+            root.put("o", JSONArray().apply { observed.forEach { put(it) } })
+        }
         return root.toString()
     }
 
@@ -370,12 +377,21 @@ class RoutePresetRepository(private val context: Context) {
             }
         }
 
+        val observed = mutableListOf<String>()
+        root.optJSONArray("o")?.let { oArr ->
+            for (oi in 0 until minOf(oArr.length(), MAX_OBSERVED)) {
+                val id = oArr.optString(oi, "")
+                if (OBSERVED_ID_REGEX.matches(id) && id !in observed) observed.add(id)
+            }
+        }
+
         return DecodeResult(
             preset = RoutePreset(
                 slotIndex = 0,
                 name = nameAny,
                 maxFloor = finalMaxFloor,
-                floors = plans.sortedBy { it.floor }
+                floors = plans.sortedBy { it.floor },
+                observedRaw = observed.takeIf { it.isNotEmpty() }
             )
         )
     }
