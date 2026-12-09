@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
@@ -25,6 +26,7 @@ import com.limbus.giftoverlay.model.FloorPlan
 import com.limbus.giftoverlay.model.ObservationGift
 import com.limbus.giftoverlay.model.PackData
 import com.limbus.giftoverlay.model.RoutePreset
+import com.limbus.giftoverlay.records.IdentityFrameDrawable
 import com.limbus.giftoverlay.util.LimbusButtonEffects
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -1211,7 +1213,8 @@ class RouteWizardActivity : AppCompatActivity() {
 
     private fun createObserveCell(gift: ObservationGift, gen: Int): View {
         val picked = gift.id in observedIds
-        val bg = GradientDrawable().apply { cornerRadius = dp(6).toFloat() }
+        // 테두리는 기록 화면의 인격 그림과 같은 모따기 금테. 고른 칸은 바닥색으로 가른다.
+        val bg = GradientDrawable()
         val frame = PortraitCardFrame(this, 1f).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -1254,7 +1257,7 @@ class RouteWizardActivity : AppCompatActivity() {
         observeCells += refs
         paintObserveCell(refs, picked)
 
-        LimbusButtonEffects.attachFlameEffectToView(frame, dp(6).toFloat())
+        attachFlameWithIdentityFrame(frame)
         frame.setOnClickListener { toggleObserved(gift.id, refs) }
 
         loadObserveIcon(gift) { bmp ->
@@ -1268,12 +1271,8 @@ class RouteWizardActivity : AppCompatActivity() {
     }
 
     private fun paintObserveCell(refs: ObserveCellRefs, picked: Boolean) {
-        // 층 단계의 기프트 칸과 같은 색
+        // 층 단계의 기프트 칸과 같은 바닥색
         refs.bg.setColor(Color.parseColor(if (picked) "#66523912" else "#881E1E26"))
-        refs.bg.setStroke(
-            if (picked) dp(2) else dp(1),
-            Color.parseColor(if (picked) "#FFF7D070" else "#66C9A96E")
-        )
         refs.star.visibility = if (picked) View.VISIBLE else View.GONE
     }
 
@@ -1339,11 +1338,7 @@ class RouteWizardActivity : AppCompatActivity() {
             val gift = packRepository.getObservationGift(id) ?: continue
             val cell = FrameLayout(this).apply {
                 layoutParams = LinearLayout.LayoutParams(size, size).apply { marginEnd = dp(8) }
-                background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#66523912"))
-                    setStroke(dp(2), Color.parseColor("#FFF7D070"))
-                    cornerRadius = dp(6).toFloat()
-                }
+                setBackgroundColor(Color.parseColor("#66523912"))
                 contentDescription = gift.name
             }
             val tv = TextView(this).apply {
@@ -1366,7 +1361,7 @@ class RouteWizardActivity : AppCompatActivity() {
             }
             cell.addView(tv)
             cell.addView(iv)
-            LimbusButtonEffects.attachFlameEffectToView(cell, dp(6).toFloat())
+            attachFlameWithIdentityFrame(cell)
             cell.setOnClickListener { toggleObserved(id, null) }
             loadObserveIcon(gift) { bmp ->
                 if (gen == renderGeneration && currentStep == STEP_OBSERVE) {
@@ -1377,6 +1372,16 @@ class RouteWizardActivity : AppCompatActivity() {
             }
             strip.addView(cell)
         }
+    }
+
+    /**
+     * 누르는 불꽃과 인격 그림 금테를 함께 씌운다. 불꽃 효과가 foreground 를
+     * 차지하므로 그 위에 금테를 겹친다. 불꽃이 테두리 안쪽에서 번지고 금테는 위에 남는다.
+     */
+    private fun attachFlameWithIdentityFrame(view: View) {
+        LimbusButtonEffects.attachFlameEffectToView(view, dp(4).toFloat())
+        val frame = IdentityFrameDrawable(resources.displayMetrics.density)
+        view.foreground = view.foreground?.let { LayerDrawable(arrayOf(it, frame)) } ?: frame
     }
 
     /** 기기에 없으면 저장소에서 받아 온다. 새 시즌 기프트도 앱 업데이트 없이 보인다. */
