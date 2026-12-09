@@ -47,7 +47,7 @@
                     android:layout_height="wrap_content"
                     android:text="1층"
                     android:textColor="#F4DAA2"
-                    android:textSize="36sp" />
+                    android:textSize="34sp" />
 
                 <TextView
                     android:id="@+id/tvWizardDifficulty"

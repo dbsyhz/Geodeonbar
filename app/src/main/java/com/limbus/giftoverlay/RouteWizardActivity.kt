@@ -1458,7 +1458,8 @@ class RouteWizardActivity : AppCompatActivity() {
     /**
      * 수감자 12명을 한 줄씩 깔고, 줄마다 1·2·3스킬 갯수를 − / + 로 정한다.
      * 이름을 누르면 켜고 끈다. 켜면 게임 기본값 3·2·1 로 시작한다.
-     * 합이 6 이 아닌 줄은 숫자가 붉어지고, 그대로는 다음으로 넘어가지 않는다.
+     * 합이 6 이면 + 가 막혀 더 늘지 않는다. 6 보다 작은 줄은 숫자가 붉어지고,
+     * 그대로는 다음으로 넘어가지 않는다.
      */
     private fun renderSkillCounts() {
         renderGeneration++
@@ -1550,7 +1551,8 @@ class RouteWizardActivity : AppCompatActivity() {
                     else -> "#FF6B5A"
                 }))
                 minus[k].alpha = if (t != null && t[k] > 0) 1f else 0.3f
-                plus[k].alpha = if (t != null && t[k] < Sinners.SKILL_TOTAL) 1f else 0.3f
+                // 합이 6 이면 더 늘리지 못한다
+                plus[k].alpha = if (t != null && t.sum() < Sinners.SKILL_TOTAL) 1f else 0.3f
             }
         }
 
@@ -1576,7 +1578,7 @@ class RouteWizardActivity : AppCompatActivity() {
             }
             p.setOnClickListener {
                 val t = skillTargets[sinner] ?: return@setOnClickListener
-                if (t[k] < Sinners.SKILL_TOTAL) { t[k]++; paint() }
+                if (t.sum() < Sinners.SKILL_TOTAL) { t[k]++; paint() }
             }
             group.addView(m)
             group.addView(v)
