@@ -52,10 +52,21 @@ data class RoutePreset(
     @SerializedName("difficulty") private val difficultyRaw: String? = null,
     @SerializedName("floors") val floors: List<FloorPlan> = emptyList(),
     /** 판을 시작할 때 관측으로 미리 가져가는 기프트. observation.json 의 게임 id 다. */
-    @SerializedName("observed_gifts") private val observedRaw: List<String>? = null
+    @SerializedName("observed_gifts") private val observedRaw: List<String>? = null,
+    /**
+     * 수감자별 1·2·3스킬 목표 갯수. 수감자 번호 순서로 12칸이고, 정하지 않은
+     * 수감자는 null 이다. 상점에서 수감자 초상화 위에 띄운다.
+     */
+    @SerializedName("skill_counts") private val skillCountsRaw: List<List<Int>?>? = null
 ) {
     val difficulty: String get() = difficultyRaw ?: ""
     val observedGifts: List<String> get() = observedRaw ?: emptyList()
+
+    /** 그 수감자의 목표 갯수. 정하지 않았거나 합이 6 이 아니면 null. */
+    fun skillCountsOf(sinner: Int): List<Int>? =
+        skillCountsRaw?.getOrNull(sinner)?.takeIf { Sinners.isValidSkills(it) }
+
+    val hasSkillCounts: Boolean get() = (0 until Sinners.COUNT).any { skillCountsOf(it) != null }
 }
 
 data class RoutePresetStore(

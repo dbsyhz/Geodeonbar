@@ -6,6 +6,7 @@ import com.google.gson.Gson
 import com.limbus.giftoverlay.model.FloorPlan
 import com.limbus.giftoverlay.model.PackData
 import com.limbus.giftoverlay.model.RoutePreset
+import com.limbus.giftoverlay.model.Sinners
 import com.limbus.giftoverlay.model.RoutePresetStore
 import org.json.JSONArray
 import org.json.JSONObject
@@ -188,6 +189,14 @@ class RoutePresetRepository(private val context: Context) {
         val observed = preset.observedGifts.filter { OBSERVED_ID_REGEX.matches(it) }.distinct().take(MAX_OBSERVED)
         if (observed.isNotEmpty()) {
             root.put("o", JSONArray().apply { observed.forEach { put(it) } })
+        }
+        // 수감자별 스킬 갯수. 수감자 순서로 12칸, 칸마다 "321" 처럼 세 자리, 안 정했으면 "".
+        if (preset.hasSkillCounts) {
+            root.put("k", JSONArray().apply {
+                for (i in 0 until Sinners.COUNT) {
+                    put(preset.skillCountsOf(i)?.joinToString("") ?: "")
+                }
+            })
         }
         return root.toString()
     }
@@ -385,13 +394,25 @@ class RoutePresetRepository(private val context: Context) {
             }
         }
 
+        var skillCounts: List<List<Int>?>? = null
+        root.optJSONArray("k")?.let { kArr ->
+            val parsed = (0 until Sinners.COUNT).map { i ->
+                val raw = kArr.optString(i, "")
+                if (raw.length == 3 && raw.all { it.isDigit() }) {
+                    raw.map { it - '0' }.takeIf { Sinners.isValidSkills(it) }
+                } else null
+            }
+            if (parsed.any { it != null }) skillCounts = parsed
+        }
+
         return DecodeResult(
             preset = RoutePreset(
                 slotIndex = 0,
                 name = nameAny,
                 maxFloor = finalMaxFloor,
                 floors = plans.sortedBy { it.floor },
-                observedRaw = observed.takeIf { it.isNotEmpty() }
+                observedRaw = observed.takeIf { it.isNotEmpty() },
+                skillCountsRaw = skillCounts
             )
         )
     }
