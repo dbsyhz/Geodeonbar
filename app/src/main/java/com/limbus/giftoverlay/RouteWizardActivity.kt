@@ -974,13 +974,9 @@ class RouteWizardActivity : AppCompatActivity() {
 
         for (gift in pack.gifts) {
             val isTarget = activeGiftSet.contains(gift.id)
+            // 테두리는 인격 그림 금테. 목표로 찍은 칸은 바닥색과 별 배지로 가른다.
             val cellBg = GradientDrawable().apply {
                 setColor(if (isTarget) Color.parseColor("#66523912") else Color.parseColor("#881E1E26"))
-                setStroke(
-                    if (isTarget) dp(2) else dp(1),
-                    if (isTarget) Color.parseColor("#FFF7D070") else Color.parseColor("#66C9A96E")
-                )
-                cornerRadius = dp(6).toFloat()
             }
             val cell = FrameLayout(this).apply {
                 layoutParams = LinearLayout.LayoutParams(size, size).apply {
@@ -1024,7 +1020,7 @@ class RouteWizardActivity : AppCompatActivity() {
             cell.addView(iv)
             cell.addView(starBadge)
 
-            LimbusButtonEffects.attachFlameEffectToView(cell, dp(6).toFloat())
+            attachFlameWithIdentityFrame(cell)
             cell.setOnClickListener {
                 val nowSelected = if (activeGiftSet.contains(gift.id)) {
                     activeGiftSet.remove(gift.id)
@@ -1034,10 +1030,6 @@ class RouteWizardActivity : AppCompatActivity() {
                     true
                 }
                 cellBg.setColor(if (nowSelected) Color.parseColor("#66523912") else Color.parseColor("#881E1E26"))
-                cellBg.setStroke(
-                    if (nowSelected) dp(2) else dp(1),
-                    if (nowSelected) Color.parseColor("#FFF7D070") else Color.parseColor("#66C9A96E")
-                )
                 tv.setTextColor(if (nowSelected) Color.parseColor("#FFF4CC") else Color.parseColor("#F0E6D2"))
                 if (nowSelected) {
                     starBadge.visibility = View.VISIBLE
