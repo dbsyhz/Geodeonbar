@@ -133,7 +133,8 @@ object ScreenLayoutCalculator {
         val left = h * SHOP_SINNER_FIRST_LEFT
         return Rect(
             left.roundToInt(),
-            (h * 0.800f).roundToInt(),
+            // 글씨를 키우려고 바를 위로만 늘렸다(0.800 -> 0.795). 아래 끝은 초상화 위쪽 그대로.
+            (h * 0.795f).roundToInt(),
             (left + h * SHOP_SINNER_PITCH * 12).roundToInt().coerceAtMost(w),
             (h * 0.826f).roundToInt()
         )
