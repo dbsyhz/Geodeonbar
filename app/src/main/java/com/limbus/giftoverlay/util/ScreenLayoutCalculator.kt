@@ -120,18 +120,22 @@ object ScreenLayoutCalculator {
     }
 
     /**
-     * 상점 아래 수감자 초상화 12개 바로 위의 띠. 칸 하나가 수감자 한 명이다.
-     * 초상화 줄은 화면 왼쪽(안전 영역 끝)에 붙어 있고 높이에 비례해 커진다.
-     * 2340x1080 실측: 초상화 중심 x = 182 + 140·i, 띠 y 845~885.
+     * 상점 아래 수감자 초상화 12개 바로 위의 가는 띠. 칸 하나가 수감자 한 명이다.
+     *
+     * 게임은 내비게이션 바 자리까지 덮어 그리므로 안전 영역이 아니라 화면 왼쪽
+     * 끝을 기준으로 잰다. 안전 영역 끝에 맞췄더니 바 폭(약 100px)만큼 오른쪽으로
+     * 밀렸다. 게임은 늘 가로이므로 짧은 변을 높이로 쓴다.
+     * 2340x1080 실측: 초상화 중심 x = 182 + 140·i, 초상화 위쪽 끝 y ≈ 895.
      */
-    fun shopSinnerBarRect(width: Int, height: Int, safeLeft: Int): Rect {
-        val h = height.toFloat()
-        val left = safeLeft + h * SHOP_SINNER_FIRST_LEFT
+    fun shopSinnerBarRect(width: Int, height: Int): Rect {
+        val h = minOf(width, height).toFloat()
+        val w = maxOf(width, height)
+        val left = h * SHOP_SINNER_FIRST_LEFT
         return Rect(
             left.roundToInt(),
-            (h * 0.782f).roundToInt(),
-            (left + h * SHOP_SINNER_PITCH * 12).roundToInt().coerceAtMost(width),
-            (h * 0.819f).roundToInt()
+            (h * 0.800f).roundToInt(),
+            (left + h * SHOP_SINNER_PITCH * 12).roundToInt().coerceAtMost(w),
+            (h * 0.826f).roundToInt()
         )
     }
 

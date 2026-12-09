@@ -4,13 +4,13 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.PorterDuff
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.InsetDrawable
 import android.os.Build
 import android.util.TypedValue
 import android.view.Gravity
@@ -221,55 +221,55 @@ class GiftOverlayManager(
     }
 
     private var skillView: View? = null
-    private var skillKey: List<List<Int>?>? = null
+    private var skillKey: Pair<List<List<Int>?>, Rect>? = null
 
     fun isSkillCountsVisible(): Boolean = skillView != null
 
-    fun isSkillCountsShowing(counts: List<List<Int>?>): Boolean = skillView != null && skillKey == counts
+    fun isSkillCountsShowing(counts: List<List<Int>?>): Boolean =
+        skillView != null && skillKey?.first == counts && skillKey?.second == skillBarRect()
+
+    private fun skillBarRect(): Rect {
+        val m = ScreenLayoutCalculator.getSafeMetrics(context)
+        return ScreenLayoutCalculator.shopSinnerBarRect(m.widthPx, m.heightPx)
+    }
 
     /**
-     * 상점에서 수감자 초상화 위에 루트에서 정한 1·2·3스킬 갯수를 띄운다.
-     * 정하지 않은 수감자 칸은 비워 둔다. 터치는 게임으로 넘긴다.
+     * 상점에서 수감자 초상화 바로 위에 루트에서 정한 1·2·3스킬 갯수를 띄운다.
+     * 가는 바 하나를 깔고 그 위에 수감자마다 작은 글씨로 '3·2·1' 을 둔다.
+     * 정하지 않은 수감자 자리는 비워 둔다. 터치는 게임으로 넘긴다.
      */
     fun showSkillCounts(counts: List<List<Int>?>) {
-        if (skillView != null && skillKey == counts) return
+        val rect = skillBarRect()
+        if (skillView != null && skillKey?.first == counts && skillKey?.second == rect) return
         hideSkillCounts()
         if (counts.none { it != null }) return
-
-        val metrics = ScreenLayoutCalculator.getSafeMetrics(context)
-        val rect = ScreenLayoutCalculator.shopSinnerBarRect(metrics.widthPx, metrics.heightPx, metrics.safeLeft)
         if (rect.width() <= 0 || rect.height() <= 0) return
-        val cellW = metrics.heightPx * ScreenLayoutCalculator.SHOP_SINNER_PITCH
-        val inset = (rect.height() * 0.08f).toInt()
 
+        val pitch = rect.width() / 12f
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             alpha = currentAlpha
+            background = GradientDrawable().apply {
+                cornerRadius = rect.height() / 2f
+                setColor(Color.parseColor("#CC140F09"))
+                setStroke(1, Color.parseColor("#99B07C28"))
+            }
         }
         val font = runCatching { ResourcesCompat.getFont(context, R.font.limbus_title) }.getOrNull()
         counts.take(12).forEachIndexed { i, c ->
-            val cell = TextView(context).apply {
+            row.addView(TextView(context).apply {
                 gravity = Gravity.CENTER
                 includeFontPadding = false
                 maxLines = 1
+                text = c?.joinToString("·") ?: ""
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, rect.height() * 0.68f)
+                typeface = font ?: Typeface.DEFAULT_BOLD
+                setTextColor(Color.parseColor("#FFF4CC"))
                 layoutParams = LinearLayout.LayoutParams(
-                    (cellW * (i + 1)).toInt() - (cellW * i).toInt(),
+                    (pitch * (i + 1)).toInt() - (pitch * i).toInt(),
                     LinearLayout.LayoutParams.MATCH_PARENT
                 )
-            }
-            if (c != null) {
-                cell.text = c.joinToString(" · ")
-                cell.setTextSize(TypedValue.COMPLEX_UNIT_PX, rect.height() * 0.62f)
-                cell.typeface = font ?: Typeface.DEFAULT_BOLD
-                cell.setTextColor(Color.parseColor("#FFF4CC"))
-                // 칸 안쪽에 어두운 판을 깔아 초상화 위 붉은 테 위에서도 읽히게 한다
-                cell.background = InsetDrawable(GradientDrawable().apply {
-                    cornerRadius = rect.height() * 0.2f
-                    setColor(Color.parseColor("#D9140F09"))
-                    setStroke(maxOf(1, (metrics.density).toInt()), Color.parseColor("#FFB07C28"))
-                }, inset * 2, inset, inset * 2, inset)
-            }
-            row.addView(cell)
+            })
         }
         val params = WindowManager.LayoutParams(
             rect.width(),
@@ -277,7 +277,8 @@ class GiftOverlayManager(
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
@@ -291,7 +292,7 @@ class GiftOverlayManager(
         runCatching {
             windowManager.addView(row, params)
             skillView = row
-            skillKey = counts
+            skillKey = counts to rect
         }
     }
 
