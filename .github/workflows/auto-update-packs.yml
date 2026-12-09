@@ -40,7 +40,10 @@ jobs:
         run: python scripts/auto_update_packs.py
 
       # 한국 도감 사이트에서 한국어 이름표와 새 테마팩을 받는다(페이지 한 번).
+      # 운영자 답을 받을 때까지 꺼 둔다. 켜려면 저장소 Settings > Secrets and
+      # variables > Actions > Variables 에 SAIGO_ENABLED = true 를 만든다.
       - name: Add new data from saigo-no-dante.com
+        if: ${{ vars.SAIGO_ENABLED == 'true' }}
         run: python scripts/update_from_saigo.py
 
       - name: Refresh observation E.G.O gift list and icons
