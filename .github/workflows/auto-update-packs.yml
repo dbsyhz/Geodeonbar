@@ -7,6 +7,7 @@ on:
       - 'app/src/main/assets/LimbusOverlay/packs.json'
       - 'scripts/auto_update_packs.py'
       - 'scripts/update_observation.py'
+      - 'scripts/update_from_saigo.py'
       - 'data/gift_names_ko.json'
       - 'scripts/validate_assets.py'
   schedule:
@@ -38,6 +39,10 @@ jobs:
       - name: Check and merge new packs, gift icons & pack covers
         run: python scripts/auto_update_packs.py
 
+      # 한국 도감 사이트에서 한국어 이름표와 새 테마팩을 받는다(페이지 한 번).
+      - name: Add new data from saigo-no-dante.com
+        run: python scripts/update_from_saigo.py
+
       - name: Refresh observation E.G.O gift list and icons
         run: python scripts/update_observation.py
 
@@ -49,8 +54,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -n "$(git status --porcelain app/src/main/assets/LimbusOverlay)" ]; then
-            git add app/src/main/assets/LimbusOverlay
+          if [ -n "$(git status --porcelain app/src/main/assets/LimbusOverlay data)" ]; then
+            git add app/src/main/assets/LimbusOverlay data
             git commit -m "auto-update: refresh Mirror Dungeon packs.json, observation gifts, icons and pack covers"
             git push
           else
