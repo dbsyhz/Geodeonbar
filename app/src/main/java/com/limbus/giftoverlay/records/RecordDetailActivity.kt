@@ -315,12 +315,13 @@ class RecordDetailActivity : AppCompatActivity() {
                 }
                 frame.addView(row)
             }
-            // 루트 만들기의 기프트 칸과 같은 인격 그림 금테를 두른다
+            // 루트 만들기의 기프트 칸과 같은 인격 그림 금테를 두른다.
+            // 바닥은 칠하지 않는다. 틀(bg_gift_frame)의 갈색이 그대로 비쳐야
+            // 아이콘 뒤만 검은 네모로 뜨지 않는다.
             val iv = ImageView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).also {
                     if (index % perRow > 0) it.marginStart = gap
                 }
-                setBackgroundColor(0x881E1E26.toInt())
                 foreground = IdentityFrameDrawable(density)
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 val inset = (density * 2f).toInt()
