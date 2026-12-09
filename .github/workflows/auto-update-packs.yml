@@ -14,6 +14,11 @@ on:
     # 매주 목요일 림버스 정기점검 이후 (KST 14:00, 19:00) 자동 체크
     - cron: '0 5,10 * * 4'
   workflow_dispatch:
+    inputs:
+      saigo:
+        description: '한국 도감 사이트(saigo-no-dante.com)에서 새 기프트 이름·테마팩 받기'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -40,10 +45,10 @@ jobs:
         run: python scripts/auto_update_packs.py
 
       # 한국 도감 사이트에서 한국어 이름표와 새 테마팩을 받는다(페이지 한 번).
-      # 운영자 답을 받을 때까지 꺼 둔다. 켜려면 저장소 Settings > Secrets and
-      # variables > Actions > Variables 에 SAIGO_ENABLED = true 를 만든다.
+      # 자동으로는 돌지 않는다. Actions 에서 이 워크플로를 직접 실행하면서
+      # 'saigo' 를 체크했을 때만 돈다.
       - name: Add new data from saigo-no-dante.com
-        if: ${{ vars.SAIGO_ENABLED == 'true' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.saigo }}
         run: python scripts/update_from_saigo.py
 
       - name: Refresh observation E.G.O gift list and icons
