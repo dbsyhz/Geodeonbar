@@ -308,14 +308,14 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                         foundNames.add(matched.name)
                     }
                 }
-                if (foundIds.isNotEmpty()) {
-                    return DetectionResult(
-                        screen = ScreenKind.START_OBSERVE,
-                        newlyAcquiredGiftIds = foundIds,
-                        debugSummary = "시작 관측 기프트 ${foundIds.size}개 등록 [" +
-                            foundNames.joinToString(", ") + "]"
-                    )
-                }
+                // 아직 아무것도 안 골랐어도 관측 화면이라는 것은 알린다.
+                // 루트에서 고른 관측 기프트를 이 화면 오른쪽 패널에 띄우기 위해서다.
+                return DetectionResult(
+                    screen = ScreenKind.START_OBSERVE,
+                    newlyAcquiredGiftIds = foundIds,
+                    debugSummary = if (foundIds.isEmpty()) "관측 화면" else
+                        "시작 관측 기프트 ${foundIds.size}개 등록 [" + foundNames.joinToString(", ") + "]"
+                )
             }
         }
 

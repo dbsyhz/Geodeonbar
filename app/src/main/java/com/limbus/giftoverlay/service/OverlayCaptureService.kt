@@ -100,6 +100,8 @@ class OverlayCaptureService : Service() {
         private const val RECORD_TOUCH_INTERVAL_MS = 30_000L
 
         private const val UNKNOWN_HIDE_STREAK = 8
+        /** 관측 아이콘은 화면이 넘어가면 바로 거둬야 하므로 짧게 잡는다. */
+        private const val OBSERVE_HIDE_STREAK = 2
 
         /** dHash 해밍거리가 이 이하면 '같은 화면'으로 보고 OCR 을 건너뛴다. */
         private const val DHASH_TOLERANCE = 4
@@ -296,6 +298,7 @@ class OverlayCaptureService : Service() {
     private var nextForcedAnalyzeAtMs = 0L
 
     private var runState = RunState()
+    private var observeMissStreak = 0
 
     // 화면 상태는 '확신한 전환'에서만 바뀐다. 판정 실패(UNKNOWN)로는 바뀌지 않으므로 깜빡이지 않는다.
     private var overlayAllowed = false
@@ -858,6 +861,8 @@ class OverlayCaptureService : Service() {
             return
         }
 
+        updateObservedIcons(result.screen)
+
         var stateChanged = false
 
         touchRecordElapsed()
@@ -1399,6 +1404,29 @@ class OverlayCaptureService : Service() {
         // 한쪽이 둘 이상 앞서야 정한다. 팩 한 번 잘못 읽은 것으로는 안 뒤집힌다.
         if (hardVotes - normalVotes >= 2) runDifficulty = Difficulty.HARD
         else if (normalVotes - hardVotes >= 2) runDifficulty = Difficulty.NORMAL
+    }
+
+    /**
+     * 관측 화면이면 루트에서 고른 관측 기프트를 오른쪽 패널에 띄우고,
+     * 다른 화면으로 넘어가면 거둔다. 판정 실패 한 번에 깜빡이지 않도록
+     * UNKNOWN 은 몇 번 이어질 때만 거둔다.
+     */
+    private suspend fun updateObservedIcons(screen: ScreenKind) {
+        val observed = activePreset.observedGifts
+        if (screen == ScreenKind.START_OBSERVE && observed.isNotEmpty()) {
+            observeMissStreak = 0
+            if (overlayManager.isObservedIconsShowing(observed)) return
+            val icons = withContext(Dispatchers.IO) {
+                observed.mapNotNull { id -> repository.getObservationGift(id) }
+                    .mapNotNull { repository.loadGiftIconRemoteOrCache(it.asGiftData()) }
+            }
+            withContext(Dispatchers.Main) { overlayManager.showObservedIcons(observed, icons) }
+            return
+        }
+        if (!overlayManager.isObservedIconsVisible()) return
+        if (screen == ScreenKind.UNKNOWN && ++observeMissStreak < OBSERVE_HIDE_STREAK) return
+        observeMissStreak = 0
+        withContext(Dispatchers.Main) { overlayManager.hideObservedIcons() }
     }
 
     private fun recordFloorProgress(newGiftIds: Collection<String>) {

@@ -2,6 +2,7 @@ package com.limbus.giftoverlay.overlay
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
@@ -44,7 +45,14 @@ class GiftOverlayManager(
     private var lastTargetIds: Set<String> = emptySet()
     private var lastShowEmptyMessage: Boolean = false
 
+    private var observeView: View? = null
+    private var observeKey: List<String> = emptyList()
+
     fun isVisible(): Boolean = rootView != null
+
+    fun isObservedIconsVisible(): Boolean = observeView != null
+
+    fun isObservedIconsShowing(key: List<String>): Boolean = observeView != null && key == observeKey
 
     fun isPackSelectRouteVisible(): Boolean = packHighlightViews.isNotEmpty()
 
@@ -52,6 +60,7 @@ class GiftOverlayManager(
         currentAlpha = alpha.coerceIn(0.30f, 1.0f)
         rootView?.alpha = currentAlpha
         packHighlightViews.forEach { it.alpha = currentAlpha }
+        observeView?.alpha = currentAlpha
     }
 
     fun setSizeProgress(progress: Int) {
@@ -175,6 +184,67 @@ class GiftOverlayManager(
     fun hideAll() {
         hide()
         hidePackHighlights()
+        hideObservedIcons()
+    }
+
+    /**
+     * 관측 화면 오른쪽 패널에 루트에서 고른 관측 기프트 아이콘만 띄운다.
+     * 틀이나 글자는 두지 않는다. 터치는 게임으로 그대로 넘긴다.
+     */
+    fun showObservedIcons(key: List<String>, icons: List<Bitmap>) {
+        if (isObservedIconsShowing(key)) return
+        hideObservedIcons()
+        if (icons.isEmpty()) return
+
+        val metrics = ScreenLayoutCalculator.getSafeMetrics(context)
+        val rect = ScreenLayoutCalculator.observePanelRect(metrics.widthPx, metrics.heightPx, metrics.safeRight)
+        if (rect.width() <= 0 || rect.height() <= 0) return
+        // 세 개가 패널 폭에 들어가는 크기. 게임 격자 아이콘보다 조금 크다.
+        val size = minOf(rect.width() * 0.28f, rect.height() * 0.32f).toInt().coerceAtLeast(24)
+        val gap = (size * 0.12f).toInt()
+
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            alpha = currentAlpha
+        }
+        icons.forEachIndexed { i, bmp ->
+            row.addView(ImageView(context).apply {
+                setImageBitmap(bmp)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                    if (i > 0) marginStart = gap
+                }
+            })
+        }
+        val params = WindowManager.LayoutParams(
+            rect.width(),
+            rect.height(),
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = rect.left
+            y = rect.top
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        runCatching {
+            windowManager.addView(row, params)
+            observeView = row
+            observeKey = key
+        }
+    }
+
+    fun hideObservedIcons() {
+        observeView?.let { runCatching { windowManager.removeView(it) } }
+        observeView = null
+        observeKey = emptyList()
     }
 
     private fun createOverlayWindow(spec: ScreenLayoutCalculator.OverlayLayoutSpec) {
