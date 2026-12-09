@@ -200,25 +200,43 @@ def fetch(url: str, as_json=False):
     return json.loads(body.decode("utf-8")) if as_json else body
 
 
-def wiki_icon_urls(api: str, titles: list[str]) -> dict[str, str]:
-    """기프트 문서 이름 -> 대표 이미지 URL. 넘겨준 이름(리다이렉트 포함) 기준으로 돌려준다."""
+def file_titles(name_en: str) -> list[str]:
+    """위키의 기프트 아이콘 파일 이름 후보. 실제 이름은 "File:<영어 이름> Gift.png" 다."""
+    bases = [name_en]
+    straight = name_en.replace("\u2019", "'").replace("\u2018", "'")
+    if straight != name_en:
+        bases.append(straight)
+    out = []
+    for b in bases:
+        b = re.sub(r"[#<>\[\]|{}/:]", "", b).strip()
+        out.append(f"File:{b} Gift.png")
+    return out
+
+
+def wiki_icon_urls(api: str, gifts: list[dict]) -> dict[str, str]:
+    """영어 이름 -> 아이콘 URL."""
+    wanted = {}
+    for g in gifts:
+        for t in file_titles(g["name_en"]):
+            wanted.setdefault(t, g["name_en"])
     params = urllib.parse.urlencode({
         "action": "query", "format": "json", "redirects": "1",
-        "titles": "|".join(titles), "prop": "pageimages", "piprop": "original",
+        "titles": "|".join(wanted), "prop": "imageinfo", "iiprop": "url",
     })
     data = fetch(f"{api}?{params}", as_json=True).get("query", {})
-    alias = {}
+    back = {}
     for k in ("normalized", "redirects"):
         for r in data.get(k, []):
-            alias[r["to"]] = alias.get(r["from"], r["from"])
+            back[r["to"]] = back.get(r["from"], r["from"])
     out = {}
     for page in data.get("pages", {}).values():
-        src = (page.get("original") or {}).get("source")
-        if not src:
+        info = page.get("imageinfo") or []
+        if not info or not info[0].get("url"):
             continue
-        title = page.get("title", "")
-        out[alias.get(title, title)] = src
-        out[title] = src
+        title = back.get(page.get("title", ""), page.get("title", ""))
+        name = wanted.get(title)
+        if name:
+            out.setdefault(name, info[0]["url"])
     return out
 
 
@@ -236,10 +254,10 @@ def fill_icons(gifts: list[dict]):
         if not missing:
             break
         found = {}
-        for i in range(0, len(missing), 40):
-            chunk = missing[i:i + 40]
+        for i in range(0, len(missing), 20):
+            chunk = missing[i:i + 20]
             try:
-                found.update(wiki_icon_urls(api, [g["name_en"] for g in chunk]))
+                found.update(wiki_icon_urls(api, chunk))
             except Exception as e:
                 warn(f"[{label}] 아이콘 목록 실패: {e}")
                 break
