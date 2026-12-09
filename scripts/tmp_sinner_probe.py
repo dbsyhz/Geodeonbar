@@ -1,15 +1,22 @@
-import json, urllib.request, urllib.parse
+import json, os, urllib.request, urllib.parse
 UA = "Geodeonbar-DataBot/1.0 (+https://github.com/dbsyhz/Geodeonbar)"
 API = "https://limbuscompany.wiki.gg/api.php"
-def q(**p):
-    p.update(action="query", format="json")
-    u = API + "?" + urllib.parse.urlencode(p)
-    with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": UA}), timeout=20) as r:
-        return json.loads(r.read())
-for t in ["LCB Sinner Yi Sang", "LCB Sinner Faust"]:
-    d = q(titles=t, redirects=1, prop="images|pageimages", piprop="original", imlimit=100)
-    print("==", t, json.dumps(d, ensure_ascii=False)[:2500])
-d = q(list="allimages", aiprefix="LCB Sinner Yi", ailimit=50)
-print("== allimages", json.dumps(d, ensure_ascii=False)[:2500])
-d = q(list="search", srnamespace=6, srsearch="LCB Sinner Yi Sang", srlimit=30)
-print("== search", json.dumps(d, ensure_ascii=False)[:2500])
+NAMES = ["Yi Sang","Faust","Don Quixote","Ryōshū","Meursault","Hong Lu","Heathcliff","Ishmael","Rodion","Sinclair","Outis","Gregor"]
+def get(u):
+    with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": UA}), timeout=30) as r:
+        return r.read()
+def info(titles):
+    p = dict(action="query", format="json", redirects=1, prop="imageinfo", iiprop="url|size", titles="|".join(titles))
+    return json.loads(get(API + "?" + urllib.parse.urlencode(p)))["query"]
+os.makedirs("tmp_out", exist_ok=True)
+kinds = ["", " Profile", " Icon", " Full"]
+for i, n in enumerate(NAMES):
+    titles = [f"File:LCB Sinner {n}{k}.png" for k in kinds]
+    q = info(titles)
+    for pg in q.get("pages", {}).values():
+        ii = (pg.get("imageinfo") or [{}])[0]
+        print(n, "|", pg.get("title"), ii.get("width"), ii.get("height"), ii.get("url"))
+        url = ii.get("url")
+        if url and (i == 0 or "Profile" in pg["title"] or pg["title"].endswith(f"{n}.png")):
+            fn = pg["title"].replace("File:", "").replace(" ", "_")
+            open(os.path.join("tmp_out", fn), "wb").write(get(url))

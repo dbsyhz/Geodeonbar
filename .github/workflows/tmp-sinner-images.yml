@@ -13,3 +13,9 @@ jobs:
         with:
           python-version: '3.11'
       - run: python scripts/tmp_sinner_probe.py
+      - run: |
+          git config user.name "dbsyhz"
+          git config user.email "120664939+dbsyhz@users.noreply.github.com"
+          git add tmp_out
+          git commit -m "tmp: 받은 인격 그림 후보"
+          git push
