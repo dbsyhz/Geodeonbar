@@ -23,6 +23,10 @@
 - `packs.json` — 테마팩과 E.G.O 기프트의 이름·구성
 - `icons/` — E.G.O 기프트 아이콘
 - `pack_icons/` — 테마팩 표지 이미지
+- `observation.json` — 관측 E.G.O 기프트 목록과 이름·등급
+
+`app/src/main/res/drawable-nodpi/sinner_01.webp` ~ `sinner_12.webp` 의 기본 인격
+(LCB 수감자) 그림도 같습니다.
 
 이 자료들은 게임에서 가져와 형식만 바꾼 것입니다. **저작권은 Project Moon 에 있으며
 `LICENSE` 의 적용 범위에 들어가지 않습니다.** 이 프로젝트는 이 자료들에 대해 어떠한

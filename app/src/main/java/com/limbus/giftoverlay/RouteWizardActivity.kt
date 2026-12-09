@@ -27,7 +27,6 @@ import com.limbus.giftoverlay.model.PackData
 import com.limbus.giftoverlay.model.RoutePreset
 import com.limbus.giftoverlay.model.Sinners
 import android.util.TypedValue
-import androidx.core.widget.TextViewCompat
 import com.limbus.giftoverlay.util.SkillDialView
 import com.limbus.giftoverlay.records.ChamferFillDrawable
 import com.limbus.giftoverlay.records.IdentityFrameDrawable
@@ -50,6 +49,17 @@ class RouteWizardActivity : AppCompatActivity() {
         private const val PACK_CARD_ASPECT_RATIO = 1.32f
         private const val STEP_OBSERVE = -1      // 판 시작 관측 기프트 (최대 3개)
         private const val STEP_SKILLS = 0        // 수감자별 1·2·3스킬 목표 갯수
+
+        /** 수감자 번호 순서의 기본 인격 그림(영문 위키 LCB Sinner 카드, 0.8 비율로 자름) */
+        private val SINNER_IMAGES = intArrayOf(
+            R.drawable.sinner_01, R.drawable.sinner_02, R.drawable.sinner_03,
+            R.drawable.sinner_04, R.drawable.sinner_05, R.drawable.sinner_06,
+            R.drawable.sinner_07, R.drawable.sinner_08, R.drawable.sinner_09,
+            R.drawable.sinner_10, R.drawable.sinner_11, R.drawable.sinner_12
+        )
+
+        private val OFF_PORTRAIT_FILTER =
+            android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) })
         private const val STEP_MID_POOL = 5      // 5~10층 (최대 6개, 챕터 구분 O)
         private const val STEP_EXTREME_POOL = 6  // 11~15층 (최대 5개, 챕터 구분 X)
         private const val MAX_MID_PACKS = 6
@@ -1440,9 +1450,9 @@ class RouteWizardActivity : AppCompatActivity() {
      * 누르는 불꽃과 인격 그림 금테를 함께 씌운다. 불꽃 효과가 foreground 를
      * 차지하므로 그 위에 금테를 겹친다. 불꽃이 테두리 안쪽에서 번지고 금테는 위에 남는다.
      */
-    private fun attachFlameWithIdentityFrame(view: View) {
+    private fun attachFlameWithIdentityFrame(view: View, fillCorners: Boolean = false) {
         LimbusButtonEffects.attachFlameEffectToView(view, dp(4).toFloat())
-        val frame = IdentityFrameDrawable(resources.displayMetrics.density, fillCorners = false)
+        val frame = IdentityFrameDrawable(resources.displayMetrics.density, fillCorners = fillCorners)
         view.foreground = view.foreground?.let { LayerDrawable(arrayOf(it, frame)) } ?: frame
     }
 
@@ -1498,24 +1508,26 @@ class RouteWizardActivity : AppCompatActivity() {
         val density = resources.displayMetrics.density
         val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-        // 수감자 칸. 인격 그림 자리에 이름을 둔다.
-        val nameBg = ChamferFillDrawable(density)
-        val name = TextView(this).apply {
-            text = Sinners.NAMES[sinner]
-            gravity = Gravity.CENTER
-            maxLines = 1
-            typeface = titleTypeface()
-            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
-                this, 7, 13, 1, TypedValue.COMPLEX_UNIT_SP
-            )
+        // 수감자 칸. 기본 인격(LCB 수감자) 그림에 기록 화면 인격 그림과 같은 금테를 두른다.
+        // 그림이 네모라 잘라낸 모서리는 패널 바닥색으로 메운다.
+        val card = PortraitCardFrame(this, 1.25f).apply {
             layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(40)
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
             )
-            setPadding(dp(2), 0, dp(2), 0)
-            background = nameBg
+            contentDescription = Sinners.NAMES[sinner]
         }
-        attachFlameWithIdentityFrame(name)
-        cell.addView(name)
+        val portrait = ImageView(this).apply {
+            setImageResource(SINNER_IMAGES[sinner])
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+        card.addView(portrait)
+        attachFlameWithIdentityFrame(card, fillCorners = true)
+        cell.addView(card)
 
         // 1·2·3 열 표시
         val labels = LinearLayout(this).apply {
@@ -1536,8 +1548,9 @@ class RouteWizardActivity : AppCompatActivity() {
         fun paint() {
             val t = skillTargets[sinner]
             val on = t != null
-            nameBg.setColor(if (on) Color.parseColor("#CC8A1C21") else Color.TRANSPARENT)
-            name.setTextColor(Color.parseColor(if (on) "#F4DAA2" else "#8E7A55"))
+            // 정하지 않은 수감자는 그림을 흑백으로 어둡게 둔다
+            portrait.colorFilter = if (on) null else OFF_PORTRAIT_FILTER
+            portrait.alpha = if (on) 1f else 0.55f
             val ok = t != null && t.sum() == Sinners.SKILL_TOTAL
             views.forEachIndexed { k, d ->
                 d.active = on
@@ -1580,7 +1593,7 @@ class RouteWizardActivity : AppCompatActivity() {
         cell.addView(labels)
         cell.addView(dials)
 
-        name.setOnClickListener {
+        card.setOnClickListener {
             skillTargets[sinner] = if (skillTargets[sinner] == null) Sinners.DEFAULT_SKILLS.toIntArray() else null
             paint()
         }
