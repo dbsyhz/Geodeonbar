@@ -761,7 +761,7 @@ class RouteListActivity : AppCompatActivity() {
         box.addView(makeLimbusDialogTitle("공유코드 입력"))
 
         val et = EditText(this).apply {
-            hint = "GDB1:..."
+            hint = "GDB1: · GDS:"
             setHintTextColor(Color.parseColor("#7D6B52"))
             setTextColor(Color.parseColor("#F4E3C2"))
             textSize = 17f

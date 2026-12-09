@@ -26,6 +26,10 @@ class RoutePresetRepository(private val context: Context) {
         private const val MAX_PACKS = 100
         private val ALLOWED_MAX_FLOORS = setOf(5, 10, 15)
         private val HEADER_REGEX = Regex("^GDB(\\d+):(.*)$", RegexOption.IGNORE_CASE)
+        /** 거던바 PC판(mango-star697/limbusmirrorbar)의 짧은 공유 코드 */
+        private val COMPACT_HEADER_REGEX = Regex("^GDS:(.*)$", RegexOption.IGNORE_CASE)
+        private val B64URL_REGEX = Regex("^[A-Za-z0-9_-]+$")
+        private const val COMPACT_DEFAULT_NAME = "가져온 덱"
         private val BASE64URL_REGEX = Regex("^[A-Za-z0-9\\-_]+$")
         private val PACK_ID_REGEX = Regex("^[A-Za-z0-9_]{1,40}$")
         private val OBSERVED_ID_REGEX = Regex("^[0-9]{1,8}$")
@@ -39,7 +43,8 @@ class RoutePresetRepository(private val context: Context) {
         NOT_A_CODE("거던바 공유 코드가 아니에요"),
         UNSUPPORTED_VERSION("더 새로운 코드예요. 앱을 업데이트해 주세요"),
         CORRUPTED("코드가 깨졌거나 일부가 빠졌어요"),
-        INVALID_CONTENT("내용을 읽을 수 없어요")
+        INVALID_CONTENT("내용을 읽을 수 없어요"),
+        UNKNOWN_PACK("모르는 팩이 있어요. 데이터를 업데이트해 주세요")
     }
 
     data class DecodeResult(
@@ -220,6 +225,10 @@ class RoutePresetRepository(private val context: Context) {
         if (cleaned.length > MAX_CODE_CHARS) {
             return DecodeResult(error = DecodeError.TOO_LARGE)
         }
+        // PC판의 짧은 코드(GDS:)
+        COMPACT_HEADER_REGEX.matchEntire(cleaned)?.let { m ->
+            return decodeCompactCode(m.groupValues[1], packRepo)
+        }
         // 3단계: GDB<숫자>: 형식 확인 (대소문자 무시)
         val match = HEADER_REGEX.matchEntire(cleaned)
             ?: return DecodeResult(error = DecodeError.NOT_A_CODE)
@@ -296,6 +305,55 @@ class RoutePresetRepository(private val context: Context) {
         } finally {
             inflater.end()
         }
+    }
+
+    /**
+     * 거던바 PC판(mango-star697/limbusmirrorbar)의 짧은 공유 코드 GDS 를 읽는다.
+     *
+     *   "GDS:" + base64url( [이름 바이트 수 1B][이름 utf-8][팩 번호 1B ...][CRC32 하위 1B] )
+     *
+     * 팩 번호는 packs.json 의 팩 순서다. PC판도 이 저장소 main 의 packs.json 을 받아
+     * 쓰므로 양쪽 데이터가 최신이면 번호가 같은 팩을 가리킨다. 이름이 비어 있으면
+     * PC판처럼 '가져온 덱' 을 붙인다. 층 정보는 없으므로 GDB1 에서 "f" 가 없을 때와
+     * 같이 적힌 순서대로 1층부터 놓인다.
+     */
+    private fun decodeCompactCode(body: String, packRepo: PackRepository): DecodeResult {
+        if (!B64URL_REGEX.matches(body)) return DecodeResult(error = DecodeError.CORRUPTED)
+        val data = runCatching {
+            Base64.decode(body, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+        }.getOrNull() ?: return DecodeResult(error = DecodeError.CORRUPTED)
+        if (data.size < 3) return DecodeResult(error = DecodeError.CORRUPTED)
+
+        val main = data.copyOfRange(0, data.size - 1)
+        val crc = CRC32().apply { update(main) }.value
+        if ((crc and 0xFF).toInt() != (data.last().toInt() and 0xFF)) {
+            return DecodeResult(error = DecodeError.CORRUPTED)
+        }
+        val nameLen = main[0].toInt() and 0xFF
+        if (1 + nameLen > main.size) return DecodeResult(error = DecodeError.CORRUPTED)
+        val name = runCatching {
+            Charsets.UTF_8.newDecoder()
+                .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                .decode(java.nio.ByteBuffer.wrap(main, 1, nameLen)).toString()
+        }.getOrNull() ?: return DecodeResult(error = DecodeError.CORRUPTED)
+
+        val packs = packRepo.getAllPacks()
+        val arr = JSONArray()
+        for (i in (1 + nameLen) until main.size) {
+            val n = main[i].toInt() and 0xFF
+            val pack = packs.getOrNull(n) ?: return DecodeResult(error = DecodeError.UNKNOWN_PACK)
+            arr.put(JSONObject().apply {
+                put("i", pack.packId)
+                put("t", pack.packName)
+            })
+        }
+        val root = JSONObject().apply {
+            put("v", 1)
+            put("n", name.trim().ifEmpty { COMPACT_DEFAULT_NAME })
+            put("p", arr)
+        }
+        return parseGdb1Json(root.toString(), packRepo)
     }
 
     private fun parseGdb1Json(jsonStr: String, packRepo: PackRepository): DecodeResult {
