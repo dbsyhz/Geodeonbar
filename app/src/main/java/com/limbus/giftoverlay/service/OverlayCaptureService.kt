@@ -1443,7 +1443,9 @@ class OverlayCaptureService : Service() {
      */
     private suspend fun updateSkillCounts(screen: ScreenKind) {
         val counts = (0 until Sinners.COUNT).map { activePreset.skillCountsOf(it) }
-        if (screen == ScreenKind.SHOP_OR_REST && counts.any { it != null }) {
+        // 상점은 던전 안에만 있다. 판 시작 전 화면이 상점으로 잘못 잡혀도 띄우지 않는다.
+        val inDungeon = runState.currentFloor != null || runState.currentPackId != null
+        if (screen == ScreenKind.SHOP_OR_REST && inDungeon && counts.any { it != null }) {
             skillMissStreak = 0
             if (overlayManager.isSkillCountsShowing(counts)) return
             withContext(Dispatchers.Main) { overlayManager.showSkillCounts(counts) }

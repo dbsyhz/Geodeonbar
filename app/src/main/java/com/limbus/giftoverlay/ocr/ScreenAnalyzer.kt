@@ -462,6 +462,11 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         // 7) 상점·쉼터
         // '특별한 상점' 제목은 어두운 배경 위 붉은 글씨라 대비 보정 없이는 거의 읽히지 않는다
         val shopText = recognizeRect(frame, rois.shopHeader, boostContrast = true)
+        // 판 시작 전 '시지프 별의 가호' 화면은 가호 설명에 '상점', '새로고침', '합성' 이
+        // 잔뜩 들어 있어 상점으로 잡혔다. 왼쪽 위 제목에 '가호' 가 보이면 상점이 아니다.
+        if (shopText.contains("가호")) {
+            return DetectionResult(screen = ScreenKind.UNKNOWN, debugSummary = "별의 가호 화면")
+        }
         var shopHaystack = "$shopText $packHeaderText $mapText"
         if (!hasShopEvidence(shopHaystack)) {
             // 제목이 실패하면 좌측 버튼 군집('기프트 강화 / 합성 / 판매')을 본다.
