@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "season": 8,
   "max_select": 3,
   "starlight_costs": [
@@ -758,11 +758,11 @@
     },
     {
       "id": "9285",
-      "name": "Soda Pop",
+      "name": "탄산 음료",
       "name_en": "Soda Pop",
       "tier": 2,
-      "icon": "icons/egogift_9285.png",
-      "name_missing_ko": true
+      "icon": "icons/탄산 음료.png",
+      "pack_gift_id": "gift_431e53cb"
     },
     {
       "id": "9011",
@@ -1017,27 +1017,27 @@
     },
     {
       "id": "9284",
-      "name": "Out-of-style Rouge Clothing",
+      "name": "철 지난 르루주 옷",
       "name_en": "Out-of-style Rouge Clothing",
       "tier": 3,
-      "icon": "icons/egogift_9284.png",
-      "name_missing_ko": true
+      "icon": "icons/철 지난 르루주 옷.png",
+      "pack_gift_id": "gift_b2240eb0"
     },
     {
       "id": "9302",
-      "name": "The Measure of Frost",
+      "name": "서리 온도",
       "name_en": "The Measure of Frost",
       "tier": 3,
-      "icon": "icons/egogift_9302.png",
-      "name_missing_ko": true
+      "icon": "icons/서리 온도.png",
+      "pack_gift_id": "gift_cd96b997"
     },
     {
       "id": "9292",
-      "name": "Role Model",
+      "name": "롤모델",
       "name_en": "Role Model",
       "tier": 3,
-      "icon": "icons/egogift_9292.png",
-      "name_missing_ko": true
+      "icon": "icons/롤모델.png",
+      "pack_gift_id": "gift_3c99ba5c"
     },
     {
       "id": "9003",
@@ -1625,11 +1625,11 @@
     },
     {
       "id": "9298",
-      "name": "Black Tricorne",
+      "name": "검은색 트리코른",
       "name_en": "Black Tricorne",
       "tier": 2,
-      "icon": "icons/egogift_9298.png",
-      "name_missing_ko": true
+      "icon": "icons/검은색 트리코른.png",
+      "pack_gift_id": "gift_c9deb040"
     },
     {
       "id": "9024",
@@ -1685,19 +1685,19 @@
     },
     {
       "id": "9286",
-      "name": "Maison du Noir Slacks",
+      "name": "르누아르 메종 슬랙스",
       "name_en": "Maison du Noir Slacks",
       "tier": 3,
-      "icon": "icons/egogift_9286.png",
-      "name_missing_ko": true
+      "icon": "icons/르누아르 메종 슬랙스.png",
+      "pack_gift_id": "gift_9c2fd35b"
     },
     {
       "id": "9299",
-      "name": "Backup Body Adaptation Device",
+      "name": "신체 적응용 장치",
       "name_en": "Backup Body Adaptation Device",
       "tier": 3,
-      "icon": "icons/egogift_9299.png",
-      "name_missing_ko": true
+      "icon": "icons/신체 적응용 장치.png",
+      "pack_gift_id": "gift_fc81576b"
     },
     {
       "id": "9013",
@@ -2410,19 +2410,19 @@
     },
     {
       "id": "9290",
-      "name": "Blanket",
+      "name": "담요",
       "name_en": "Blanket",
       "tier": 2,
-      "icon": "icons/egogift_9290.png",
-      "name_missing_ko": true
+      "icon": "icons/담요.png",
+      "pack_gift_id": "gift_632379d4"
     },
     {
       "id": "9291",
-      "name": "Blossom Scissors",
+      "name": "꽃가위",
       "name_en": "Blossom Scissors",
       "tier": 2,
-      "icon": "icons/egogift_9291.png",
-      "name_missing_ko": true
+      "icon": "icons/꽃가위.png",
+      "pack_gift_id": "gift_fd2c3fd9"
     },
     {
       "id": "9072",
@@ -2495,27 +2495,27 @@
     },
     {
       "id": "9287",
-      "name": "Le Noir Mary Janes",
+      "name": "르누아르 메리 제인",
       "name_en": "Le Noir Mary Janes",
       "tier": 3,
-      "icon": "icons/egogift_9287.png",
-      "name_missing_ko": true
+      "icon": "icons/르누아르 메리 제인.png",
+      "pack_gift_id": "gift_95319e35"
     },
     {
       "id": "9289",
-      "name": "Cartilage",
+      "name": "연골",
       "name_en": "Cartilage",
       "tier": 3,
-      "icon": "icons/egogift_9289.png",
-      "name_missing_ko": true
+      "icon": "icons/연골.png",
+      "pack_gift_id": "gift_549b7762"
     },
     {
       "id": "9288",
-      "name": "Straight Pin of the King of Needleworks",
+      "name": "바느질의 왕의 시침핀",
       "name_en": "Straight Pin of the King of Needleworks",
       "tier": 3,
-      "icon": "icons/egogift_9288.png",
-      "name_missing_ko": true
+      "icon": "icons/바느질의 왕의 시침핀.png",
+      "pack_gift_id": "gift_3d1449b5"
     },
     {
       "id": "9137",
@@ -2695,11 +2695,11 @@
     },
     {
       "id": "9300",
-      "name": "Broken Spearhead",
+      "name": "부러진 창날",
       "name_en": "Broken Spearhead",
       "tier": 2,
-      "icon": "icons/egogift_9300.png",
-      "name_missing_ko": true
+      "icon": "icons/부러진 창날.png",
+      "pack_gift_id": "gift_e79da6a9"
     },
     {
       "id": "9146",
@@ -2733,19 +2733,19 @@
     },
     {
       "id": "9297",
-      "name": "White Cravat",
+      "name": "하얀색 크라바트",
       "name_en": "White Cravat",
       "tier": 3,
-      "icon": "icons/egogift_9297.png",
-      "name_missing_ko": true
+      "icon": "icons/하얀색 크라바트.png",
+      "pack_gift_id": "gift_d2a65b22"
     },
     {
       "id": "9293",
-      "name": "Carefully-selected Medicinal Herbs",
+      "name": "정성껏 나눈 약재",
       "name_en": "Carefully-selected Medicinal Herbs",
       "tier": 3,
-      "icon": "icons/egogift_9293.png",
-      "name_missing_ko": true
+      "icon": "icons/정성껏 나눈 약재.png",
+      "pack_gift_id": "gift_22169556"
     },
     {
       "id": "9148",

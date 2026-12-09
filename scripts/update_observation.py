@@ -3,7 +3,8 @@
 출처
 - 관측 테이블, 기프트 등급, 영어 이름: LEAGUE-OF-NINE/openlethe 의 게임 정적 데이터
 - 한국어 이름, 키워드 이름: LocalizeLimbusCompany/LocalizeLimbusCompany 의 KR 폴더
-  (중국어 번역 프로젝트가 대조용으로 올려두는 게임 원문)
+  (중국어 번역 프로젝트가 대조용으로 올려두는 게임 원문). 여기 없는 이름은
+  data/gift_names_ko.json(한국 도감 사이트에서 읽어 둔 표)으로 채운다.
 - 아이콘: 영문 위키(wiki.gg, fandom)의 MediaWiki API
 
 두 저장소는 git 으로 필요한 파일만 받는다(얕은 복제 + sparse checkout).
@@ -26,6 +27,7 @@ ASSET_DIR = Path("app/src/main/assets/LimbusOverlay")
 OBS_PATH = ASSET_DIR / "observation.json"
 PACKS_PATH = ASSET_DIR / "packs.json"
 ICONS_DIR = ASSET_DIR / "icons"
+KO_NAMES_PATH = Path("data/gift_names_ko.json")
 
 OPENLETHE = "https://github.com/LEAGUE-OF-NINE/openlethe"
 OL_STATIC = "src/OpenLethe.Resources/StaticData/static-data"
@@ -139,6 +141,13 @@ def build(work: Path):
 
     en = names_from((ol / OL_EN).glob("EN_EGOgift*.json"), english=True)
     ko = names_from((llc / "KR").glob("EGOgift*.json"))
+    # 번역 프로젝트 KR 원문은 2026-08 이후 갱신이 멈췄다. 거기 없는 이름은
+    # 한국 도감 사이트에서 읽어 둔 표(data/gift_names_ko.json)로 채운다.
+    if KO_NAMES_PATH.exists():
+        extra = load_json(KO_NAMES_PATH).get("names", {})
+        for k, v in extra.items():
+            if k.isdigit() and v and int(k) not in ko:
+                ko[int(k)] = v
     labels = {}
     cat = llc / "KR" / "EgoGiftCategory.json"
     if cat.exists():

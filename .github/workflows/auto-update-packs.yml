@@ -7,6 +7,7 @@ on:
       - 'app/src/main/assets/LimbusOverlay/packs.json'
       - 'scripts/auto_update_packs.py'
       - 'scripts/update_observation.py'
+      - 'data/gift_names_ko.json'
       - 'scripts/validate_assets.py'
   schedule:
     # 매주 목요일 림버스 정기점검 이후 (KST 14:00, 19:00) 자동 체크
