@@ -789,9 +789,18 @@ class RouteWizardActivity : AppCompatActivity() {
     }
 
     private fun ensurePackCardVisible(packId: String) {
+        val cardView = currentPackCards.firstOrNull { it.packId == packId }?.cardView ?: return
+        ensureViewVisible(cardView)
+    }
+
+    /**
+     * 고른 칸이 목록 안에서 다 보이도록 스크롤한다. 아래 띠가 새로 나타나 목록이
+     * 줄어드는 경우도 있으므로 레이아웃이 끝난 뒤에 잰다.
+     */
+    private fun ensureViewVisible(cardView: View) {
         binding.scrollPackList.post {
             if (isFinishing || isDestroyed) return@post
-            val cardView = currentPackCards.firstOrNull { it.packId == packId }?.cardView ?: return@post
+            if (!cardView.isAttachedToWindow) return@post
             val scroll = binding.scrollPackList
             val rect = android.graphics.Rect(0, 0, cardView.width, cardView.height)
             runCatching {
@@ -1158,8 +1167,9 @@ class RouteWizardActivity : AppCompatActivity() {
 
         val gifts = groups.first { it.keyword == keyword }.giftIds
             .mapNotNull { packRepository.getObservationGift(it) }
-        val gap = dp(7)
-        val cols = computeGridColumns(gap)
+        // 팩 카드 격자의 두 배 열. 칸이 가로세로 절반쯤 된다.
+        val gap = dp(5)
+        val cols = computeGridColumns(dp(7)) * 2
         var idx = 0
         while (idx < gifts.size) {
             val row = LinearLayout(this).apply {
@@ -1220,22 +1230,22 @@ class RouteWizardActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
             gravity = Gravity.CENTER
-            text = gift.name.take(3)
-            textSize = 14f
+            text = gift.name.take(2)
+            textSize = 10f
             setTextColor(Color.parseColor("#F0E6D2"))
         }
         val iv = ImageView(this).apply {
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
-            ).apply { val m = dp(3); setMargins(m, m, m, m) }
+            ).apply { val m = dp(2); setMargins(m, m, m, m) }
             scaleType = ImageView.ScaleType.FIT_CENTER
             visibility = View.GONE
         }
         val star = ImageView(this).apply {
             setImageResource(R.drawable.ic_gift_target_star)
             scaleType = ImageView.ScaleType.FIT_CENTER
-            layoutParams = FrameLayout.LayoutParams(dp(16), dp(16), Gravity.TOP or Gravity.END).apply {
+            layoutParams = FrameLayout.LayoutParams(dp(12), dp(12), Gravity.TOP or Gravity.END).apply {
                 topMargin = dp(2)
                 marginEnd = dp(2)
             }
@@ -1300,6 +1310,8 @@ class RouteWizardActivity : AppCompatActivity() {
         updateStepHeader()
         paintObserveTabs()
         renderObservedStrip()
+        // 아래 띠가 나타나 목록이 줄어도 방금 누른 칸이 가려지지 않게
+        (refs ?: observeCells.firstOrNull { it.giftId == giftId })?.let { ensureViewVisible(it.cell) }
     }
 
     /** 고른 관측 기프트를 아래 띠에 모은다. 앞에 별빛 비용을 붙인다. */
