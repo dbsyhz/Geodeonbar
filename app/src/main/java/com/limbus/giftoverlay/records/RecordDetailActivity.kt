@@ -329,7 +329,12 @@ class RecordDetailActivity : AppCompatActivity() {
             if (gift != null) {
                 iv.contentDescription = gift.name
                 scope.launch {
-                    val bmp = withContext(Dispatchers.IO) { packRepository.loadGiftIcon(gift) }
+                    // 관측 기프트 아이콘은 앱에 들어 있지 않고, 고르는 화면에서 본 것만
+                    // 기기에 있다. 없으면 저장소에서 받는다.
+                    val bmp = withContext(Dispatchers.IO) {
+                        if (resolve != null) packRepository.loadGiftIconRemoteOrCache(gift)
+                        else packRepository.loadGiftIcon(gift)
+                    }
                     if (bmp != null) iv.setImageBitmap(bmp)
                 }
             }
