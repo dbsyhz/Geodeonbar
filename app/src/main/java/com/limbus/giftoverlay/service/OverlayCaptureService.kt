@@ -100,8 +100,8 @@ class OverlayCaptureService : Service() {
         private const val RECORD_TOUCH_INTERVAL_MS = 30_000L
 
         private const val UNKNOWN_HIDE_STREAK = 8
-        /** 관측 아이콘은 화면이 넘어가면 바로 거둬야 하므로 짧게 잡는다. */
-        private const val OBSERVE_HIDE_STREAK = 2
+        /** 관측 화면을 벗어난 뒤 1층 팩 선택이 이만큼 안 나오면 관측 아이콘을 거둔다. */
+        private const val OBSERVE_SHOW_LIMIT_MS = 3 * 60_000L
 
         /** dHash 해밍거리가 이 이하면 '같은 화면'으로 보고 OCR 을 건너뛴다. */
         private const val DHASH_TOLERANCE = 4
@@ -298,7 +298,7 @@ class OverlayCaptureService : Service() {
     private var nextForcedAnalyzeAtMs = 0L
 
     private var runState = RunState()
-    private var observeMissStreak = 0
+    private var observeSeenAtMs = 0L
 
     // 화면 상태는 '확신한 전환'에서만 바뀐다. 판정 실패(UNKNOWN)로는 바뀌지 않으므로 깜빡이지 않는다.
     private var overlayAllowed = false
@@ -1408,14 +1408,20 @@ class OverlayCaptureService : Service() {
     }
 
     /**
-     * 관측 화면이면 루트에서 고른 관측 기프트를 평소 오버레이 자리에 띄우고,
-     * 다른 화면으로 넘어가면 거둔다. 판정 실패 한 번에 깜빡이지 않도록
-     * UNKNOWN 은 몇 번 이어질 때만 거둔다.
+     * 관측 화면에서 루트에서 고른 관측 기프트를 평소 오버레이 자리에 띄우고,
+     * 1층 테마팩 선택 화면이 나올 때까지 둔다. 그 사이 로딩이나 획득 팝업에서는
+     * 지우지 않는다.
+     *
+     * 관측만 하고 거울던전을 나가면 팩 선택이 영영 안 나오므로, 관측 화면을
+     * 마지막으로 본 지 OBSERVE_SHOW_LIMIT_MS 가 지나면 거둔다. 따로 타이머를
+     * 돌리지 않고 화면을 분석할 때마다 시각만 비교한다. 오버레이를 끄거나
+     * 캡처를 멈추면 hideAll 이 함께 거둔다.
      */
     private suspend fun updateObservedIcons(screen: ScreenKind) {
         val observed = activePreset.observedGifts
+        val now = SystemClock.elapsedRealtime()
         if (screen == ScreenKind.START_OBSERVE && observed.isNotEmpty()) {
-            observeMissStreak = 0
+            observeSeenAtMs = now
             if (overlayManager.isObservedIconsShowing(observed)) return
             // 평소 오버레이는 기기에 있는 아이콘만 그리므로 없는 것은 먼저 받아 둔다.
             val gifts = withContext(Dispatchers.IO) {
@@ -1426,9 +1432,12 @@ class OverlayCaptureService : Service() {
             return
         }
         if (!overlayManager.isObservedIconsVisible()) return
-        if (screen == ScreenKind.UNKNOWN && ++observeMissStreak < OBSERVE_HIDE_STREAK) return
-        observeMissStreak = 0
-        withContext(Dispatchers.Main) { overlayManager.hideObservedIcons() }
+        val done = screen == ScreenKind.PACK_SELECT ||
+            screen == ScreenKind.RUN_CLEAR ||
+            now - observeSeenAtMs > OBSERVE_SHOW_LIMIT_MS ||
+            // 띄운 뒤 루트를 바꿨다
+            !overlayManager.isObservedIconsShowing(observed)
+        if (done) withContext(Dispatchers.Main) { overlayManager.hideObservedIcons() }
     }
 
     private fun recordFloorProgress(newGiftIds: Collection<String>) {
