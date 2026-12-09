@@ -119,6 +119,27 @@ object ScreenLayoutCalculator {
         return even < odd
     }
 
+    /**
+     * 상점 아래 수감자 초상화 12개 바로 위의 띠. 칸 하나가 수감자 한 명이다.
+     * 초상화 줄은 화면 왼쪽(안전 영역 끝)에 붙어 있고 높이에 비례해 커진다.
+     * 2340x1080 실측: 초상화 중심 x = 182 + 140·i, 띠 y 845~885.
+     */
+    fun shopSinnerBarRect(width: Int, height: Int, safeLeft: Int): Rect {
+        val h = height.toFloat()
+        val left = safeLeft + h * SHOP_SINNER_FIRST_LEFT
+        return Rect(
+            left.roundToInt(),
+            (h * 0.782f).roundToInt(),
+            (left + h * SHOP_SINNER_PITCH * 12).roundToInt().coerceAtMost(width),
+            (h * 0.819f).roundToInt()
+        )
+    }
+
+    /** 상점 초상화 사이 간격(높이 비율). 140 / 1080 */
+    const val SHOP_SINNER_PITCH = 0.1296f
+    /** 첫 초상화 칸의 왼쪽 끝(높이 비율). (182 - 70) / 1080 */
+    private const val SHOP_SINNER_FIRST_LEFT = 0.1037f
+
     /** 칸 하나를 덮는 사각형. 가로는 격자 간격 그대로, 세로는 실측 비율. */
     fun packRectAt(centerXRatio: Float, width: Int, height: Int): Rect {
         val pitch = packColumnWidthPx(height)

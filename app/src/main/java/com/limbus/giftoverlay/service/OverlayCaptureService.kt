@@ -41,6 +41,7 @@ import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.data.RoutePresetRepository
 import com.limbus.giftoverlay.model.Difficulty
 import com.limbus.giftoverlay.model.RoutePreset
+import com.limbus.giftoverlay.model.Sinners
 import com.limbus.giftoverlay.model.RunState
 import com.limbus.giftoverlay.ocr.ScreenAnalyzer
 import com.limbus.giftoverlay.ocr.ScreenAnalyzer.ScreenKind
@@ -100,6 +101,8 @@ class OverlayCaptureService : Service() {
         private const val RECORD_TOUCH_INTERVAL_MS = 30_000L
 
         private const val UNKNOWN_HIDE_STREAK = 8
+        /** 상점 스킬 갯수는 상점을 벗어나면 바로 거둬야 하므로 짧게 잡는다. */
+        private const val SKILL_HIDE_STREAK = 2
 
         /** dHash 해밍거리가 이 이하면 '같은 화면'으로 보고 OCR 을 건너뛴다. */
         private const val DHASH_TOLERANCE = 4
@@ -296,6 +299,7 @@ class OverlayCaptureService : Service() {
     private var nextForcedAnalyzeAtMs = 0L
 
     private var runState = RunState()
+    private var skillMissStreak = 0
 
     // 화면 상태는 '확신한 전환'에서만 바뀐다. 판정 실패(UNKNOWN)로는 바뀌지 않으므로 깜빡이지 않는다.
     private var overlayAllowed = false
@@ -859,6 +863,7 @@ class OverlayCaptureService : Service() {
         }
 
         updateObservedIcons(result.screen)
+        updateSkillCounts(result.screen)
 
         var stateChanged = false
 
@@ -1430,6 +1435,24 @@ class OverlayCaptureService : Service() {
             // 띄운 뒤 루트를 바꿨다
             !overlayManager.isObservedIconsShowing(observed)
         if (done) withContext(Dispatchers.Main) { overlayManager.hideObservedIcons() }
+    }
+
+    /**
+     * 상점이면 수감자 초상화 위에 루트의 1·2·3스킬 목표 갯수를 띄운다.
+     * 상점을 벗어난 것으로 인식되면 거두고, 판정 실패(UNKNOWN)는 두 번 이어질 때 거둔다.
+     */
+    private suspend fun updateSkillCounts(screen: ScreenKind) {
+        val counts = (0 until Sinners.COUNT).map { activePreset.skillCountsOf(it) }
+        if (screen == ScreenKind.SHOP_OR_REST && counts.any { it != null }) {
+            skillMissStreak = 0
+            if (overlayManager.isSkillCountsShowing(counts)) return
+            withContext(Dispatchers.Main) { overlayManager.showSkillCounts(counts) }
+            return
+        }
+        if (!overlayManager.isSkillCountsVisible()) return
+        if (screen == ScreenKind.UNKNOWN && ++skillMissStreak < SKILL_HIDE_STREAK) return
+        skillMissStreak = 0
+        withContext(Dispatchers.Main) { overlayManager.hideSkillCounts() }
     }
 
     private fun recordFloorProgress(newGiftIds: Collection<String>) {

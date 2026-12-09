@@ -10,7 +10,9 @@ import android.graphics.PixelFormat
 import android.graphics.PorterDuff
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.os.Build
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -63,6 +65,7 @@ class GiftOverlayManager(
         currentAlpha = alpha.coerceIn(0.30f, 1.0f)
         rootView?.alpha = currentAlpha
         packHighlightViews.forEach { it.alpha = currentAlpha }
+        skillView?.alpha = currentAlpha
     }
 
     fun setSizeProgress(progress: Int) {
@@ -194,6 +197,7 @@ class GiftOverlayManager(
     fun hideAll() {
         hide()
         hidePackHighlights()
+        hideSkillCounts()
     }
 
     /**
@@ -214,6 +218,87 @@ class GiftOverlayManager(
 
     fun hideObservedIcons() {
         if (observeKey != null) hide()
+    }
+
+    private var skillView: View? = null
+    private var skillKey: List<List<Int>?>? = null
+
+    fun isSkillCountsVisible(): Boolean = skillView != null
+
+    fun isSkillCountsShowing(counts: List<List<Int>?>): Boolean = skillView != null && skillKey == counts
+
+    /**
+     * 상점에서 수감자 초상화 위에 루트에서 정한 1·2·3스킬 갯수를 띄운다.
+     * 정하지 않은 수감자 칸은 비워 둔다. 터치는 게임으로 넘긴다.
+     */
+    fun showSkillCounts(counts: List<List<Int>?>) {
+        if (skillView != null && skillKey == counts) return
+        hideSkillCounts()
+        if (counts.none { it != null }) return
+
+        val metrics = ScreenLayoutCalculator.getSafeMetrics(context)
+        val rect = ScreenLayoutCalculator.shopSinnerBarRect(metrics.widthPx, metrics.heightPx, metrics.safeLeft)
+        if (rect.width() <= 0 || rect.height() <= 0) return
+        val cellW = metrics.heightPx * ScreenLayoutCalculator.SHOP_SINNER_PITCH
+        val inset = (rect.height() * 0.08f).toInt()
+
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            alpha = currentAlpha
+        }
+        val font = runCatching { ResourcesCompat.getFont(context, R.font.limbus_title) }.getOrNull()
+        counts.take(12).forEachIndexed { i, c ->
+            val cell = TextView(context).apply {
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+                maxLines = 1
+                layoutParams = LinearLayout.LayoutParams(
+                    (cellW * (i + 1)).toInt() - (cellW * i).toInt(),
+                    LinearLayout.LayoutParams.MATCH_PARENT
+                )
+            }
+            if (c != null) {
+                cell.text = c.joinToString(" · ")
+                cell.setTextSize(TypedValue.COMPLEX_UNIT_PX, rect.height() * 0.62f)
+                cell.typeface = font ?: Typeface.DEFAULT_BOLD
+                cell.setTextColor(Color.parseColor("#FFF4CC"))
+                // 칸 안쪽에 어두운 판을 깔아 초상화 위 붉은 테 위에서도 읽히게 한다
+                cell.background = InsetDrawable(GradientDrawable().apply {
+                    cornerRadius = rect.height() * 0.2f
+                    setColor(Color.parseColor("#D9140F09"))
+                    setStroke(maxOf(1, (metrics.density).toInt()), Color.parseColor("#FFB07C28"))
+                }, inset * 2, inset, inset * 2, inset)
+            }
+            row.addView(cell)
+        }
+        val params = WindowManager.LayoutParams(
+            rect.width(),
+            rect.height(),
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = rect.left
+            y = rect.top
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        runCatching {
+            windowManager.addView(row, params)
+            skillView = row
+            skillKey = counts
+        }
+    }
+
+    fun hideSkillCounts() {
+        skillView?.let { runCatching { windowManager.removeView(it) } }
+        skillView = null
+        skillKey = null
     }
 
     private fun createOverlayWindow(spec: ScreenLayoutCalculator.OverlayLayoutSpec) {
