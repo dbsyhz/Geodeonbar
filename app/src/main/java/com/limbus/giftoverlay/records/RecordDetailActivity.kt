@@ -180,10 +180,9 @@ class RecordDetailActivity : AppCompatActivity() {
         }
         section.addView(header)
 
-        // 커버와 기프트 틀은 위쪽을 맞춘다
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.TOP
+            gravity = Gravity.CENTER_VERTICAL
             setPadding(0, (density * 8f).toInt(), 0, 0)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -214,8 +213,8 @@ class RecordDetailActivity : AppCompatActivity() {
         // 틀 높이는 커버에 맞춰, 한 층이 한 덩어리로 읽히게 한다.
         val giftFrame = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            // 아이콘은 틀 위쪽부터 쌓는다
-            gravity = Gravity.TOP
+            // 아이콘은 틀 위쪽부터 쌓는다. '획득 없음' 은 가운데에 둔다.
+            gravity = if (entry.giftIds.isEmpty()) Gravity.CENTER_VERTICAL else Gravity.TOP
             setBackgroundResource(R.drawable.bg_gift_frame)
             // 틀 아래 2dp 는 그늘 자리다. 그만큼 아래 여백을 더 준다.
             val p = (density * 8f).toInt()
