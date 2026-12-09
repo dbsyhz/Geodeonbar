@@ -11,6 +11,7 @@ import android.graphics.PixelFormat
 import android.graphics.PorterDuff
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.os.Build
 import android.util.TypedValue
 import android.view.Gravity
@@ -235,8 +236,8 @@ class GiftOverlayManager(
 
     /**
      * 상점에서 수감자 초상화 바로 위에 루트에서 정한 1·2·3스킬 갯수를 띄운다.
-     * 가는 바 하나를 깔고 그 위에 수감자마다 작은 글씨로 '3·2·1' 을 둔다.
-     * 정하지 않은 수감자 자리는 비워 둔다. 터치는 게임으로 넘긴다.
+     * 수감자마다 초상화 폭만 한 가는 바를 따로 깔고 작은 글씨로 '3·2·1' 을 둔다.
+     * 정하지 않은 수감자 자리에는 바도 두지 않는다. 터치는 게임으로 넘긴다.
      */
     fun showSkillCounts(counts: List<List<Int>?>) {
         val rect = skillBarRect()
@@ -249,12 +250,9 @@ class GiftOverlayManager(
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             alpha = currentAlpha
-            background = GradientDrawable().apply {
-                cornerRadius = rect.height() / 2f
-                setColor(Color.parseColor("#CC140F09"))
-                setStroke(1, Color.parseColor("#99B07C28"))
-            }
         }
+        // 수감자마다 바를 따로 둔다. 칸 폭의 양옆을 조금씩 비워 바 사이를 띄운다.
+        val sideInset = (pitch * 0.08f).toInt()
         val font = runCatching { ResourcesCompat.getFont(context, R.font.limbus_title) }.getOrNull()
         counts.take(12).forEachIndexed { i, c ->
             row.addView(TextView(context).apply {
@@ -262,6 +260,13 @@ class GiftOverlayManager(
                 includeFontPadding = false
                 maxLines = 1
                 text = c?.joinToString("·") ?: ""
+                if (c != null) {
+                    background = InsetDrawable(GradientDrawable().apply {
+                        cornerRadius = rect.height() / 2f
+                        setColor(Color.parseColor("#CC140F09"))
+                        setStroke(1, Color.parseColor("#99B07C28"))
+                    }, sideInset, 0, sideInset, 0)
+                }
                 setTextSize(TypedValue.COMPLEX_UNIT_PX, rect.height() * 0.68f)
                 typeface = font ?: Typeface.DEFAULT_BOLD
                 setTextColor(Color.parseColor("#FFF4CC"))
