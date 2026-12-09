@@ -26,6 +26,9 @@ import com.limbus.giftoverlay.model.ObservationGift
 import com.limbus.giftoverlay.model.PackData
 import com.limbus.giftoverlay.model.RoutePreset
 import com.limbus.giftoverlay.model.Sinners
+import android.util.TypedValue
+import androidx.core.widget.TextViewCompat
+import com.limbus.giftoverlay.util.SkillDialView
 import com.limbus.giftoverlay.records.ChamferFillDrawable
 import com.limbus.giftoverlay.records.IdentityFrameDrawable
 import com.limbus.giftoverlay.util.LimbusButtonEffects
@@ -1456,9 +1459,10 @@ class RouteWizardActivity : AppCompatActivity() {
     // ───────────────────────── 수감자별 스킬 갯수 ─────────────────────────
 
     /**
-     * 수감자 12명을 한 줄씩 깔고, 줄마다 1·2·3스킬 갯수를 − / + 로 정한다.
-     * 이름을 누르면 켜고 끈다. 켜면 게임 기본값 3·2·1 로 시작한다.
-     * 합이 6 이면 + 가 막혀 더 늘지 않는다. 6 보다 작은 줄은 숫자가 붉어지고,
+     * 게임 편성 화면처럼 수감자를 6명씩 두 줄로 깔고(이상~홍루 / 히스클리프~그레고르),
+     * 수감자 칸 아래에 1·2·3스킬 다이얼을 나란히 둔다.
+     * 수감자 칸을 누르면 켜고 끈다. 켜면 게임 기본값 3·2·1 로 시작한다.
+     * 다이얼은 합이 6 이면 더 올라가지 않는다. 6 보다 작은 칸은 숫자가 붉어지고,
      * 그대로는 다음으로 넘어가지 않는다.
      */
     private fun renderSkillCounts() {
@@ -1469,147 +1473,119 @@ class RouteWizardActivity : AppCompatActivity() {
         binding.layoutGiftIcons.removeAllViews()
         binding.scrollGiftIcons.visibility = View.GONE
 
-        val nameW = dp(76)
-        val gap = dp(6)
+        val cols = 6
+        val gap = dp(5)
+        for (rowStart in 0 until Sinners.COUNT step cols) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(14) }
+            }
+            for (col in 0 until cols) {
+                val cell = createSkillCell(rowStart + col)
+                cell.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (col < cols - 1) marginEnd = gap
+                }
+                row.addView(cell)
+            }
+            container.addView(row)
+        }
+    }
 
-        // 열 제목
-        val head = LinearLayout(this).apply {
+    private fun createSkillCell(sinner: Int): View {
+        val density = resources.displayMetrics.density
+        val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+        // 수감자 칸. 인격 그림 자리에 이름을 둔다.
+        val nameBg = ChamferFillDrawable(density)
+        val name = TextView(this).apply {
+            text = Sinners.NAMES[sinner]
+            gravity = Gravity.CENTER
+            maxLines = 1
+            typeface = titleTypeface()
+            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                this, 7, 13, 1, TypedValue.COMPLEX_UNIT_SP
+            )
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(40)
+            )
+            setPadding(dp(2), 0, dp(2), 0)
+            background = nameBg
+        }
+        attachFlameWithIdentityFrame(name)
+        cell.addView(name)
+
+        // 1·2·3 열 표시
+        val labels = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(6) }
+            ).apply { topMargin = dp(4) }
         }
-        head.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(nameW, 1).apply { marginEnd = gap } })
-        for (k in 1..3) {
-            head.addView(TextView(this).apply {
-                text = "${k}스킬"
-                textSize = 14f
-                gravity = Gravity.CENTER
-                typeface = titleTypeface()
-                setTextColor(Color.parseColor("#E6C07B"))
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    if (k < 3) marginEnd = gap
-                }
-            })
-        }
-        container.addView(head)
-        container.addView(View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)).apply {
-                bottomMargin = dp(8)
-            }
-            setBackgroundColor(Color.parseColor("#55C89B54"))
-        })
-
-        for (i in 0 until Sinners.COUNT) {
-            container.addView(createSkillRow(i, nameW, gap))
-        }
-    }
-
-    private fun createSkillRow(sinner: Int, nameW: Int, gap: Int): View {
-        val row = LinearLayout(this).apply {
+        val dials = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(40)
-            ).apply { bottomMargin = dp(6) }
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(58)
+            ).apply { topMargin = dp(1) }
         }
-        val name = TextView(this).apply {
-            text = Sinners.NAMES[sinner]
-            textSize = 14f
-            gravity = Gravity.CENTER
-            maxLines = 1
-            layoutParams = LinearLayout.LayoutParams(nameW, LinearLayout.LayoutParams.MATCH_PARENT).apply {
-                marginEnd = gap
-            }
-        }
-        row.addView(name)
-        LimbusButtonEffects.attachFlameEffectToView(name, dp(6).toFloat())
-
-        val values = mutableListOf<TextView>()
-        val minus = mutableListOf<TextView>()
-        val plus = mutableListOf<TextView>()
+        val views = mutableListOf<SkillDialView>()
 
         fun paint() {
             val t = skillTargets[sinner]
             val on = t != null
-            // 루트 이름 창의 노말/하드 탭과 같은 켜짐·꺼짐 색
-            name.background = GradientDrawable().apply {
-                cornerRadius = dp(6).toFloat()
-                setColor(Color.parseColor(if (on) "#CC8A1C21" else "#33000000"))
-                setStroke(dp(if (on) 2 else 1), Color.parseColor(if (on) "#FFD97D" else "#558C6B3B"))
-            }
+            nameBg.setColor(if (on) Color.parseColor("#CC8A1C21") else Color.TRANSPARENT)
             name.setTextColor(Color.parseColor(if (on) "#F4DAA2" else "#8E7A55"))
-            name.typeface = if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             val ok = t != null && t.sum() == Sinners.SKILL_TOTAL
-            for (k in 0..2) {
-                values[k].text = t?.get(k)?.toString() ?: "-"
-                values[k].setTextColor(Color.parseColor(when {
-                    t == null -> "#5C4E38"
-                    ok -> "#FFF4CC"
-                    else -> "#FF6B5A"
-                }))
-                minus[k].alpha = if (t != null && t[k] > 0) 1f else 0.3f
-                // 합이 6 이면 더 늘리지 못한다
-                plus[k].alpha = if (t != null && t.sum() < Sinners.SKILL_TOTAL) 1f else 0.3f
+            views.forEachIndexed { k, d ->
+                d.active = on
+                // 굴리는 중에는 다이얼이 이미 그 값이다. 다시 넣으면 밀린 거리가 풀린다.
+                if (t != null && d.value != t[k]) d.setValue(t[k])
+                d.valueColor = Color.parseColor(if (ok) "#FFF4CC" else "#FF6B5A")
             }
         }
 
         for (k in 0..2) {
-            val group = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
-                    if (k < 2) marginEnd = gap
+            val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                if (k < 2) marginEnd = dp(1)
+            }
+            labels.addView(TextView(this).apply {
+                text = "${k + 1}"
+                textSize = 9f
+                gravity = Gravity.CENTER
+                setTextColor(Color.parseColor("#C9A96E"))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (k < 2) marginEnd = dp(1)
+                }
+            })
+            val dial = SkillDialView(this).apply {
+                layoutParams = lp
+                typeface = titleTypeface()
+                maxValue = Sinners.SKILL_TOTAL
+                // 합이 6 이면 더 올라가지 않는다
+                canChange = { from, to ->
+                    val t = skillTargets[sinner]
+                    t != null && (to < from || t.sum() < Sinners.SKILL_TOTAL)
+                }
+                onValueChanged = { v ->
+                    skillTargets[sinner]?.let { it[k] = v }
+                    paint()
                 }
             }
-            val m = stepButton("−")
-            val v = TextView(this).apply {
-                textSize = 18f
-                gravity = Gravity.CENTER
-                typeface = titleTypeface()
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
-            }
-            val p = stepButton("+")
-            m.setOnClickListener {
-                val t = skillTargets[sinner] ?: return@setOnClickListener
-                if (t[k] > 0) { t[k]--; paint() }
-            }
-            p.setOnClickListener {
-                val t = skillTargets[sinner] ?: return@setOnClickListener
-                if (t.sum() < Sinners.SKILL_TOTAL) { t[k]++; paint() }
-            }
-            group.addView(m)
-            group.addView(v)
-            group.addView(p)
-            values += v
-            minus += m
-            plus += p
-            row.addView(group)
+            views += dial
+            dials.addView(dial)
         }
+        cell.addView(labels)
+        cell.addView(dials)
 
         name.setOnClickListener {
             skillTargets[sinner] = if (skillTargets[sinner] == null) Sinners.DEFAULT_SKILLS.toIntArray() else null
             paint()
         }
         paint()
-        return row
-    }
-
-    /** − / + 버튼. 탭 모양은 노말/하드 탭의 꺼진 쪽과 같다. */
-    private fun stepButton(label: String): TextView = TextView(this).apply {
-        text = label
-        textSize = 17f
-        gravity = Gravity.CENTER
-        setTextColor(Color.parseColor("#E6C07B"))
-        background = GradientDrawable().apply {
-            cornerRadius = dp(6).toFloat()
-            setColor(Color.parseColor("#33000000"))
-            setStroke(dp(1), Color.parseColor("#558C6B3B"))
-        }
-        layoutParams = LinearLayout.LayoutParams(dp(28), dp(32))
-        LimbusButtonEffects.attachFlameEffectToView(this, dp(6).toFloat())
+        return cell
     }
 
     private fun titleTypeface(): Typeface =
