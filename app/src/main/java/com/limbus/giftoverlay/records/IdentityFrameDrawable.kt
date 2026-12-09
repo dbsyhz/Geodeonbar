@@ -19,7 +19,15 @@ import android.graphics.drawable.Drawable
  * 어둡게 나눠 긋는다. 빛이 위에서 온다는 앱의 다른 틀과 같은 규칙이다.
  * 안쪽에는 어두운 선을 한 줄 더 둬서, 밝은 그림이 금색으로 번지지 않게 한다.
  */
-class IdentityFrameDrawable(private val density: Float) : Drawable() {
+class IdentityFrameDrawable(
+    private val density: Float,
+    /**
+     * 잘라낸 모서리를 패널 바닥색으로 메울지. 네모난 그림(인격 그림)을 덮을 때만
+     * 켠다. 기프트 아이콘처럼 바닥이 비치는 칸에서는 갈색 틀 위에 검은 귀퉁이가
+     * 남으므로 끈다.
+     */
+    private val fillCorners: Boolean = true
+) : Drawable() {
 
     private companion object {
         /** 모서리를 잘라내는 길이(dp) */
@@ -105,7 +113,7 @@ class IdentityFrameDrawable(private val density: Float) : Drawable() {
     }
 
     override fun draw(canvas: Canvas) {
-        canvas.drawPath(cornerPath, fill)
+        if (fillCorners) canvas.drawPath(cornerPath, fill)
         if (!innerPath.isEmpty) {
             stroke.color = INNER
             canvas.drawPath(innerPath, stroke)
@@ -123,6 +131,62 @@ class IdentityFrameDrawable(private val density: Float) : Drawable() {
 
     override fun setColorFilter(colorFilter: ColorFilter?) {
         stroke.colorFilter = colorFilter
+    }
+
+    @Deprecated("Drawable 이 요구하는 재정의")
+    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+}
+
+/**
+ * IdentityFrameDrawable 과 같은 모양으로 모서리를 잘라낸 바닥.
+ *
+ * 금테를 두른 칸의 바닥을 네모로 칠하면 잘라낸 모서리 밖으로 바닥이 삐져나온다.
+ * 이 바닥은 테두리 안쪽 모양 그대로 칠하므로 모서리를 메울 필요가 없다.
+ * 색이 0 이면 아무것도 칠하지 않아 뒤가 그대로 비친다.
+ */
+class ChamferFillDrawable(private val density: Float, color: Int = 0) : Drawable() {
+
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        this.color = color
+    }
+    private val path = Path()
+
+    fun setColor(color: Int) {
+        if (paint.color != color) {
+            paint.color = color
+            invalidateSelf()
+        }
+    }
+
+    override fun onBoundsChange(bounds: Rect) {
+        val cut = density * 4f
+        val l = bounds.left.toFloat()
+        val t = bounds.top.toFloat()
+        val r = bounds.right.toFloat()
+        val b = bounds.bottom.toFloat()
+        path.reset()
+        path.moveTo(l, t + cut)
+        path.lineTo(l + cut, t)
+        path.lineTo(r - cut, t)
+        path.lineTo(r, t + cut)
+        path.lineTo(r, b - cut)
+        path.lineTo(r - cut, b)
+        path.lineTo(l + cut, b)
+        path.lineTo(l, b - cut)
+        path.close()
+    }
+
+    override fun draw(canvas: Canvas) {
+        if (paint.color != 0) canvas.drawPath(path, paint)
+    }
+
+    override fun setAlpha(alpha: Int) {
+        paint.alpha = alpha
+    }
+
+    override fun setColorFilter(colorFilter: ColorFilter?) {
+        paint.colorFilter = colorFilter
     }
 
     @Deprecated("Drawable 이 요구하는 재정의")

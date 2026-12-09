@@ -25,6 +25,7 @@ import com.limbus.giftoverlay.model.FloorPlan
 import com.limbus.giftoverlay.model.ObservationGift
 import com.limbus.giftoverlay.model.PackData
 import com.limbus.giftoverlay.model.RoutePreset
+import com.limbus.giftoverlay.records.ChamferFillDrawable
 import com.limbus.giftoverlay.records.IdentityFrameDrawable
 import com.limbus.giftoverlay.util.LimbusButtonEffects
 import kotlinx.coroutines.CoroutineScope
@@ -985,10 +986,8 @@ class RouteWizardActivity : AppCompatActivity() {
 
         for (gift in pack.gifts) {
             val isTarget = activeGiftSet.contains(gift.id)
-            // 테두리는 인격 그림 금테. 목표로 찍은 칸은 바닥색과 별 배지로 가른다.
-            val cellBg = GradientDrawable().apply {
-                setColor(if (isTarget) Color.parseColor("#66523912") else Color.parseColor("#881E1E26"))
-            }
+            // 테두리는 인격 그림 금테. 목표로 찍은 칸만 바닥을 칠하고 나머지는 띠 색이 비친다.
+            val cellBg = ChamferFillDrawable(resources.displayMetrics.density, giftCellFill(isTarget))
             val cell = FrameLayout(this).apply {
                 layoutParams = LinearLayout.LayoutParams(size, size).apply {
                     marginEnd = dp(8)
@@ -1040,7 +1039,7 @@ class RouteWizardActivity : AppCompatActivity() {
                     activeGiftSet.add(gift.id)
                     true
                 }
-                cellBg.setColor(if (nowSelected) Color.parseColor("#66523912") else Color.parseColor("#881E1E26"))
+                cellBg.setColor(giftCellFill(nowSelected))
                 tv.setTextColor(if (nowSelected) Color.parseColor("#FFF4CC") else Color.parseColor("#F0E6D2"))
                 if (nowSelected) {
                     starBadge.visibility = View.VISIBLE
@@ -1103,7 +1102,7 @@ class RouteWizardActivity : AppCompatActivity() {
     private class ObserveCellRefs(
         val giftId: String,
         val cell: View,
-        val bg: GradientDrawable,
+        val bg: ChamferFillDrawable,
         val star: ImageView
     )
 
@@ -1238,8 +1237,8 @@ class RouteWizardActivity : AppCompatActivity() {
 
     private fun createObserveCell(gift: ObservationGift, gen: Int): View {
         val picked = gift.id in observedIds
-        // 테두리는 기록 화면의 인격 그림과 같은 모따기 금테. 고른 칸은 바닥색으로 가른다.
-        val bg = GradientDrawable()
+        // 테두리는 기록 화면의 인격 그림과 같은 모따기 금테. 고른 칸만 바닥을 칠한다.
+        val bg = ChamferFillDrawable(resources.displayMetrics.density)
         val frame = PortraitCardFrame(this, 1f).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -1296,8 +1295,7 @@ class RouteWizardActivity : AppCompatActivity() {
     }
 
     private fun paintObserveCell(refs: ObserveCellRefs, picked: Boolean) {
-        // 층 단계의 기프트 칸과 같은 바닥색
-        refs.bg.setColor(Color.parseColor(if (picked) "#66523912" else "#881E1E26"))
+        refs.bg.setColor(giftCellFill(picked))
         refs.star.visibility = if (picked) View.VISIBLE else View.GONE
     }
 
@@ -1365,7 +1363,7 @@ class RouteWizardActivity : AppCompatActivity() {
             val gift = packRepository.getObservationGift(id) ?: continue
             val cell = FrameLayout(this).apply {
                 layoutParams = LinearLayout.LayoutParams(size, size).apply { marginEnd = dp(8) }
-                setBackgroundColor(Color.parseColor("#66523912"))
+                background = ChamferFillDrawable(resources.displayMetrics.density, giftCellFill(true))
                 contentDescription = gift.name
             }
             val tv = TextView(this).apply {
@@ -1401,13 +1399,17 @@ class RouteWizardActivity : AppCompatActivity() {
         }
     }
 
+    /** 기프트 칸 바닥. 고른 칸만 따뜻한 색을 깔고, 아니면 칠하지 않아 뒤 판 색이 비친다. */
+    private fun giftCellFill(picked: Boolean): Int =
+        if (picked) Color.parseColor("#66523912") else Color.TRANSPARENT
+
     /**
      * 누르는 불꽃과 인격 그림 금테를 함께 씌운다. 불꽃 효과가 foreground 를
      * 차지하므로 그 위에 금테를 겹친다. 불꽃이 테두리 안쪽에서 번지고 금테는 위에 남는다.
      */
     private fun attachFlameWithIdentityFrame(view: View) {
         LimbusButtonEffects.attachFlameEffectToView(view, dp(4).toFloat())
-        val frame = IdentityFrameDrawable(resources.displayMetrics.density)
+        val frame = IdentityFrameDrawable(resources.displayMetrics.density, fillCorners = false)
         view.foreground = view.foreground?.let { LayerDrawable(arrayOf(it, frame)) } ?: frame
     }
 

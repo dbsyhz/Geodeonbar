@@ -322,7 +322,7 @@ class RecordDetailActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).also {
                     if (index % perRow > 0) it.marginStart = gap
                 }
-                foreground = IdentityFrameDrawable(density)
+                foreground = IdentityFrameDrawable(density, fillCorners = false)
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 val inset = (density * 2f).toInt()
                 setPadding(inset, inset, inset, inset)
