@@ -11,7 +11,6 @@ import android.view.Gravity
 import android.view.animation.OvershootInterpolator
 import android.view.View
 import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -1129,41 +1128,55 @@ class RouteWizardActivity : AppCompatActivity() {
             ?: groups.first().keyword
         observeKeyword = keyword
 
-        val tabRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        for (group in groups) {
-            val tab = TextView(this).apply {
-                gravity = Gravity.CENTER
-                textSize = 15f
-                setPadding(dp(14), 0, dp(14), 0)
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)
-                ).apply { marginEnd = dp(6) }
-                LimbusButtonEffects.attachFlameEffectToView(this, dp(6).toFloat())
-                setOnClickListener {
-                    if (observeKeyword != group.keyword) {
-                        observeKeyword = group.keyword
-                        renderObservation()
-                        binding.scrollPackList.scrollTo(0, 0)
-                    }
-                }
-            }
-            observeTabs += group.keyword to tab
-            tabRow.addView(tab)
-        }
-        val tabScroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            overScrollMode = View.OVER_SCROLL_NEVER
+        // 탭은 틀 폭에 맞춰 두 줄로 고르게 나눈다(11개면 6 + 5). 칸 폭은 두 줄 모두 같다.
+        val tabGap = dp(6)
+        val tabCols = (groups.size + 1) / 2
+        val tabBlock = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = dp(10) }
-            addView(tabRow)
         }
-        container.addView(tabScroll)
+        for (start in groups.indices step tabCols) {
+            val tabRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { if (start > 0) topMargin = tabGap }
+            }
+            for (col in 0 until tabCols) {
+                val lp = LinearLayout.LayoutParams(0, dp(36), 1f).apply {
+                    if (col < tabCols - 1) marginEnd = tabGap
+                }
+                val group = groups.getOrNull(start + col)
+                if (group == null) {
+                    tabRow.addView(View(this).also { it.layoutParams = lp })
+                    continue
+                }
+                val tab = TextView(this).apply {
+                    gravity = Gravity.CENTER
+                    textSize = 14f
+                    maxLines = 1
+                    setPadding(0, 0, 0, 0)
+                    layoutParams = lp
+                    LimbusButtonEffects.attachFlameEffectToView(this, dp(6).toFloat())
+                    setOnClickListener {
+                        if (observeKeyword != group.keyword) {
+                            observeKeyword = group.keyword
+                            renderObservation()
+                            binding.scrollPackList.scrollTo(0, 0)
+                        }
+                    }
+                }
+                observeTabs += group.keyword to tab
+                tabRow.addView(tab)
+            }
+            tabBlock.addView(tabRow)
+        }
+        container.addView(tabBlock)
         paintObserveTabs()
-        observeTabs.firstOrNull { it.first == keyword }?.second?.let { active ->
-            tabScroll.post { tabScroll.smoothScrollTo((active.left - dp(24)).coerceAtLeast(0), 0) }
-        }
 
         val gifts = groups.first { it.keyword == keyword }.giftIds
             .mapNotNull { packRepository.getObservationGift(it) }
