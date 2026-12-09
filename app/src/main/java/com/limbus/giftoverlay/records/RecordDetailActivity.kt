@@ -49,7 +49,8 @@ class RecordDetailActivity : AppCompatActivity() {
 
 
         /** 층 카드의 팩 커버 높이(dp) */
-        private const val COVER_HEIGHT_DP = 72f
+        // 72dp 의 2/3. 커버가 기프트 틀보다 커서 층마다 아래가 비었다.
+        private const val COVER_HEIGHT_DP = 48f
 
         /**
          * 인격 그림을 밝게 올리는 세기(0~255).
@@ -179,9 +180,10 @@ class RecordDetailActivity : AppCompatActivity() {
         }
         section.addView(header)
 
+        // 커버와 기프트 틀은 위쪽을 맞춘다
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.TOP
             setPadding(0, (density * 8f).toInt(), 0, 0)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -212,10 +214,10 @@ class RecordDetailActivity : AppCompatActivity() {
         // 틀 높이는 커버에 맞춰, 한 층이 한 덩어리로 읽히게 한다.
         val giftFrame = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
+            // 아이콘은 틀 위쪽부터 쌓는다
+            gravity = Gravity.TOP
             setBackgroundResource(R.drawable.bg_gift_frame)
-            // 틀 아래 2dp 는 그늘 자리다. 그만큼 아래 여백을 더 줘야
-            // 아이콘이 면 한가운데에 놓인다.
+            // 틀 아래 2dp 는 그늘 자리다. 그만큼 아래 여백을 더 준다.
             val p = (density * 8f).toInt()
             setPadding(p, p, p, p + (density * GIFT_FRAME_LIFT_DP).toInt())
             minimumHeight = coverH + (density * GIFT_FRAME_LIFT_DP).toInt()
@@ -235,14 +237,6 @@ class RecordDetailActivity : AppCompatActivity() {
         return section
     }
 
-    /**
-     * 기프트 아이콘을 틀 안에 두 줄로 나눈다.
-     *
-     * 한 줄로 길게 늘어놓으면 커버 옆이 가늘고 길어져서 층이 한 덩어리로
-     * 읽히지 않는다. 아이콘을 절반 크기로 줄이고 개수를 두 줄에 고르게
-     * 나누면 커버와 높이가 맞는 네모 덩어리가 된다. 폭이 모자라면
-     * 들어가는 만큼만 한 줄에 놓고 줄을 더 쓴다.
-     */
     /** 판 시작에 관측으로 가져간 기프트. 층 카드와 같은 틀에 팩 커버 없이 둔다. */
     private fun buildObservedSection(gifts: List<GiftData>): LinearLayout {
         val density = resources.displayMetrics.density
@@ -279,6 +273,14 @@ class RecordDetailActivity : AppCompatActivity() {
         return section
     }
 
+    /**
+     * 기프트 아이콘을 틀 안에 두 줄로 나눈다.
+     *
+     * 한 줄로 길게 늘어놓으면 커버 옆이 가늘고 길어져서 층이 한 덩어리로
+     * 읽히지 않는다. 아이콘을 절반 크기로 줄이고 개수를 두 줄에 고르게
+     * 나누면 커버와 높이가 맞는 네모 덩어리가 된다. 폭이 모자라면
+     * 들어가는 만큼만 한 줄에 놓고 줄을 더 쓴다.
+     */
     private fun layOutGifts(
         frame: LinearLayout,
         giftIds: List<String>,
@@ -314,11 +316,16 @@ class RecordDetailActivity : AppCompatActivity() {
                 }
                 frame.addView(row)
             }
+            // 루트 만들기의 기프트 칸과 같은 인격 그림 금테를 두른다
             val iv = ImageView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).also {
                     if (index % perRow > 0) it.marginStart = gap
                 }
-                setBackgroundColor(0xFF1E1E26.toInt())
+                setBackgroundColor(0x881E1E26.toInt())
+                foreground = IdentityFrameDrawable(density)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                val inset = (density * 2f).toInt()
+                setPadding(inset, inset, inset, inset)
             }
             row?.addView(iv)
 
