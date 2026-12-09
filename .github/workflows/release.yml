@@ -97,13 +97,17 @@ jobs:
           NOTES_FILE="docs/release-notes/${VERSION}.md"
           if [ -f "$NOTES_FILE" ]; then
             NOTES_ARGS=(--notes-file "$NOTES_FILE")
+            EDIT_NOTES_ARGS=(--notes-file "$NOTES_FILE")
           else
             NOTES_ARGS=(--generate-notes)
+            # gh release edit 은 --generate-notes 를 받지 않는다. 노트 파일이 없으면
+            # 이미 있는 릴리스의 본문은 그대로 둔다.
+            EDIT_NOTES_ARGS=()
           fi
 
           if gh release view "$VERSION" >/dev/null 2>&1; then
             echo "릴리스가 이미 있어 갱신합니다: $VERSION"
-            gh release edit "$VERSION" --title "거던바 ${VERSION}" "${NOTES_ARGS[@]}"
+            gh release edit "$VERSION" --title "거던바 ${VERSION}" "${EDIT_NOTES_ARGS[@]}"
             gh release upload "$VERSION" "Geodeonbar-${VERSION}.apk" --clobber
           else
             gh release create "$VERSION" "Geodeonbar-${VERSION}.apk" \
