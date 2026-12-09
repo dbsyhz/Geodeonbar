@@ -6,6 +6,8 @@ on:
     paths:
       - 'app/src/main/assets/LimbusOverlay/packs.json'
       - 'scripts/auto_update_packs.py'
+      - 'scripts/update_observation.py'
+      - 'scripts/validate_assets.py'
   schedule:
     # 매주 목요일 림버스 정기점검 이후 (KST 14:00, 19:00) 자동 체크
     - cron: '0 5,10 * * 4'
@@ -35,13 +37,20 @@ jobs:
       - name: Check and merge new packs, gift icons & pack covers
         run: python scripts/auto_update_packs.py
 
+      - name: Refresh observation E.G.O gift list and icons
+        run: python scripts/update_observation.py
+
+      # 설치된 앱이 main 의 데이터를 바로 받아 가므로, 깨진 데이터는 여기서 멈춘다.
+      - name: Validate data before committing
+        run: python scripts/validate_assets.py
+
       - name: Commit and push updates if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ -n "$(git status --porcelain app/src/main/assets/LimbusOverlay)" ]; then
             git add app/src/main/assets/LimbusOverlay
-            git commit -m "auto-update: refresh Mirror Dungeon packs.json, gift icons and pack covers"
+            git commit -m "auto-update: refresh Mirror Dungeon packs.json, observation gifts, icons and pack covers"
             git push
           else
             echo "No changes to commit."

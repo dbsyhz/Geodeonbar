@@ -1,0 +1,2866 @@
+{
+  "version": 1,
+  "season": 8,
+  "max_select": 3,
+  "starlight_costs": [
+    70,
+    160,
+    270
+  ],
+  "groups": [
+    {
+      "keyword": "None",
+      "label": "범용",
+      "gifts": [
+        "9002",
+        "9004",
+        "9010",
+        "9017",
+        "9021",
+        "9028",
+        "9035",
+        "9040",
+        "9732",
+        "9762",
+        "9225",
+        "9006",
+        "9007",
+        "9025",
+        "9026",
+        "9036",
+        "9037",
+        "9039",
+        "9077",
+        "9078",
+        "9079",
+        "9080",
+        "9153",
+        "9185",
+        "9186",
+        "9187",
+        "9414",
+        "9423",
+        "9427",
+        "9435",
+        "9439",
+        "9707",
+        "9712",
+        "9723",
+        "9733",
+        "9751",
+        "9753",
+        "9755",
+        "9757",
+        "9801",
+        "9810",
+        "9811",
+        "9769",
+        "9760",
+        "9813",
+        "9826",
+        "9266",
+        "9285",
+        "9011",
+        "9014",
+        "9022",
+        "9038",
+        "9058",
+        "9067",
+        "9068",
+        "9076",
+        "9154",
+        "9188",
+        "9189",
+        "9190",
+        "9191",
+        "9419",
+        "9420",
+        "9431",
+        "9433",
+        "9703",
+        "9705",
+        "9711",
+        "9727",
+        "9748",
+        "9749",
+        "9763",
+        "9766",
+        "9778",
+        "9779",
+        "9781",
+        "9794",
+        "9805",
+        "9219",
+        "9273",
+        "9276",
+        "9284",
+        "9302",
+        "9292"
+      ]
+    },
+    {
+      "keyword": "Combustion",
+      "label": "화상",
+      "gifts": [
+        "9003",
+        "9087",
+        "9101",
+        "9102",
+        "9001",
+        "9009",
+        "9034",
+        "9103",
+        "9155",
+        "9156",
+        "9819",
+        "9053",
+        "9071",
+        "9104",
+        "9701",
+        "9772",
+        "9774",
+        "9776",
+        "9215",
+        "9240",
+        "9243",
+        "9282"
+      ]
+    },
+    {
+      "keyword": "Laceration",
+      "label": "출혈",
+      "gifts": [
+        "9008",
+        "9089",
+        "9106",
+        "9107",
+        "9192",
+        "9005",
+        "9020",
+        "9029",
+        "9108",
+        "9159",
+        "9413",
+        "9415",
+        "9704",
+        "9739",
+        "9744",
+        "9205",
+        "9222",
+        "9223",
+        "9237",
+        "9262",
+        "9268",
+        "9275",
+        "9042",
+        "9048",
+        "9109",
+        "9160",
+        "9404",
+        "9437",
+        "9438",
+        "9714",
+        "9842",
+        "9843",
+        "9206",
+        "9221",
+        "9234",
+        "9236"
+      ]
+    },
+    {
+      "keyword": "Vibration",
+      "label": "진동",
+      "gifts": [
+        "9016",
+        "9031",
+        "9112",
+        "9163",
+        "9706",
+        "9759",
+        "9015",
+        "9044",
+        "9086",
+        "9113",
+        "9114",
+        "9164",
+        "9165",
+        "9407",
+        "9721",
+        "9722",
+        "9724",
+        "9725",
+        "9812",
+        "9820",
+        "9298",
+        "9024",
+        "9091",
+        "9111",
+        "9115",
+        "9726",
+        "9814",
+        "9214",
+        "9286",
+        "9299"
+      ]
+    },
+    {
+      "keyword": "Burst",
+      "label": "파열",
+      "gifts": [
+        "9013",
+        "9018",
+        "9064",
+        "9118",
+        "9047",
+        "9093",
+        "9117",
+        "9119",
+        "9168",
+        "9169",
+        "9403",
+        "9787",
+        "9788",
+        "9822",
+        "9823",
+        "9824",
+        "9271",
+        "9023",
+        "9033",
+        "9120",
+        "9702",
+        "9708",
+        "9773",
+        "9775",
+        "9777",
+        "9790",
+        "9803",
+        "9244"
+      ]
+    },
+    {
+      "keyword": "Sinking",
+      "label": "침잠",
+      "gifts": [
+        "9049",
+        "9074",
+        "9122",
+        "9123",
+        "9172",
+        "9041",
+        "9054",
+        "9061",
+        "9124",
+        "9173",
+        "9174",
+        "9408",
+        "9409",
+        "9746",
+        "9747",
+        "9806",
+        "9059",
+        "9095",
+        "9125",
+        "9432",
+        "9750",
+        "9807",
+        "9817",
+        "9217",
+        "9233",
+        "9238",
+        "9261"
+      ]
+    },
+    {
+      "keyword": "Breath",
+      "label": "호흡",
+      "gifts": [
+        "9063",
+        "9097",
+        "9127",
+        "9128",
+        "9709",
+        "9046",
+        "9051",
+        "9066",
+        "9129",
+        "9177",
+        "9178",
+        "9429",
+        "9710",
+        "9770",
+        "9226",
+        "9056",
+        "9073",
+        "9130",
+        "9715",
+        "9771",
+        "9804",
+        "9218",
+        "9274"
+      ]
+    },
+    {
+      "keyword": "Charge",
+      "label": "충전",
+      "gifts": [
+        "9062",
+        "9069",
+        "9132",
+        "9133",
+        "9043",
+        "9052",
+        "9057",
+        "9134",
+        "9181",
+        "9182",
+        "9736",
+        "9737",
+        "9738",
+        "9745",
+        "9802",
+        "9808",
+        "9840",
+        "9290",
+        "9291",
+        "9072",
+        "9099",
+        "9135",
+        "9734",
+        "9735",
+        "9809",
+        "9818",
+        "9245",
+        "9260",
+        "9287",
+        "9289",
+        "9288"
+      ]
+    },
+    {
+      "keyword": "Slash",
+      "label": "참격",
+      "gifts": [
+        "9137",
+        "9138",
+        "9193",
+        "9279",
+        "9032",
+        "9139",
+        "9140",
+        "9194",
+        "9277",
+        "9278",
+        "9141",
+        "9195",
+        "9713",
+        "9716",
+        "9782",
+        "9791",
+        "9821"
+      ]
+    },
+    {
+      "keyword": "Penetrate",
+      "label": "관통",
+      "gifts": [
+        "9019",
+        "9143",
+        "9197",
+        "9030",
+        "9144",
+        "9145",
+        "9198",
+        "9300",
+        "9146",
+        "9199",
+        "9767",
+        "9768",
+        "9297",
+        "9293"
+      ]
+    },
+    {
+      "keyword": "Hit",
+      "label": "타격",
+      "gifts": [
+        "9148",
+        "9201",
+        "9210",
+        "9012",
+        "9027",
+        "9149",
+        "9150",
+        "9202",
+        "9786",
+        "9269",
+        "9151",
+        "9203",
+        "9789",
+        "9220",
+        "9265"
+      ]
+    }
+  ],
+  "gifts": [
+    {
+      "id": "9002",
+      "name": "도착증",
+      "name_en": "Perversion",
+      "tier": 1,
+      "icon": "icons/egogift_9002.png"
+    },
+    {
+      "id": "9004",
+      "name": "혈액 포집팩",
+      "name_en": "Phlebotomy Pack",
+      "tier": 1,
+      "icon": "icons/egogift_9004.png"
+    },
+    {
+      "id": "9010",
+      "name": "블러디 가젯",
+      "name_en": "Bloody Gadget",
+      "tier": 1,
+      "icon": "icons/egogift_9010.png"
+    },
+    {
+      "id": "9017",
+      "name": "문자 석판",
+      "name_en": "Lithograph",
+      "tier": 1,
+      "icon": "icons/egogift_9017.png"
+    },
+    {
+      "id": "9021",
+      "name": "쪽빛 지포라이터",
+      "name_en": "Blue Zippo Lighter",
+      "tier": 1,
+      "icon": "icons/egogift_9021.png"
+    },
+    {
+      "id": "9028",
+      "name": "편견",
+      "name_en": "Prejudice",
+      "tier": 1,
+      "icon": "icons/egogift_9028.png"
+    },
+    {
+      "id": "9035",
+      "name": "저주 인형",
+      "name_en": "Voodoo Doll",
+      "tier": 1,
+      "icon": "icons/egogift_9035.png"
+    },
+    {
+      "id": "9040",
+      "name": "내일의 운세",
+      "name_en": "Tomorrow’s Fortune",
+      "tier": 1,
+      "icon": "icons/egogift_9040.png"
+    },
+    {
+      "id": "9732",
+      "name": "일반석 할인 바우처",
+      "name_en": "Economy Class Discount Voucher",
+      "tier": 1,
+      "icon": "icons/일반석 할인 바우처.png",
+      "pack_gift_id": "gift_0a8ee5d4"
+    },
+    {
+      "id": "9762",
+      "name": "포장용 상자",
+      "name_en": "Packaging Box",
+      "tier": 1,
+      "icon": "icons/포장용 상자.png",
+      "pack_gift_id": "gift_41b7d6f6"
+    },
+    {
+      "id": "9225",
+      "name": "거미줄",
+      "name_en": "The Spider's Thread",
+      "tier": 1,
+      "icon": "icons/거미줄.png",
+      "pack_gift_id": "gift_73dd9ea4"
+    },
+    {
+      "id": "9006",
+      "name": "커피와 종이학",
+      "name_en": "Coffee and Cranes",
+      "tier": 2,
+      "icon": "icons/egogift_9006.png"
+    },
+    {
+      "id": "9007",
+      "name": "주홍 나방떼",
+      "name_en": "Eclipse of Scarlet Moths",
+      "tier": 2,
+      "icon": "icons/egogift_9007.png"
+    },
+    {
+      "id": "9025",
+      "name": "잿빛 코트",
+      "name_en": "Grey Coat",
+      "tier": 2,
+      "icon": "icons/egogift_9025.png"
+    },
+    {
+      "id": "9026",
+      "name": "대기만성형 타투",
+      "name_en": "Late-bloomer’s Tattoo",
+      "tier": 2,
+      "icon": "icons/egogift_9026.png"
+    },
+    {
+      "id": "9036",
+      "name": "카르밀라",
+      "name_en": "Carmilla",
+      "tier": 2,
+      "icon": "icons/egogift_9036.png"
+    },
+    {
+      "id": "9037",
+      "name": "플라스크 속의 아이",
+      "name_en": "Child within a Flask",
+      "tier": 2,
+      "icon": "icons/egogift_9037.png"
+    },
+    {
+      "id": "9039",
+      "name": "귀로",
+      "name_en": "Homeward",
+      "tier": 2,
+      "icon": "icons/egogift_9039.png"
+    },
+    {
+      "id": "9077",
+      "name": "진통제",
+      "name_en": "Painkiller",
+      "tier": 2,
+      "icon": "icons/egogift_9077.png"
+    },
+    {
+      "id": "9078",
+      "name": "게걸스러운 망치",
+      "name_en": "Voracious Hammer",
+      "tier": 2,
+      "icon": "icons/egogift_9078.png"
+    },
+    {
+      "id": "9079",
+      "name": "황금색 항아리",
+      "name_en": "Golden Urn",
+      "tier": 2,
+      "icon": "icons/egogift_9079.png"
+    },
+    {
+      "id": "9080",
+      "name": "생존의 이정표",
+      "name_en": "Milepost of Survival",
+      "tier": 2,
+      "icon": "icons/egogift_9080.png"
+    },
+    {
+      "id": "9153",
+      "name": "오라클",
+      "name_en": "Oracle",
+      "tier": 2,
+      "icon": "icons/egogift_9153.png"
+    },
+    {
+      "id": "9185",
+      "name": "리베이트 토큰",
+      "name_en": "Rebate Token",
+      "tier": 2,
+      "icon": "icons/egogift_9185.png"
+    },
+    {
+      "id": "9186",
+      "name": "신상품 팜플렛",
+      "name_en": "New Release Pamphlet",
+      "tier": 2,
+      "icon": "icons/egogift_9186.png"
+    },
+    {
+      "id": "9187",
+      "name": "특별 카탈로그",
+      "name_en": "Special Catalogue",
+      "tier": 2,
+      "icon": "icons/egogift_9187.png"
+    },
+    {
+      "id": "9414",
+      "name": "핏빛 갈기",
+      "name_en": "Blood-red Mane",
+      "tier": 2,
+      "icon": "icons/핏빛 갈기.png",
+      "pack_gift_id": "gift_3576107a"
+    },
+    {
+      "id": "9423",
+      "name": "깨진 안경",
+      "name_en": "Broken Glasses",
+      "tier": 2,
+      "icon": "icons/깨진 안경.png",
+      "pack_gift_id": "gift_8bed4239"
+    },
+    {
+      "id": "9427",
+      "name": "마을을 지킬 작살",
+      "name_en": "Town-protecting Harpoon",
+      "tier": 2,
+      "icon": "icons/마을을 지킬 작살.png",
+      "pack_gift_id": "gift_34cc156c"
+    },
+    {
+      "id": "9435",
+      "name": "버틀러식 포박술",
+      "name_en": "Butler Style Binding Arts",
+      "tier": 2,
+      "icon": "icons/버틀러식 포박술.png",
+      "pack_gift_id": "gift_383630d5"
+    },
+    {
+      "id": "9439",
+      "name": "먹어치우는 큐브",
+      "name_en": "Devouring Cube",
+      "tier": 2,
+      "icon": "icons/먹어치우는 큐브.png",
+      "pack_gift_id": "gift_2f3c5011"
+    },
+    {
+      "id": "9707",
+      "name": "반짝이는 폐품",
+      "name_en": "Twinkling Scrap",
+      "tier": 2,
+      "icon": "icons/반짝이는 폐품.png",
+      "pack_gift_id": "gift_550ae1a2"
+    },
+    {
+      "id": "9712",
+      "name": "검은 장부",
+      "name_en": "Black Ledger",
+      "tier": 2,
+      "icon": "icons/검은 장부.png",
+      "pack_gift_id": "gift_bd42f052"
+    },
+    {
+      "id": "9723",
+      "name": "경고장",
+      "name_en": "Warning Notice",
+      "tier": 2,
+      "icon": "icons/경고장.png",
+      "pack_gift_id": "gift_5790a037"
+    },
+    {
+      "id": "9733",
+      "name": "아이스크림 통조림",
+      "name_en": "Canned Ice Cream",
+      "tier": 2,
+      "icon": "icons/아이스크림 통조림.png",
+      "pack_gift_id": "gift_59b7b6ea"
+    },
+    {
+      "id": "9751",
+      "name": "뱀 허물",
+      "name_en": "Snake Slough",
+      "tier": 2,
+      "icon": "icons/뱀 허물.png",
+      "pack_gift_id": "gift_610373fd"
+    },
+    {
+      "id": "9753",
+      "name": "메트로놈",
+      "name_en": "Metronome",
+      "tier": 2,
+      "icon": "icons/메트로놈.png",
+      "pack_gift_id": "gift_8acc224e"
+    },
+    {
+      "id": "9755",
+      "name": "경멸의 시선의 경멸",
+      "name_en": "Contempt of the Gaze of Contempt",
+      "tier": 2,
+      "icon": "icons/경멸의 시선의 경멸.png",
+      "pack_gift_id": "gift_69245ca0"
+    },
+    {
+      "id": "9757",
+      "name": "대양전 접지 플러그",
+      "name_en": "Anti-Ovine Grounding Plug",
+      "tier": 2,
+      "icon": "icons/대양전 접지 플러그.png",
+      "pack_gift_id": "gift_17ed37c5"
+    },
+    {
+      "id": "9801",
+      "name": "강인환",
+      "name_en": "Tenacity Bolus",
+      "tier": 2,
+      "icon": "icons/강인환.png",
+      "pack_gift_id": "gift_ec7229fc"
+    },
+    {
+      "id": "9810",
+      "name": "트라우마 방지장",
+      "name_en": "Trauma Shield",
+      "tier": 2,
+      "icon": "icons/트라우마 방지장.png",
+      "pack_gift_id": "gift_8db4cc86"
+    },
+    {
+      "id": "9811",
+      "name": "가치처분",
+      "name_en": "Value Disposal",
+      "tier": 2,
+      "icon": "icons/가치처분.png",
+      "pack_gift_id": "gift_3f7e569d"
+    },
+    {
+      "id": "9769",
+      "name": "신속한 지휘",
+      "name_en": "Swift Command",
+      "tier": 2,
+      "icon": "icons/신속한 지휘.png",
+      "pack_gift_id": "gift_3ddbd1db"
+    },
+    {
+      "id": "9760",
+      "name": "불 꺼진 촛대",
+      "name_en": "Snuffed Candlestick",
+      "tier": 2,
+      "icon": "icons/불 꺼진 촛대.png",
+      "pack_gift_id": "gift_92f16942"
+    },
+    {
+      "id": "9813",
+      "name": "긴급 부여형 수사관 배지",
+      "name_en": "Emergency Investigator Badge",
+      "tier": 2,
+      "icon": "icons/긴급 부여형 수사관 배지.png",
+      "pack_gift_id": "gift_b237854f"
+    },
+    {
+      "id": "9826",
+      "name": "소흥주",
+      "name_en": "Shaoxing Wine",
+      "tier": 2,
+      "icon": "icons/소흥주.png",
+      "pack_gift_id": "gift_8d71dcc1"
+    },
+    {
+      "id": "9266",
+      "name": "텅 빈 새장",
+      "name_en": "Unoccupied Birdcage",
+      "tier": 2,
+      "icon": "icons/텅 빈 새장.png",
+      "pack_gift_id": "gift_e1918c17"
+    },
+    {
+      "id": "9285",
+      "name": "Soda Pop",
+      "name_en": "Soda Pop",
+      "tier": 2,
+      "icon": "icons/egogift_9285.png",
+      "name_missing_ko": true
+    },
+    {
+      "id": "9011",
+      "name": "여우비",
+      "name_en": "Sunshower",
+      "tier": 3,
+      "icon": "icons/egogift_9011.png"
+    },
+    {
+      "id": "9014",
+      "name": "녹슨 기념 주화",
+      "name_en": "Rusty Commemorative Coin",
+      "tier": 3,
+      "icon": "icons/egogift_9014.png"
+    },
+    {
+      "id": "9022",
+      "name": "환상통",
+      "name_en": "Phantom Pain",
+      "tier": 3,
+      "icon": "icons/egogift_9022.png"
+    },
+    {
+      "id": "9038",
+      "name": "환상 사냥",
+      "name_en": "Illusory Hunt",
+      "tier": 3,
+      "icon": "icons/egogift_9038.png"
+    },
+    {
+      "id": "9058",
+      "name": "디스크 파편",
+      "name_en": "Disk Fragment",
+      "tier": 3,
+      "icon": "icons/egogift_9058.png"
+    },
+    {
+      "id": "9067",
+      "name": "특별 계약",
+      "name_en": "Special Contract",
+      "tier": 3,
+      "icon": "icons/egogift_9067.png"
+    },
+    {
+      "id": "9068",
+      "name": "성대한 환대",
+      "name_en": "Grand Welcome",
+      "tier": 3,
+      "icon": "icons/egogift_9068.png"
+    },
+    {
+      "id": "9076",
+      "name": "휴대용 구급상자",
+      "name_en": "First-aid Kit",
+      "tier": 3,
+      "icon": "icons/egogift_9076.png"
+    },
+    {
+      "id": "9154",
+      "name": "강요된 무게",
+      "name_en": "Imposed Weight",
+      "tier": 3,
+      "icon": "icons/egogift_9154.png"
+    },
+    {
+      "id": "9188",
+      "name": "사전 예약 할인권",
+      "name_en": "Pre-order Discount",
+      "tier": 3,
+      "icon": "icons/egogift_9188.png"
+    },
+    {
+      "id": "9189",
+      "name": "리뉴얼 굿즈",
+      "name_en": "Renewed Merch",
+      "tier": 3,
+      "icon": "icons/egogift_9189.png"
+    },
+    {
+      "id": "9190",
+      "name": "체험형 플랜 가이드",
+      "name_en": "Trial Plan Guide",
+      "tier": 3,
+      "icon": "icons/egogift_9190.png"
+    },
+    {
+      "id": "9191",
+      "name": "프레스티지 카드",
+      "name_en": "Prestige Card",
+      "tier": 3,
+      "icon": "icons/egogift_9191.png"
+    },
+    {
+      "id": "9419",
+      "name": "생강꽃 가지",
+      "name_en": "Spicebush Branch",
+      "tier": 3,
+      "icon": "icons/생강꽃 가지.png",
+      "pack_gift_id": "gift_77028613"
+    },
+    {
+      "id": "9420",
+      "name": "만화경",
+      "name_en": "Kaleidoscope",
+      "tier": 3,
+      "icon": "icons/만화경.png",
+      "pack_gift_id": "gift_9ad3841f"
+    },
+    {
+      "id": "9431",
+      "name": "부서진 바이올린",
+      "name_en": "Broken Violin",
+      "tier": 3,
+      "icon": "icons/부서진 바이올린.png",
+      "pack_gift_id": "gift_94c279e0"
+    },
+    {
+      "id": "9433",
+      "name": "치프 버틀러의 비급서",
+      "name_en": "Chief Butler's Secret Arts",
+      "tier": 3,
+      "icon": "icons/치프 버틀러의 비급서.png",
+      "pack_gift_id": "gift_591a8dc0"
+    },
+    {
+      "id": "9703",
+      "name": "탱고 닭양념장",
+      "name_en": "Tango Marinade",
+      "tier": 3,
+      "icon": "icons/탱고 닭양념장.png",
+      "pack_gift_id": "gift_5eb8a8ea"
+    },
+    {
+      "id": "9705",
+      "name": "날카로운 실과 바늘",
+      "name_en": "Sharp Needle & Thread",
+      "tier": 3,
+      "icon": "icons/날카로운 실과 바늘.png",
+      "pack_gift_id": "gift_d1b10dc0"
+    },
+    {
+      "id": "9711",
+      "name": "슬픈 봉제인형",
+      "name_en": "Sad Plushie",
+      "tier": 3,
+      "icon": "icons/슬픈 봉제인형.png",
+      "pack_gift_id": "gift_af8c799b"
+    },
+    {
+      "id": "9727",
+      "name": "선불 시간 영수증",
+      "name_en": "Prepaid Time Receipt",
+      "tier": 3,
+      "icon": "icons/선불 시간 영수증.png",
+      "pack_gift_id": "gift_c2beb02c"
+    },
+    {
+      "id": "9748",
+      "name": "고초",
+      "name_en": "Hardship",
+      "tier": 3,
+      "icon": "icons/고초.png",
+      "pack_gift_id": "gift_3f7dec8f"
+    },
+    {
+      "id": "9749",
+      "name": "가시나무 관",
+      "name_en": "Crown of Thorns",
+      "tier": 3,
+      "icon": "icons/가시나무 관.png",
+      "pack_gift_id": "gift_86d79b6d"
+    },
+    {
+      "id": "9763",
+      "name": "포장용 끈",
+      "name_en": "Packaging Ribbon",
+      "tier": 3,
+      "icon": "icons/포장용 끈.png",
+      "pack_gift_id": "gift_ea4ca427"
+    },
+    {
+      "id": "9766",
+      "name": "묵시적 계약 갱신",
+      "name_en": "Implicit Contract Renewal",
+      "tier": 3,
+      "icon": "icons/묵시적 계약 갱신.png",
+      "pack_gift_id": "gift_de0ec436"
+    },
+    {
+      "id": "9778",
+      "name": "통상 작전용 장비",
+      "name_en": "Regular Operational Gear",
+      "tier": 3,
+      "icon": "icons/통상 작전용 장비.png",
+      "pack_gift_id": "gift_e4af2e90"
+    },
+    {
+      "id": "9779",
+      "name": "작전 승인 카드",
+      "name_en": "Operation Authorization Card",
+      "tier": 3,
+      "icon": "icons/작전 승인 카드.png",
+      "pack_gift_id": "gift_f5889be8"
+    },
+    {
+      "id": "9781",
+      "name": "원목 술잔",
+      "name_en": "Hardwood Liquor Cup",
+      "tier": 3,
+      "icon": "icons/원목 술잔.png",
+      "pack_gift_id": "gift_56e62351"
+    },
+    {
+      "id": "9794",
+      "name": "찰랑이는 연료통",
+      "name_en": "Swishing Fuel Tank",
+      "tier": 3,
+      "icon": "icons/찰랑이는 연료통.png",
+      "pack_gift_id": "gift_749547ad"
+    },
+    {
+      "id": "9805",
+      "name": "잿빛 별자리의 가호",
+      "name_en": "Ashen Constellation's Blessing",
+      "tier": 3,
+      "icon": "icons/잿빛 별자리의 가호.png",
+      "pack_gift_id": "gift_f709fc57"
+    },
+    {
+      "id": "9219",
+      "name": "만능 도구",
+      "name_en": "Omni-tool",
+      "tier": 3,
+      "icon": "icons/만능 도구.png",
+      "pack_gift_id": "gift_dffdff48"
+    },
+    {
+      "id": "9273",
+      "name": "붉게 얽힌 거미집",
+      "name_en": "Spiderweb Entangled in Red",
+      "tier": 3,
+      "icon": "icons/붉게 얽힌 거미집.png",
+      "pack_gift_id": "gift_8d583663"
+    },
+    {
+      "id": "9276",
+      "name": "백자연적",
+      "name_en": "Baekja Water Dropper",
+      "tier": 3,
+      "icon": "icons/백자연적.png",
+      "pack_gift_id": "gift_120548ea"
+    },
+    {
+      "id": "9284",
+      "name": "Out-of-style Rouge Clothing",
+      "name_en": "Out-of-style Rouge Clothing",
+      "tier": 3,
+      "icon": "icons/egogift_9284.png",
+      "name_missing_ko": true
+    },
+    {
+      "id": "9302",
+      "name": "The Measure of Frost",
+      "name_en": "The Measure of Frost",
+      "tier": 3,
+      "icon": "icons/egogift_9302.png",
+      "name_missing_ko": true
+    },
+    {
+      "id": "9292",
+      "name": "Role Model",
+      "name_en": "Role Model",
+      "tier": 3,
+      "icon": "icons/egogift_9292.png",
+      "name_missing_ko": true
+    },
+    {
+      "id": "9003",
+      "name": "재에서 재로",
+      "name_en": "Ashes to Ashes",
+      "tier": 1,
+      "icon": "icons/egogift_9003.png"
+    },
+    {
+      "id": "9087",
+      "name": "타오르는 지성",
+      "name_en": "Burning Intellect",
+      "tier": 1,
+      "icon": "icons/egogift_9087.png"
+    },
+    {
+      "id": "9101",
+      "name": "융해된 파라핀",
+      "name_en": "Melted Paraffin",
+      "tier": 1,
+      "icon": "icons/egogift_9101.png"
+    },
+    {
+      "id": "9102",
+      "name": "편광",
+      "name_en": "Polarization",
+      "tier": 1,
+      "icon": "icons/egogift_9102.png"
+    },
+    {
+      "id": "9001",
+      "name": "지옥나비의 꿈",
+      "name_en": "Hellterfly’s Dream",
+      "tier": 2,
+      "icon": "icons/egogift_9001.png"
+    },
+    {
+      "id": "9009",
+      "name": "작열우모",
+      "name_en": "Fiery Down",
+      "tier": 2,
+      "icon": "icons/egogift_9009.png"
+    },
+    {
+      "id": "9034",
+      "name": "일점타격논리회로",
+      "name_en": "Pinpoint Logic Circuit",
+      "tier": 2,
+      "icon": "icons/egogift_9034.png"
+    },
+    {
+      "id": "9103",
+      "name": "울화통",
+      "name_en": "Pain of Stifled Rage",
+      "tier": 2,
+      "icon": "icons/egogift_9103.png"
+    },
+    {
+      "id": "9155",
+      "name": "만 년 동안 끓는 솥",
+      "name_en": "Decamillennial Stewpot",
+      "tier": 2,
+      "icon": "icons/egogift_9155.png"
+    },
+    {
+      "id": "9156",
+      "name": "만년 화롯불",
+      "name_en": "Decamillennial Hearthflame",
+      "tier": 2,
+      "icon": "icons/egogift_9156.png"
+    },
+    {
+      "id": "9819",
+      "name": "혈염도",
+      "name_en": "Bloodflame Sword",
+      "tier": 2,
+      "icon": "icons/혈염도.png",
+      "pack_gift_id": "gift_8633c5f8"
+    },
+    {
+      "id": "9053",
+      "name": "먼지에서 먼지로",
+      "name_en": "Dust to Dust",
+      "tier": 3,
+      "icon": "icons/egogift_9053.png"
+    },
+    {
+      "id": "9071",
+      "name": "그을린 원반",
+      "name_en": "Charred Disk",
+      "tier": 3,
+      "icon": "icons/egogift_9071.png"
+    },
+    {
+      "id": "9104",
+      "name": "불빛꽃",
+      "name_en": "Ardent Flower",
+      "tier": 3,
+      "icon": "icons/egogift_9104.png"
+    },
+    {
+      "id": "9701",
+      "name": "뜨거운 육즙 다리살",
+      "name_en": "Hot ‘n Juicy Drumstick",
+      "tier": 3,
+      "icon": "icons/뜨거운 육즙 다리살.png",
+      "pack_gift_id": "gift_01cae915"
+    },
+    {
+      "id": "9772",
+      "name": "점화 장갑",
+      "name_en": "Combustion Gloves",
+      "tier": 3,
+      "icon": "icons/점화 장갑.png",
+      "pack_gift_id": "gift_6b2f720b"
+    },
+    {
+      "id": "9774",
+      "name": "재점화 플러그",
+      "name_en": "Re-ignition Plug",
+      "tier": 3,
+      "icon": "icons/재점화 플러그.png",
+      "pack_gift_id": "gift_0db11b3c"
+    },
+    {
+      "id": "9776",
+      "name": "잔불",
+      "name_en": "Embers",
+      "tier": 3,
+      "icon": "icons/잔불.png",
+      "pack_gift_id": "gift_253f4fe1"
+    },
+    {
+      "id": "9215",
+      "name": "붉은색 넥타이",
+      "name_en": "Red Necktie",
+      "tier": 3,
+      "icon": "icons/붉은색 넥타이.png",
+      "pack_gift_id": "gift_62371964"
+    },
+    {
+      "id": "9240",
+      "name": "로열 젤리 퍼퓸",
+      "name_en": "Royal Jelly Perfume",
+      "tier": 3,
+      "icon": "icons/로열 젤리 퍼퓸.png",
+      "pack_gift_id": "gift_518615f9"
+    },
+    {
+      "id": "9243",
+      "name": "시험 추출 : 홍염살",
+      "name_en": "Trial Extraction : A.B.S",
+      "tier": 3,
+      "icon": "icons/시험 추출 _ 홍염살.png",
+      "pack_gift_id": "gift_f7ebcbae"
+    },
+    {
+      "id": "9282",
+      "name": "날개 모양 양초",
+      "name_en": "Wing-shaped Waxen Candle",
+      "tier": 3,
+      "icon": "icons/날개 모양 양초.png",
+      "pack_gift_id": "gift_bebee46f"
+    },
+    {
+      "id": "9008",
+      "name": "늘어붙은 쇠말뚝",
+      "name_en": "Grimy Iron Stake",
+      "tier": 1,
+      "icon": "icons/egogift_9008.png"
+    },
+    {
+      "id": "9089",
+      "name": "녹슨 입마개",
+      "name_en": "Rusted Muzzle",
+      "tier": 1,
+      "icon": "icons/egogift_9089.png"
+    },
+    {
+      "id": "9106",
+      "name": "억류된 찬송",
+      "name_en": "Arrested Hymn",
+      "tier": 1,
+      "icon": "icons/egogift_9106.png"
+    },
+    {
+      "id": "9107",
+      "name": "옭아맨 타래",
+      "name_en": "Tangled Bundle",
+      "tier": 1,
+      "icon": "icons/egogift_9107.png"
+    },
+    {
+      "id": "9192",
+      "name": "덧붙인 반창고",
+      "name_en": "Layered Bandages",
+      "tier": 1,
+      "icon": "icons/egogift_9192.png"
+    },
+    {
+      "id": "9005",
+      "name": "상처붙이",
+      "name_en": "Wound Clerid",
+      "tier": 2,
+      "icon": "icons/egogift_9005.png"
+    },
+    {
+      "id": "9020",
+      "name": "흰 목화",
+      "name_en": "White Gossypium",
+      "tier": 2,
+      "icon": "icons/egogift_9020.png"
+    },
+    {
+      "id": "9029",
+      "name": "작고 나쁠 인형",
+      "name_en": "Little and To-be-Naughty Plushie",
+      "tier": 2,
+      "icon": "icons/egogift_9029.png"
+    },
+    {
+      "id": "9108",
+      "name": "경외심",
+      "name_en": "Awe",
+      "tier": 2,
+      "icon": "icons/egogift_9108.png"
+    },
+    {
+      "id": "9159",
+      "name": "밀라르카",
+      "name_en": "Millarca",
+      "tier": 2,
+      "icon": "icons/egogift_9159.png"
+    },
+    {
+      "id": "9413",
+      "name": "못과 망치의 책",
+      "name_en": "Nagel und Hammer Scriptures",
+      "tier": 2,
+      "icon": "icons/못과 망치의 책.png",
+      "pack_gift_id": "gift_3dcecb2c"
+    },
+    {
+      "id": "9415",
+      "name": "불결함",
+      "name_en": "Squalidity",
+      "tier": 2,
+      "icon": "icons/불결함.png",
+      "pack_gift_id": "gift_29e4cfc4"
+    },
+    {
+      "id": "9704",
+      "name": "오염된 실과 바늘",
+      "name_en": "Contaminated Needle & Thread",
+      "tier": 2,
+      "icon": "icons/오염된 실과 바늘.png",
+      "pack_gift_id": "gift_4c883b11"
+    },
+    {
+      "id": "9739",
+      "name": "결정화된 혈액",
+      "name_en": "Crystallized Blood",
+      "tier": 2,
+      "icon": "icons/결정화된 혈액.png",
+      "pack_gift_id": "gift_8a793013"
+    },
+    {
+      "id": "9744",
+      "name": "치사랑",
+      "name_en": "Filial Love",
+      "tier": 2,
+      "icon": "icons/치사랑.png",
+      "pack_gift_id": "gift_9b6f6c0f"
+    },
+    {
+      "id": "9205",
+      "name": "전혈 플라스크",
+      "name_en": "WB Flask",
+      "tier": 2,
+      "icon": "icons/egogift_9205.png"
+    },
+    {
+      "id": "9222",
+      "name": "새하얀 캔버스",
+      "name_en": "Pure-white Canvas",
+      "tier": 2,
+      "icon": "icons/새하얀 캔버스.png",
+      "pack_gift_id": "gift_abc9cd25"
+    },
+    {
+      "id": "9223",
+      "name": "범작",
+      "name_en": "Average Artwork",
+      "tier": 2,
+      "icon": "icons/범작.png",
+      "pack_gift_id": "gift_cdfb1e57"
+    },
+    {
+      "id": "9237",
+      "name": "워킹 베이스",
+      "name_en": "Walking Bass",
+      "tier": 2,
+      "icon": "icons/워킹 베이스.png",
+      "pack_gift_id": "gift_7efd8885"
+    },
+    {
+      "id": "9262",
+      "name": "모든 것의 뼈대",
+      "name_en": "Universal Skeleton",
+      "tier": 2,
+      "icon": "icons/모든 것의 뼈대.png",
+      "pack_gift_id": "gift_d1040d1c"
+    },
+    {
+      "id": "9268",
+      "name": "모든 것의 본능",
+      "name_en": "Universal Instinct",
+      "tier": 2,
+      "icon": "icons/모든 것의 본능.png",
+      "pack_gift_id": "gift_14c46951"
+    },
+    {
+      "id": "9275",
+      "name": "N사 고정팀 가방",
+      "name_en": "N Corp. Service des Clous Briefcase",
+      "tier": 2,
+      "icon": "icons/N사 고정팀 가방.png",
+      "pack_gift_id": "gift_a97f9b3e"
+    },
+    {
+      "id": "9042",
+      "name": "연기와 철조망",
+      "name_en": "Smokes and Wires",
+      "tier": 3,
+      "icon": "icons/egogift_9042.png"
+    },
+    {
+      "id": "9048",
+      "name": "녹슨 커터 나이프",
+      "name_en": "Rusted Cutting Knife",
+      "tier": 3,
+      "icon": "icons/egogift_9048.png"
+    },
+    {
+      "id": "9109",
+      "name": "안식처",
+      "name_en": "Respite",
+      "tier": 3,
+      "icon": "icons/egogift_9109.png"
+    },
+    {
+      "id": "9160",
+      "name": "찢어진 피주머니",
+      "name_en": "Ruptured Blood Sac",
+      "tier": 3,
+      "icon": "icons/egogift_9160.png"
+    },
+    {
+      "id": "9404",
+      "name": "갇힌 구더기",
+      "name_en": "Contained Maggots",
+      "tier": 3,
+      "icon": "icons/갇힌 구더기.png",
+      "pack_gift_id": "gift_98b17d55"
+    },
+    {
+      "id": "9437",
+      "name": "라만차랜드 자유이용권",
+      "name_en": "La Manchaland All-day Pass",
+      "tier": 3,
+      "icon": "icons/라만차랜드 자유이용권.png",
+      "pack_gift_id": "gift_a47be6d4"
+    },
+    {
+      "id": "9438",
+      "name": "승리의 증표",
+      "name_en": "Token of Victory",
+      "tier": 3,
+      "icon": "icons/승리의 증표.png",
+      "pack_gift_id": "gift_991c092e"
+    },
+    {
+      "id": "9714",
+      "name": "조각난 칼날",
+      "name_en": "Fractured Blade",
+      "tier": 3,
+      "icon": "icons/조각난 칼날.png",
+      "pack_gift_id": "gift_4bb007b7"
+    },
+    {
+      "id": "9842",
+      "name": "피로 된 살점, 살점으로 된 피",
+      "name_en": "Bloody Flesh, Fleshy Blood",
+      "tier": 3,
+      "icon": "icons/피로 된 살점, 살점으로 된 피.png",
+      "pack_gift_id": "gift_0fc63b00"
+    },
+    {
+      "id": "9843",
+      "name": "경혈식 글레이브",
+      "name_en": "Hardblood Glaive",
+      "tier": 3,
+      "icon": "icons/경혈식 글레이브.png",
+      "pack_gift_id": "gift_51e845ef"
+    },
+    {
+      "id": "9206",
+      "name": "혈향도래",
+      "name_en": "Sanguine Fragrance Descends",
+      "tier": 3,
+      "icon": "icons/egogift_9206.png"
+    },
+    {
+      "id": "9221",
+      "name": "열선 무기",
+      "name_en": "Thermal Weapon",
+      "tier": 3,
+      "icon": "icons/열선 무기.png",
+      "pack_gift_id": "gift_014f0073"
+    },
+    {
+      "id": "9234",
+      "name": "부리 모양 목걸이",
+      "name_en": "Beak-shaped Necklace",
+      "tier": 3,
+      "icon": "icons/부리 모양 목걸이.png",
+      "pack_gift_id": "gift_bafa4924"
+    },
+    {
+      "id": "9236",
+      "name": "하모닉스",
+      "name_en": "Harmonics",
+      "tier": 3,
+      "icon": "icons/하모닉스.png",
+      "pack_gift_id": "gift_5427720d"
+    },
+    {
+      "id": "9016",
+      "name": "초록빛 결실",
+      "name_en": "Green Spirit",
+      "tier": 1,
+      "icon": "icons/egogift_9016.png"
+    },
+    {
+      "id": "9031",
+      "name": "닉시 다이버전스",
+      "name_en": "Nixie Divergence",
+      "tier": 1,
+      "icon": "icons/egogift_9031.png"
+    },
+    {
+      "id": "9112",
+      "name": "극독성 외피",
+      "name_en": "Venomous Skin",
+      "tier": 1,
+      "icon": "icons/egogift_9112.png"
+    },
+    {
+      "id": "9163",
+      "name": "보석 진동자",
+      "name_en": "Gemstone Oscillator",
+      "tier": 1,
+      "icon": "icons/egogift_9163.png"
+    },
+    {
+      "id": "9706",
+      "name": "기름때 찌든 스패너",
+      "name_en": "Oil-gunked Spanner",
+      "tier": 1,
+      "icon": "icons/기름때 찌든 스패너.png",
+      "pack_gift_id": "gift_f7c8afd9"
+    },
+    {
+      "id": "9759",
+      "name": "불 꺼진 랜턴",
+      "name_en": "Snuffed Lantern",
+      "tier": 1,
+      "icon": "icons/불 꺼진 랜턴.png",
+      "pack_gift_id": "gift_569d8912"
+    },
+    {
+      "id": "9015",
+      "name": "고혈",
+      "name_en": "Blood, Sweat, and Tears",
+      "tier": 2,
+      "icon": "icons/egogift_9015.png"
+    },
+    {
+      "id": "9044",
+      "name": "진동형 팔찌",
+      "name_en": "Oscillating Bracelet",
+      "tier": 2,
+      "icon": "icons/egogift_9044.png"
+    },
+    {
+      "id": "9086",
+      "name": "잔향",
+      "name_en": "Reverberation",
+      "tier": 2,
+      "icon": "icons/egogift_9086.png"
+    },
+    {
+      "id": "9113",
+      "name": "시큼한 주향",
+      "name_en": "Sour Liquor Aroma",
+      "tier": 2,
+      "icon": "icons/egogift_9113.png"
+    },
+    {
+      "id": "9114",
+      "name": "거울 촉각 공감각",
+      "name_en": "Mirror Tactile Synaesthesia",
+      "tier": 2,
+      "icon": "icons/egogift_9114.png"
+    },
+    {
+      "id": "9164",
+      "name": "흔들리는 술통",
+      "name_en": "Wobbling Keg",
+      "tier": 2,
+      "icon": "icons/egogift_9164.png"
+    },
+    {
+      "id": "9165",
+      "name": "감합된 톱니바퀴",
+      "name_en": "Interlocked Cogs",
+      "tier": 2,
+      "icon": "icons/egogift_9165.png"
+    },
+    {
+      "id": "9407",
+      "name": "오더메이드",
+      "name_en": "Made-to-Order",
+      "tier": 2,
+      "icon": "icons/오더메이드.png",
+      "pack_gift_id": "gift_b11e38eb"
+    },
+    {
+      "id": "9721",
+      "name": "은빛 시계 케이스",
+      "name_en": "Silver Watch Case",
+      "tier": 2,
+      "icon": "icons/은빛 시계 케이스.png",
+      "pack_gift_id": "gift_ff2e87a3"
+    },
+    {
+      "id": "9722",
+      "name": "빛바랜 시계 케이스",
+      "name_en": "Faded Watch Case",
+      "tier": 2,
+      "icon": "icons/빛바랜 시계 케이스.png",
+      "pack_gift_id": "gift_470ada0c"
+    },
+    {
+      "id": "9724",
+      "name": "에칭 시계침",
+      "name_en": "Etched Clock Hands",
+      "tier": 2,
+      "icon": "icons/에칭 시계침.png",
+      "pack_gift_id": "gift_1bd67188"
+    },
+    {
+      "id": "9725",
+      "name": "녹슨 시계침",
+      "name_en": "Rusted Clock Hands",
+      "tier": 2,
+      "icon": "icons/녹슨 시계침.png",
+      "pack_gift_id": "gift_729e9ee3"
+    },
+    {
+      "id": "9812",
+      "name": "엇낀 시간",
+      "name_en": "Interlinked Time",
+      "tier": 2,
+      "icon": "icons/엇낀 시간.png",
+      "pack_gift_id": "gift_834ba115"
+    },
+    {
+      "id": "9820",
+      "name": "흑철마갑",
+      "name_en": "Blackiron Barding",
+      "tier": 2,
+      "icon": "icons/흑철마갑.png",
+      "pack_gift_id": "gift_d66ae987"
+    },
+    {
+      "id": "9298",
+      "name": "Black Tricorne",
+      "name_en": "Black Tricorne",
+      "tier": 2,
+      "icon": "icons/egogift_9298.png",
+      "name_missing_ko": true
+    },
+    {
+      "id": "9024",
+      "name": "녹아내린 눈알",
+      "name_en": "Melted Eyeball",
+      "tier": 3,
+      "icon": "icons/egogift_9024.png"
+    },
+    {
+      "id": "9091",
+      "name": "진실의 종",
+      "name_en": "Bell of Truth",
+      "tier": 3,
+      "icon": "icons/egogift_9091.png"
+    },
+    {
+      "id": "9111",
+      "name": "생체 맹독 바이알",
+      "name_en": "Bio-venom Vial",
+      "tier": 3,
+      "icon": "icons/egogift_9111.png"
+    },
+    {
+      "id": "9115",
+      "name": "톱니바퀴 태엽",
+      "name_en": "Clockwork Spring",
+      "tier": 3,
+      "icon": "icons/egogift_9115.png"
+    },
+    {
+      "id": "9726",
+      "name": "낙수의 잔",
+      "name_en": "Chalice of Trickle-down",
+      "tier": 3,
+      "icon": "icons/낙수의 잔.png",
+      "pack_gift_id": "gift_5706130b"
+    },
+    {
+      "id": "9814",
+      "name": "강제 얽힘 시퀀스 장치",
+      "name_en": "Entanglement Override Sequencer",
+      "tier": 3,
+      "icon": "icons/강제 얽힘 시퀀스 장치.png",
+      "pack_gift_id": "gift_c9930965"
+    },
+    {
+      "id": "9214",
+      "name": "달궈진 망치",
+      "name_en": "Searing Hammer",
+      "tier": 3,
+      "icon": "icons/달궈진 망치.png",
+      "pack_gift_id": "gift_da0a7f32"
+    },
+    {
+      "id": "9286",
+      "name": "Maison du Noir Slacks",
+      "name_en": "Maison du Noir Slacks",
+      "tier": 3,
+      "icon": "icons/egogift_9286.png",
+      "name_missing_ko": true
+    },
+    {
+      "id": "9299",
+      "name": "Backup Body Adaptation Device",
+      "name_en": "Backup Body Adaptation Device",
+      "tier": 3,
+      "icon": "icons/egogift_9299.png",
+      "name_missing_ko": true
+    },
+    {
+      "id": "9013",
+      "name": "부적 묶음",
+      "name_en": "Talisman Bundle",
+      "tier": 1,
+      "icon": "icons/egogift_9013.png"
+    },
+    {
+      "id": "9018",
+      "name": "장미 면류관",
+      "name_en": "Crown of Roses",
+      "tier": 1,
+      "icon": "icons/egogift_9018.png"
+    },
+    {
+      "id": "9064",
+      "name": "부서진 리볼버",
+      "name_en": "Broken Revolver",
+      "tier": 1,
+      "icon": "icons/egogift_9064.png"
+    },
+    {
+      "id": "9118",
+      "name": "뼈 말뚝",
+      "name_en": "Bone Stake",
+      "tier": 1,
+      "icon": "icons/egogift_9118.png"
+    },
+    {
+      "id": "9047",
+      "name": "가시 올가미",
+      "name_en": "Barbed Lasso",
+      "tier": 2,
+      "icon": "icons/egogift_9047.png"
+    },
+    {
+      "id": "9093",
+      "name": "형광색 램프",
+      "name_en": "Fluorescent Lamp",
+      "tier": 2,
+      "icon": "icons/egogift_9093.png"
+    },
+    {
+      "id": "9117",
+      "name": "유연 화약",
+      "name_en": "Smoking Gunpowder",
+      "tier": 2,
+      "icon": "icons/egogift_9117.png"
+    },
+    {
+      "id": "9119",
+      "name": "해진 우산",
+      "name_en": "Ragged Umbrella",
+      "tier": 2,
+      "icon": "icons/egogift_9119.png"
+    },
+    {
+      "id": "9168",
+      "name": "종말의 파편",
+      "name_en": "Shard of Apocalypse",
+      "tier": 2,
+      "icon": "icons/egogift_9168.png"
+    },
+    {
+      "id": "9169",
+      "name": "가시오랏줄",
+      "name_en": "Thorny Rope Cuffs",
+      "tier": 2,
+      "icon": "icons/egogift_9169.png"
+    },
+    {
+      "id": "9403",
+      "name": "흑단 브로치",
+      "name_en": "Ebony Brooch",
+      "tier": 2,
+      "icon": "icons/흑단 브로치.png",
+      "pack_gift_id": "gift_dd44388f"
+    },
+    {
+      "id": "9787",
+      "name": "괴문자 부적",
+      "name_en": "Strange Glyph Talisman",
+      "tier": 2,
+      "icon": "icons/괴문자 부적.png",
+      "pack_gift_id": "gift_19c2be8e"
+    },
+    {
+      "id": "9788",
+      "name": "묘각",
+      "name_en": "Harestride",
+      "tier": 2,
+      "icon": "icons/묘각.png",
+      "pack_gift_id": "gift_76774258"
+    },
+    {
+      "id": "9822",
+      "name": "덕목 - 지(智)",
+      "name_en": "Virtue - Zhi (智)",
+      "tier": 2,
+      "icon": "icons/덕목 - 지(智).png",
+      "pack_gift_id": "gift_6407bae1"
+    },
+    {
+      "id": "9823",
+      "name": "덕목 - 용(勇)",
+      "name_en": "Virtue - Yong (勇)",
+      "tier": 2,
+      "icon": "icons/덕목 - 용(勇).png",
+      "pack_gift_id": "gift_a584f93a"
+    },
+    {
+      "id": "9824",
+      "name": "덕목 - 인(仁)",
+      "name_en": "Virtue - Ren (仁)",
+      "tier": 2,
+      "icon": "icons/덕목 - 인(仁).png",
+      "pack_gift_id": "gift_b5de7ab9"
+    },
+    {
+      "id": "9271",
+      "name": "흑수환 - 묘",
+      "name_en": "Heishou Bolus - Mao",
+      "tier": 2,
+      "icon": "icons/흑수환 - 묘.png",
+      "pack_gift_id": "gift_216d94b1"
+    },
+    {
+      "id": "9023",
+      "name": "벼락가지",
+      "name_en": "Thunderbranch",
+      "tier": 3,
+      "icon": "icons/egogift_9023.png"
+    },
+    {
+      "id": "9033",
+      "name": "근무용 통상 배터리",
+      "name_en": "Standard-duty Battery",
+      "tier": 3,
+      "icon": "icons/egogift_9033.png"
+    },
+    {
+      "id": "9120",
+      "name": "죽음바라기",
+      "name_en": "Deathseeker",
+      "tier": 3,
+      "icon": "icons/egogift_9120.png"
+    },
+    {
+      "id": "9702",
+      "name": "목이 뻑뻑 가슴살",
+      "name_en": "Dry-to-the-Bone Breast",
+      "tier": 3,
+      "icon": "icons/목이 뻑뻑 가슴살.png",
+      "pack_gift_id": "gift_3393a10a"
+    },
+    {
+      "id": "9708",
+      "name": "크랲게 뇌수 담금주",
+      "name_en": "Trash Crab Brain Wine",
+      "tier": 3,
+      "icon": "icons/크랲게 뇌수 담금주.png",
+      "pack_gift_id": "gift_05b02374"
+    },
+    {
+      "id": "9773",
+      "name": "가시 전투화",
+      "name_en": "Spiked Combat Boots",
+      "tier": 3,
+      "icon": "icons/가시 전투화.png",
+      "pack_gift_id": "gift_116bb550"
+    },
+    {
+      "id": "9775",
+      "name": "강화제 Mk.4",
+      "name_en": "Enhancer Mk.4",
+      "tier": 3,
+      "icon": "icons/강화제 Mk.4.png",
+      "pack_gift_id": "gift_9b3bb950"
+    },
+    {
+      "id": "9777",
+      "name": "잔가지",
+      "name_en": "Twigs",
+      "tier": 3,
+      "icon": "icons/잔가지.png",
+      "pack_gift_id": "gift_f58497dd"
+    },
+    {
+      "id": "9790",
+      "name": "새겨넣어진 괴문자",
+      "name_en": "Strange Glyph Inscriptions",
+      "tier": 3,
+      "icon": "icons/새겨넣어진 괴문자.png",
+      "pack_gift_id": "gift_00aadab4"
+    },
+    {
+      "id": "9803",
+      "name": "거울 속의 꽃",
+      "name_en": "Flower in the Mirror",
+      "tier": 3,
+      "icon": "icons/거울 속의 꽃.png",
+      "pack_gift_id": "gift_1d26b682"
+    },
+    {
+      "id": "9244",
+      "name": "시험 추출 : 초롱",
+      "name_en": "Trial Extraction : Lantern",
+      "tier": 3,
+      "icon": "icons/시험 추출 _ 초롱.png",
+      "pack_gift_id": "gift_f53791c6"
+    },
+    {
+      "id": "9049",
+      "name": "가시밭길",
+      "name_en": "Thorny Path",
+      "tier": 1,
+      "icon": "icons/egogift_9049.png"
+    },
+    {
+      "id": "9074",
+      "name": "머리 없는 초상화",
+      "name_en": "Headless Portrait",
+      "tier": 1,
+      "icon": "icons/egogift_9074.png"
+    },
+    {
+      "id": "9122",
+      "name": "고목 함정",
+      "name_en": "Eldtree Snare",
+      "tier": 1,
+      "icon": "icons/egogift_9122.png"
+    },
+    {
+      "id": "9123",
+      "name": "넝마",
+      "name_en": "Rags",
+      "tier": 1,
+      "icon": "icons/egogift_9123.png"
+    },
+    {
+      "id": "9172",
+      "name": "칸타빌레",
+      "name_en": "Cantabile",
+      "tier": 1,
+      "icon": "icons/egogift_9172.png"
+    },
+    {
+      "id": "9041",
+      "name": "적색 지령",
+      "name_en": "Red Order",
+      "tier": 2,
+      "icon": "icons/egogift_9041.png"
+    },
+    {
+      "id": "9054",
+      "name": "녹아내린 시계태엽",
+      "name_en": "Melted Spring",
+      "tier": 2,
+      "icon": "icons/egogift_9054.png"
+    },
+    {
+      "id": "9061",
+      "name": "유골 부스러기",
+      "name_en": "Skeletal Crumbs",
+      "tier": 2,
+      "icon": "icons/egogift_9061.png"
+    },
+    {
+      "id": "9124",
+      "name": "장엄",
+      "name_en": "Grandeur",
+      "tier": 2,
+      "icon": "icons/egogift_9124.png"
+    },
+    {
+      "id": "9173",
+      "name": "빛바랜 외투",
+      "name_en": "Faded Overcoat",
+      "tier": 2,
+      "icon": "icons/egogift_9173.png"
+    },
+    {
+      "id": "9174",
+      "name": "뒤엉킨 뼛조각",
+      "name_en": "Tangled Bones",
+      "tier": 2,
+      "icon": "icons/egogift_9174.png"
+    },
+    {
+      "id": "9408",
+      "name": "귀신 들린 신발",
+      "name_en": "Haunted Shoes",
+      "tier": 2,
+      "icon": "icons/귀신 들린 신발.png",
+      "pack_gift_id": "gift_053350bb"
+    },
+    {
+      "id": "9409",
+      "name": "얼어붙은 아우성",
+      "name_en": "Frozen Cries",
+      "tier": 2,
+      "icon": "icons/얼어붙은 아우성.png",
+      "pack_gift_id": "gift_fe413b12"
+    },
+    {
+      "id": "9746",
+      "name": "정신 오염 가속 가스",
+      "name_en": "Mental Corruption Boosting Gas",
+      "tier": 2,
+      "icon": "icons/정신 오염 가속 가스.png",
+      "pack_gift_id": "gift_cb90f897"
+    },
+    {
+      "id": "9747",
+      "name": "흘러내린 엔케팔린",
+      "name_en": "Leaked Enkephalin",
+      "tier": 2,
+      "icon": "icons/흘러내린 엔케팔린.png",
+      "pack_gift_id": "gift_5d833132"
+    },
+    {
+      "id": "9806",
+      "name": "선택 받지 못한 자",
+      "name_en": "The Unchosen",
+      "tier": 2,
+      "icon": "icons/선택 받지 못한 자.png",
+      "pack_gift_id": "gift_0a4d98f4"
+    },
+    {
+      "id": "9059",
+      "name": "한겨울 밤의 악몽",
+      "name_en": "Midwinter Nightmare",
+      "tier": 3,
+      "icon": "icons/egogift_9059.png"
+    },
+    {
+      "id": "9095",
+      "name": "고장난 나침반",
+      "name_en": "Broken Compass",
+      "tier": 3,
+      "icon": "icons/egogift_9095.png"
+    },
+    {
+      "id": "9125",
+      "name": "머나먼 별",
+      "name_en": "Distant Star",
+      "tier": 3,
+      "icon": "icons/egogift_9125.png"
+    },
+    {
+      "id": "9432",
+      "name": "모형 저택 오르골",
+      "name_en": "Manor-shaped Music Box",
+      "tier": 3,
+      "icon": "icons/모형 저택 오르골.png",
+      "pack_gift_id": "gift_9ba4d206"
+    },
+    {
+      "id": "9750",
+      "name": "안식",
+      "name_en": "Rest",
+      "tier": 3,
+      "icon": "icons/안식.png",
+      "pack_gift_id": "gift_0784ed80"
+    },
+    {
+      "id": "9807",
+      "name": "눈물로 벼려낸 검",
+      "name_en": "Sword Sharpened with Tears",
+      "tier": 3,
+      "icon": "icons/눈물로 벼려낸 검.png",
+      "pack_gift_id": "gift_b6f8cfe3"
+    },
+    {
+      "id": "9817",
+      "name": "파란 별조각",
+      "name_en": "Blue Starshard",
+      "tier": 3,
+      "icon": "icons/egogift_9817.png"
+    },
+    {
+      "id": "9217",
+      "name": "누군가의 단말기",
+      "name_en": "Someone's Device",
+      "tier": 3,
+      "icon": "icons/누군가의 단말기.png",
+      "pack_gift_id": "gift_a923436a"
+    },
+    {
+      "id": "9233",
+      "name": "노이즈 섞인 무전기",
+      "name_en": "Staticky Two-way Radio",
+      "tier": 3,
+      "icon": "icons/노이즈 섞인 무전기.png",
+      "pack_gift_id": "gift_61bf7007"
+    },
+    {
+      "id": "9238",
+      "name": "분홍 꽃잎",
+      "name_en": "Pink Petals",
+      "tier": 3,
+      "icon": "icons/분홍 꽃잎.png",
+      "pack_gift_id": "gift_3f5c90f4"
+    },
+    {
+      "id": "9261",
+      "name": "작품 : 야성",
+      "name_en": "Artwork: Ferity",
+      "tier": 3,
+      "icon": "icons/작품 _ 야성.png",
+      "pack_gift_id": "gift_a0fbfbde"
+    },
+    {
+      "id": "9063",
+      "name": "추억의 펜던트",
+      "name_en": "Pendant of Nostalgia",
+      "tier": 1,
+      "icon": "icons/egogift_9063.png"
+    },
+    {
+      "id": "9097",
+      "name": "장식된 편자",
+      "name_en": "Ornamental Horseshoe",
+      "tier": 1,
+      "icon": "icons/egogift_9097.png"
+    },
+    {
+      "id": "9127",
+      "name": "데블스 셰어",
+      "name_en": "Devil's Share",
+      "tier": 1,
+      "icon": "icons/egogift_9127.png"
+    },
+    {
+      "id": "9128",
+      "name": "녹빛 겉날개",
+      "name_en": "Emerald Elytra",
+      "tier": 1,
+      "icon": "icons/egogift_9128.png"
+    },
+    {
+      "id": "9709",
+      "name": "털방울 모자",
+      "name_en": "Pom-pom Hat",
+      "tier": 1,
+      "icon": "icons/털방울 모자.png",
+      "pack_gift_id": "gift_3649cb57"
+    },
+    {
+      "id": "9046",
+      "name": "물부리",
+      "name_en": "Cigarette Holder",
+      "tier": 2,
+      "icon": "icons/egogift_9046.png"
+    },
+    {
+      "id": "9051",
+      "name": "돌무덤",
+      "name_en": "Stone Tomb",
+      "tier": 2,
+      "icon": "icons/egogift_9051.png"
+    },
+    {
+      "id": "9066",
+      "name": "네뷸라이저",
+      "name_en": "Nebulizer",
+      "tier": 2,
+      "icon": "icons/egogift_9066.png"
+    },
+    {
+      "id": "9129",
+      "name": "낡은 목각 인형",
+      "name_en": "Old Wooden Doll",
+      "tier": 2,
+      "icon": "icons/egogift_9129.png"
+    },
+    {
+      "id": "9177",
+      "name": "어느 날의 기억",
+      "name_en": "Recollection of a Certain Day",
+      "tier": 2,
+      "icon": "icons/egogift_9177.png"
+    },
+    {
+      "id": "9178",
+      "name": "엔젤스 컷",
+      "name_en": "Angel's Cut",
+      "tier": 2,
+      "icon": "icons/egogift_9178.png"
+    },
+    {
+      "id": "9429",
+      "name": "작살 의족",
+      "name_en": "Harpoon Prosthetic Leg",
+      "tier": 2,
+      "icon": "icons/작살 의족.png",
+      "pack_gift_id": "gift_f1e0c915"
+    },
+    {
+      "id": "9710",
+      "name": "거대한 선물 보따리",
+      "name_en": "Huge Gift Sack",
+      "tier": 2,
+      "icon": "icons/거대한 선물 보따리.png",
+      "pack_gift_id": "gift_67384852"
+    },
+    {
+      "id": "9770",
+      "name": "톱니 파편",
+      "name_en": "Gear Shrapnel",
+      "tier": 2,
+      "icon": "icons/톱니 파편.png",
+      "pack_gift_id": "gift_569e0e58"
+    },
+    {
+      "id": "9226",
+      "name": "누군가의 푸른 검",
+      "name_en": "Someone's Azure Blade",
+      "tier": 2,
+      "icon": "icons/누군가의 푸른 검.png",
+      "pack_gift_id": "gift_383b3627"
+    },
+    {
+      "id": "9056",
+      "name": "네잎클로버",
+      "name_en": "Four-leaf Clover",
+      "tier": 3,
+      "icon": "icons/egogift_9056.png"
+    },
+    {
+      "id": "9073",
+      "name": "엔도르핀 키트",
+      "name_en": "Endorphin Kit",
+      "tier": 3,
+      "icon": "icons/egogift_9073.png"
+    },
+    {
+      "id": "9130",
+      "name": "미련",
+      "name_en": "Finifugality",
+      "tier": 3,
+      "icon": "icons/egogift_9130.png"
+    },
+    {
+      "id": "9715",
+      "name": "부서진 칼날",
+      "name_en": "Broken Blade",
+      "tier": 3,
+      "icon": "icons/부서진 칼날.png",
+      "pack_gift_id": "gift_bb90e632"
+    },
+    {
+      "id": "9771",
+      "name": "근접 전술 교본",
+      "name_en": "CQC Manual",
+      "tier": 3,
+      "icon": "icons/근접 전술 교본.png",
+      "pack_gift_id": "gift_21ba3076"
+    },
+    {
+      "id": "9804",
+      "name": "물 속의 달",
+      "name_en": "Moon in the Water",
+      "tier": 3,
+      "icon": "icons/물 속의 달.png",
+      "pack_gift_id": "gift_158b546a"
+    },
+    {
+      "id": "9218",
+      "name": "지령의 보살핌",
+      "name_en": "Providence of the Prescript",
+      "tier": 3,
+      "icon": "icons/지령의 보살핌.png",
+      "pack_gift_id": "gift_9c524da9"
+    },
+    {
+      "id": "9274",
+      "name": "오랏줄",
+      "name_en": "Ohra Bond",
+      "tier": 3,
+      "icon": "icons/오랏줄.png",
+      "pack_gift_id": "gift_b18c27e5"
+    },
+    {
+      "id": "9062",
+      "name": "이력서",
+      "name_en": "Curriculum Vitae",
+      "tier": 1,
+      "icon": "icons/egogift_9062.png"
+    },
+    {
+      "id": "9069",
+      "name": "손목 보호대",
+      "name_en": "Wrist Guards",
+      "tier": 1,
+      "icon": "icons/egogift_9069.png"
+    },
+    {
+      "id": "9132",
+      "name": "무정전 전원장치",
+      "name_en": "UPS System",
+      "tier": 1,
+      "icon": "icons/egogift_9132.png"
+    },
+    {
+      "id": "9133",
+      "name": "제한 풀린 제세동기",
+      "name_en": "Uncapped Defibrilator",
+      "tier": 1,
+      "icon": "icons/egogift_9133.png"
+    },
+    {
+      "id": "9043",
+      "name": "사원증",
+      "name_en": "Employee Card",
+      "tier": 2,
+      "icon": "icons/egogift_9043.png"
+    },
+    {
+      "id": "9052",
+      "name": "휴대용 전지 소켓",
+      "name_en": "Portable Battery Socket",
+      "tier": 2,
+      "icon": "icons/egogift_9052.png"
+    },
+    {
+      "id": "9057",
+      "name": "야간투시경",
+      "name_en": "Nightvision Goggles",
+      "tier": 2,
+      "icon": "icons/egogift_9057.png"
+    },
+    {
+      "id": "9134",
+      "name": "순찰용 손전등",
+      "name_en": "Patrolling Flashlight",
+      "tier": 2,
+      "icon": "icons/egogift_9134.png"
+    },
+    {
+      "id": "9181",
+      "name": "미니어처 전봇대",
+      "name_en": "Miniature Telepole",
+      "tier": 2,
+      "icon": "icons/egogift_9181.png"
+    },
+    {
+      "id": "9182",
+      "name": "1B 타입 팔각 볼트",
+      "name_en": "T-1B Octagonal Bolt",
+      "tier": 2,
+      "icon": "icons/egogift_9182.png"
+    },
+    {
+      "id": "9736",
+      "name": "생체 발전형 배터리",
+      "name_en": "Biogenerative Battery",
+      "tier": 2,
+      "icon": "icons/생체 발전형 배터리.png",
+      "pack_gift_id": "gift_15c6ccf1"
+    },
+    {
+      "id": "9737",
+      "name": "심장 리액트 모듈",
+      "name_en": "Cardiovascular Reactive Module",
+      "tier": 2,
+      "icon": "icons/심장 리액트 모듈.png",
+      "pack_gift_id": "gift_5e81754d"
+    },
+    {
+      "id": "9738",
+      "name": "의체관절 서보모터",
+      "name_en": "Prosthetic Joint Servos",
+      "tier": 2,
+      "icon": "icons/의체관절 서보모터.png",
+      "pack_gift_id": "gift_7eb529b6"
+    },
+    {
+      "id": "9745",
+      "name": "어긋난 트랜지스터",
+      "name_en": "Misaligned Transistor",
+      "tier": 2,
+      "icon": "icons/어긋난 트랜지스터.png",
+      "pack_gift_id": "gift_fb85811b"
+    },
+    {
+      "id": "9802",
+      "name": "전격부",
+      "name_en": "Lightning Axe",
+      "tier": 2,
+      "icon": "icons/전격부.png",
+      "pack_gift_id": "gift_9e3907a0"
+    },
+    {
+      "id": "9808",
+      "name": "마법소녀의 애정 어린 선물",
+      "name_en": "Magical Girl's Lovely Gift",
+      "tier": 2,
+      "icon": "icons/마법소녀의 애정 어린 선물.png",
+      "pack_gift_id": "gift_3c438efb"
+    },
+    {
+      "id": "9840",
+      "name": "W사 보급 모자",
+      "name_en": "W Corp. Standard Issue Cap",
+      "tier": 2,
+      "icon": "icons/W사 보급 모자.png",
+      "pack_gift_id": "gift_dd364eb1"
+    },
+    {
+      "id": "9290",
+      "name": "Blanket",
+      "name_en": "Blanket",
+      "tier": 2,
+      "icon": "icons/egogift_9290.png",
+      "name_missing_ko": true
+    },
+    {
+      "id": "9291",
+      "name": "Blossom Scissors",
+      "name_en": "Blossom Scissors",
+      "tier": 2,
+      "icon": "icons/egogift_9291.png",
+      "name_missing_ko": true
+    },
+    {
+      "id": "9072",
+      "name": "피뢰침",
+      "name_en": "Lightning Rod",
+      "tier": 3,
+      "icon": "icons/egogift_9072.png"
+    },
+    {
+      "id": "9099",
+      "name": "물리 간섭 보호장",
+      "name_en": "Material Interference Force Field",
+      "tier": 3,
+      "icon": "icons/egogift_9099.png"
+    },
+    {
+      "id": "9135",
+      "name": "모조발전기",
+      "name_en": "Imitative Generator",
+      "tier": 3,
+      "icon": "icons/egogift_9135.png"
+    },
+    {
+      "id": "9734",
+      "name": "E식 차원 단검",
+      "name_en": "E-Type Dimensional Dagger",
+      "tier": 3,
+      "icon": "icons/E식 차원 단검.png",
+      "pack_gift_id": "gift_7d352775"
+    },
+    {
+      "id": "9735",
+      "name": "휴대용 역장 배터리",
+      "name_en": "Portable Barrier Battery",
+      "tier": 3,
+      "icon": "icons/휴대용 역장 배터리.png",
+      "pack_gift_id": "gift_30c7a790"
+    },
+    {
+      "id": "9809",
+      "name": "다한 쓸모, 맺힌 증오",
+      "name_en": "Spent Use, Forming Hate",
+      "tier": 3,
+      "icon": "icons/다한 쓸모, 맺힌 증오.png",
+      "pack_gift_id": "gift_a7e745a5"
+    },
+    {
+      "id": "9818",
+      "name": "남겨진 차원 건틀릿",
+      "name_en": "Discarded Dimensional Gauntlet",
+      "tier": 3,
+      "icon": "icons/남겨진 차원 건틀릿.png",
+      "pack_gift_id": "gift_bcabe13a"
+    },
+    {
+      "id": "9245",
+      "name": "변형 추출 : AEDD",
+      "name_en": "Modified Extraction : AEDD",
+      "tier": 3,
+      "icon": "icons/변형 추출 _ AEDD.png",
+      "pack_gift_id": "gift_09985eee"
+    },
+    {
+      "id": "9260",
+      "name": "작품 : 약동",
+      "name_en": "Artwork: Pulsation",
+      "tier": 3,
+      "icon": "icons/작품 _ 약동.png",
+      "pack_gift_id": "gift_d0454101"
+    },
+    {
+      "id": "9287",
+      "name": "Le Noir Mary Janes",
+      "name_en": "Le Noir Mary Janes",
+      "tier": 3,
+      "icon": "icons/egogift_9287.png",
+      "name_missing_ko": true
+    },
+    {
+      "id": "9289",
+      "name": "Cartilage",
+      "name_en": "Cartilage",
+      "tier": 3,
+      "icon": "icons/egogift_9289.png",
+      "name_missing_ko": true
+    },
+    {
+      "id": "9288",
+      "name": "Straight Pin of the King of Needleworks",
+      "name_en": "Straight Pin of the King of Needleworks",
+      "tier": 3,
+      "icon": "icons/egogift_9288.png",
+      "name_missing_ko": true
+    },
+    {
+      "id": "9137",
+      "name": "수술용 메스",
+      "name_en": "Scalpel",
+      "tier": 1,
+      "icon": "icons/egogift_9137.png"
+    },
+    {
+      "id": "9138",
+      "name": "위장된 화평",
+      "name_en": "Deceptive Accord",
+      "tier": 1,
+      "icon": "icons/egogift_9138.png"
+    },
+    {
+      "id": "9193",
+      "name": "닳고 닳은 숫돌",
+      "name_en": "Overused Whetstone",
+      "tier": 1,
+      "icon": "icons/egogift_9193.png"
+    },
+    {
+      "id": "9279",
+      "name": "민무늬 코등이",
+      "name_en": "Unadorned Sword-guard",
+      "tier": 1,
+      "icon": "icons/민무늬 코등이.png",
+      "pack_gift_id": "gift_4e5cec92"
+    },
+    {
+      "id": "9032",
+      "name": "꿈을 꾸는 전기양",
+      "name_en": "Dreaming Electric Sheep",
+      "tier": 2,
+      "icon": "icons/egogift_9032.png"
+    },
+    {
+      "id": "9139",
+      "name": "재단용 가위",
+      "name_en": "Tailor's Scissors",
+      "tier": 2,
+      "icon": "icons/egogift_9139.png"
+    },
+    {
+      "id": "9140",
+      "name": "결의",
+      "name_en": "Resolution",
+      "tier": 2,
+      "icon": "icons/egogift_9140.png"
+    },
+    {
+      "id": "9194",
+      "name": "짧은 케인 소드",
+      "name_en": "Short Cane Sword",
+      "tier": 2,
+      "icon": "icons/egogift_9194.png"
+    },
+    {
+      "id": "9277",
+      "name": "창포검",
+      "name_en": "Flagroot Cane Sword",
+      "tier": 2,
+      "icon": "icons/창포검.png",
+      "pack_gift_id": "gift_1b7ff348"
+    },
+    {
+      "id": "9278",
+      "name": "바스라진 목제 형구",
+      "name_en": "Crushed Wooden Manacle",
+      "tier": 2,
+      "icon": "icons/바스라진 목제 형구.png",
+      "pack_gift_id": "gift_1973d274"
+    },
+    {
+      "id": "9141",
+      "name": "선고의 순간",
+      "name_en": "Moment of Sentencing",
+      "tier": 3,
+      "icon": "icons/egogift_9141.png"
+    },
+    {
+      "id": "9195",
+      "name": "구름무늬 호리병",
+      "name_en": "Cloudpattern Gourd Bottle",
+      "tier": 3,
+      "icon": "icons/egogift_9195.png"
+    },
+    {
+      "id": "9713",
+      "name": "녹슨 칼자루",
+      "name_en": "Rusted Hilt",
+      "tier": 3,
+      "icon": "icons/녹슨 칼자루.png",
+      "pack_gift_id": "gift_70bc44a5"
+    },
+    {
+      "id": "9716",
+      "name": "붉은 색술",
+      "name_en": "Red Tassel",
+      "tier": 3,
+      "icon": "icons/붉은 색술.png",
+      "pack_gift_id": "gift_9afa22f7"
+    },
+    {
+      "id": "9782",
+      "name": "낡은 칼자루",
+      "name_en": "Worn Hilt",
+      "tier": 3,
+      "icon": "icons/낡은 칼자루.png",
+      "pack_gift_id": "gift_54aee95b"
+    },
+    {
+      "id": "9791",
+      "name": "그림자 삿갓",
+      "name_en": "Shadow Bamboo Hat",
+      "tier": 3,
+      "icon": "icons/그림자 삿갓.png",
+      "pack_gift_id": "gift_bd249893"
+    },
+    {
+      "id": "9821",
+      "name": "마음을 닫는 붉은 천",
+      "name_en": "Red Cloth that Closes the Heart",
+      "tier": 3,
+      "icon": "icons/마음을 닫는 붉은 천.png",
+      "pack_gift_id": "gift_a739c96c"
+    },
+    {
+      "id": "9019",
+      "name": "끈적거리는 진액",
+      "name_en": "Sticky Muck",
+      "tier": 1,
+      "icon": "icons/egogift_9019.png"
+    },
+    {
+      "id": "9143",
+      "name": "목공용 대못",
+      "name_en": "Carpenter's Nail",
+      "tier": 1,
+      "icon": "icons/egogift_9143.png"
+    },
+    {
+      "id": "9197",
+      "name": "고탄성강 신발",
+      "name_en": "High-tensility Shoes",
+      "tier": 1,
+      "icon": "icons/egogift_9197.png"
+    },
+    {
+      "id": "9030",
+      "name": "수집하는 해골",
+      "name_en": "Gathering Skulls",
+      "tier": 2,
+      "icon": "icons/egogift_9030.png"
+    },
+    {
+      "id": "9144",
+      "name": "축복이었던",
+      "name_en": "Once, A Blessing",
+      "tier": 2,
+      "icon": "icons/egogift_9144.png"
+    },
+    {
+      "id": "9145",
+      "name": "찢어진 밴돌리어",
+      "name_en": "Torn Bandolier",
+      "tier": 2,
+      "icon": "icons/egogift_9145.png"
+    },
+    {
+      "id": "9198",
+      "name": "증명의 깃털",
+      "name_en": "Plume of Proof",
+      "tier": 2,
+      "icon": "icons/egogift_9198.png"
+    },
+    {
+      "id": "9300",
+      "name": "Broken Spearhead",
+      "name_en": "Broken Spearhead",
+      "tier": 2,
+      "icon": "icons/egogift_9300.png",
+      "name_missing_ko": true
+    },
+    {
+      "id": "9146",
+      "name": "벼려진 가지",
+      "name_en": "Keenbranch",
+      "tier": 3,
+      "icon": "icons/egogift_9146.png"
+    },
+    {
+      "id": "9199",
+      "name": "튿어진 소매",
+      "name_en": "Torn Hems",
+      "tier": 3,
+      "icon": "icons/egogift_9199.png"
+    },
+    {
+      "id": "9767",
+      "name": "흑염 파이프",
+      "name_en": "Darkflame Smoking Pipe",
+      "tier": 3,
+      "icon": "icons/흑염 파이프.png",
+      "pack_gift_id": "gift_fce0e714"
+    },
+    {
+      "id": "9768",
+      "name": "평등",
+      "name_en": "Equalizer",
+      "tier": 3,
+      "icon": "icons/평등.png",
+      "pack_gift_id": "gift_0a182175"
+    },
+    {
+      "id": "9297",
+      "name": "White Cravat",
+      "name_en": "White Cravat",
+      "tier": 3,
+      "icon": "icons/egogift_9297.png",
+      "name_missing_ko": true
+    },
+    {
+      "id": "9293",
+      "name": "Carefully-selected Medicinal Herbs",
+      "name_en": "Carefully-selected Medicinal Herbs",
+      "tier": 3,
+      "icon": "icons/egogift_9293.png",
+      "name_missing_ko": true
+    },
+    {
+      "id": "9148",
+      "name": "동티",
+      "name_en": "Burial Curse",
+      "tier": 1,
+      "icon": "icons/egogift_9148.png"
+    },
+    {
+      "id": "9201",
+      "name": "차원분리수거함",
+      "name_en": "Dimensional Recycle Bin",
+      "tier": 1,
+      "icon": "icons/egogift_9201.png"
+    },
+    {
+      "id": "9210",
+      "name": "연육 망치",
+      "name_en": "Meat Tenderizer",
+      "tier": 1,
+      "icon": "icons/egogift_9210.png"
+    },
+    {
+      "id": "9012",
+      "name": "오늘의 표정",
+      "name_en": "Today’s Expression",
+      "tier": 2,
+      "icon": "icons/egogift_9012.png"
+    },
+    {
+      "id": "9027",
+      "name": "가장 낮은 별",
+      "name_en": "Lowest Star",
+      "tier": 2,
+      "icon": "icons/egogift_9027.png"
+    },
+    {
+      "id": "9149",
+      "name": "압박 붕대",
+      "name_en": "Compression Bandage",
+      "tier": 2,
+      "icon": "icons/egogift_9149.png"
+    },
+    {
+      "id": "9150",
+      "name": "시간 굴레",
+      "name_en": "Temporal Bridle",
+      "tier": 2,
+      "icon": "icons/egogift_9150.png"
+    },
+    {
+      "id": "9202",
+      "name": "포켓 암기 노트",
+      "name_en": "Pocket Flashcards",
+      "tier": 2,
+      "icon": "icons/egogift_9202.png"
+    },
+    {
+      "id": "9786",
+      "name": "강화 문신 - 중지",
+      "name_en": "Enh. Tattoos - The Middle",
+      "tier": 2,
+      "icon": "icons/강화 문신 - 중지.png",
+      "pack_gift_id": "gift_d90100fc"
+    },
+    {
+      "id": "9269",
+      "name": "등장 전용 붐박스",
+      "name_en": "Boombox of Dramatic Entrances",
+      "tier": 2,
+      "icon": "icons/등장 전용 붐박스.png",
+      "pack_gift_id": "gift_be890ff7"
+    },
+    {
+      "id": "9151",
+      "name": "굳게 쥔 상",
+      "name_en": "Clasped Sculpture",
+      "tier": 3,
+      "icon": "icons/egogift_9151.png"
+    },
+    {
+      "id": "9203",
+      "name": "차원지각변환체",
+      "name_en": "Dimensional Perception Modifier",
+      "tier": 3,
+      "icon": "icons/egogift_9203.png"
+    },
+    {
+      "id": "9789",
+      "name": "의리 사슬",
+      "name_en": "Chains of Loyalty",
+      "tier": 3,
+      "icon": "icons/의리 사슬.png",
+      "pack_gift_id": "gift_9dfc2f63"
+    },
+    {
+      "id": "9220",
+      "name": "도둑맞은 해결사 잡지",
+      "name_en": "Stolen Fixer Magazine",
+      "tier": 3,
+      "icon": "icons/도둑맞은 해결사 잡지.png",
+      "pack_gift_id": "gift_5c348f39"
+    },
+    {
+      "id": "9265",
+      "name": "중지식 너클",
+      "name_en": "The Middle Styled Knuckle-dusters",
+      "tier": 3,
+      "icon": "icons/중지식 너클.png",
+      "pack_gift_id": "gift_12d98e6c"
+    }
+  ],
+  "sources": {
+    "table": "https://github.com/LEAGUE-OF-NINE/openlethe/blob/281f0bf93e35b6f5f164d39081d21b97928c262a/src/OpenLethe.Resources/StaticData/static-data/mirror-dungeon-egogift-observation-data/mirror-dungeon-egogift-observation-data-md8.json",
+    "names_en": "https://github.com/LEAGUE-OF-NINE/openlethe/tree/281f0bf93e35b6f5f164d39081d21b97928c262a/src/OpenLethe.Resources/Localize/en",
+    "names_ko": "https://github.com/LocalizeLimbusCompany/LocalizeLimbusCompany/tree/231a8bcfc347273e7769b70ebc4f9f3e2fecaa5a/KR"
+  }
+}
