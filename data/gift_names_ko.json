@@ -1,7 +1,7 @@
 {
   "source": "https://saigo-no-dante.com/ko/mirror-dungeon",
   "fetched": "2026-12-09",
-  "note": "게임 id -> 한국어 이름. 관측 목록 수집(scripts/update_observation.py)이 번역 프로젝트 KR 원문에 없는 이름을 여기서 채운다. 새 시즌이 나오면 데스크톱 브라우저로 위 페이지를 읽어 다시 만든다.",
+  "note": "게임 id -> 한국어 이름.",
   "names": {
     "9001": "지옥나비의 꿈",
     "9002": "도착증",
