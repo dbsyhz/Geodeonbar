@@ -1469,7 +1469,7 @@ class RouteWizardActivity : AppCompatActivity() {
     // ───────────────────────── 수감자별 스킬 갯수 ─────────────────────────
 
     /**
-     * 게임 편성 화면처럼 수감자를 6명씩 두 줄로 깔고(이상~홍루 / 히스클리프~그레고르),
+     * 수감자를 번호 순서로 한 줄에 4명씩 세 줄로 깔고,
      * 수감자 칸 아래에 1·2·3스킬 다이얼을 나란히 둔다.
      * 수감자 칸을 누르면 켜고 끈다. 켜면 게임 기본값 3·2·1 로 시작한다.
      * 다이얼은 합이 6 이면 더 올라가지 않는다. 6 보다 작은 칸은 숫자가 붉어지고,
@@ -1483,8 +1483,9 @@ class RouteWizardActivity : AppCompatActivity() {
         binding.layoutGiftIcons.removeAllViews()
         binding.scrollGiftIcons.visibility = View.GONE
 
-        val cols = 6
-        val gap = dp(5)
+        // 한 줄에 4명씩 세 줄. 칸이 넓어 그림과 다이얼이 크게 보인다.
+        val cols = 4
+        val gap = dp(8)
         for (rowStart in 0 until Sinners.COUNT step cols) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
