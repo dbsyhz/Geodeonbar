@@ -1492,7 +1492,7 @@ class RouteWizardActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(14) }
+                ).apply { bottomMargin = dp(22) }
             }
             for (col in 0 until cols) {
                 val cell = createSkillCell(rowStart + col)
