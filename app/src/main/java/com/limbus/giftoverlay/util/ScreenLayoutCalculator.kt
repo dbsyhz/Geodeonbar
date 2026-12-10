@@ -608,15 +608,14 @@ object ScreenLayoutCalculator {
             // 기존 0.135h 에서 제목('특별한 상점')이 아래쪽에서 잘려 OCR 이 실패했다
             shopHeader = clampRect(0f, h * 0.01f, leftAnchor + h * 0.70f, h * 0.20f),
             shopPanel = clampRect(leftAnchor + h * 0.12f, h * 0.40f, leftAnchor + h * 0.72f, h * 0.68f),
-            // 아래 두 개는 붙는 자리를 아직 실측하지 못해 가운데와 아래(위)를 함께 덮는다.
+            // 노드 '입장' 은 폴드 실측으로 가운데에 붙는다. '전투 시작'(전투 배치 화면)은
+            // 아직 실측하지 못해 아래 자리까지 함께 덮는다.
             enterButton = clampRect(
                 rightAnchor - h * 0.46f, h * 0.72f, rightAnchor, h * 0.94f,
                 topShift = frame.center, bottomShift = frame.bottom
             ),
-            victoryHeader = clampRect(
-                cx + refW * 0.05f, h * 0.05f, rightAnchor, h * 0.27f,
-                topShift = 0f, bottomShift = frame.center
-            ),
+            // 전투 승리·패배 오른쪽 패널은 폴드 실측으로 가운데에 붙는다.
+            victoryHeader = clampRect(cx + refW * 0.05f, h * 0.05f, rightAnchor, h * 0.27f),
             // 1080p 실측: 인격 육각 테두리가 y=921~1039, x=333~2006.
             // 체력·레벨 숫자까지 들어오도록 아래위를 조금 넉넉히 잡는다.
             // 인격 바는 화면 아래에 붙는다.
@@ -627,11 +626,10 @@ object ScreenLayoutCalculator {
             // 덱 편성 화면 좌측 목록의 머리글 '편성'. 좌측 패널은 화면 왼쪽 끝에
             // 붙으므로 층 HUD 와 같이 safeLeft 기준으로 잡는다.
             // 2340x1080 실측: 글자 상자가 x 150~345, y 388~428.
-            // 붙는 자리를 실측하지 못해 위와 가운데를 함께 덮는다.
+            // 덱 편성 화면도 폴드 실측으로 가운데에 붙는다.
             deckHeader = clampRect(
                 safeLeft + h * 0.10f, h * 0.330f,
-                safeLeft + h * 0.36f, h * 0.412f,
-                topShift = 0f, bottomShift = frame.center
+                safeLeft + h * 0.36f, h * 0.412f
             ),
             // 이벤트 결과 화면의 보상 카드. 우측 패널에 'E.G.O 기프트 ○○ 획득!' 과
             // 빨간 이름판이 같이 뜬다. 1080p 실측: 제목줄 y≈465, 이름판 x 1630~1895 y 528~582.
