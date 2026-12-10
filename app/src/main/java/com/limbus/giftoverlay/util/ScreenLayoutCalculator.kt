@@ -48,7 +48,12 @@ object ScreenLayoutCalculator {
         val center: Float = (height - h) / 2f
         /** 아래에 붙는 요소가 내려오는 양 */
         val bottom: Float = height - h
+        /** 가로에 맞춰 그리는 좁은 화면(폴드 안쪽 화면, 태블릿)인지 */
+        val isNarrow: Boolean = h < height
     }
+
+    /** 좁은 화면에서 왼쪽 기프트 아이콘 기본 크기를 키우는 배율 */
+    private const val NARROW_ICON_SCALE = 1.3f
 
     /** 가로 화면 기준 틀. 세로로 들어온 크기도 긴 변을 가로로 본다. */
     fun landscapeFrame(width: Int, height: Int): GameFrame =
@@ -414,7 +419,9 @@ object ScreenLayoutCalculator {
 
         // 기본 아이콘 크기. 0.060 -> 0.066 (+10%). 상·하한도 같은 비율로 올려
         // 클램프에 걸리는 기기(세로로 긴 태블릿 등)에서도 +10% 가 그대로 유지되게 한다.
-        val baseIconSize = (h * 0.066f).roundToInt().coerceIn(dp(26.4f), dp(44f))
+        // 폴드 안쪽 화면처럼 좁은 화면은 화면이 커서 아이콘이 작아 보이므로 기본을 1.3배로 한다.
+        val narrowScale = if (frame.isNarrow) NARROW_ICON_SCALE else 1f
+        val baseIconSize = ((h * 0.066f).roundToInt().coerceIn(dp(26.4f), dp(44f)) * narrowScale).roundToInt()
         val iconSize = (baseIconSize * clampedScale).roundToInt().coerceIn(dp(16f), dp(84f))
         val iconGap = (iconSize * 0.12f).roundToInt().coerceIn(dp(2f), dp(10f))
         val padding = (iconSize * 0.16f).roundToInt().coerceIn(dp(3f), dp(14f))
