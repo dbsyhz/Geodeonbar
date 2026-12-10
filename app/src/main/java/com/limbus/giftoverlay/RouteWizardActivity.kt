@@ -61,7 +61,7 @@ class RouteWizardActivity : AppCompatActivity() {
         private val OFF_PORTRAIT_FILTER =
             android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) })
         private const val STEP_MID_POOL = 5      // 5~10층 (최대 6개, 챕터 구분 O)
-        private const val STEP_EXTREME_POOL = 6  // 11~15층 (최대 5개, 챕터 구분 X)
+        private const val STEP_EXTREME_POOL = 6  // 11~15층 (최대 5개, 구분 없이 한 목록)
         private const val MAX_MID_PACKS = 6
         private const val MAX_EXTREME_PACKS = 5
 
@@ -564,15 +564,9 @@ class RouteWizardActivity : AppCompatActivity() {
         val cols = computeGridColumns(gap)
 
         val sections: List<Pair<String, List<PackData>>> = if (!isNormal && currentStep == STEP_EXTREME_POOL) {
-            val railwayPacks = floorPacks.filter {
-                resolveChapterSection(it) == "거울굴절철도" || it.packName.contains("호선")
-            }
-            val railwayIds = railwayPacks.map { it.packId }.toSet()
-            val extremePacks = floorPacks.filter { !railwayIds.contains(it.packId) }
-            listOf(
-                "거울굴절철도" to railwayPacks,
-                "익스트림 팩" to extremePacks
-            )
+            // 11~15층은 제목 없이 한 줄로 늘어놓는다. 순서는 다른 층과 같은 장 순서.
+            val order = CHAPTER_ORDER.withIndex().associate { (i, t) -> t to i }
+            listOf("" to floorPacks.sortedBy { order[resolveChapterSection(it)] ?: Int.MAX_VALUE })
         } else {
             val grouped = floorPacks.groupBy { resolveChapterSection(it) }
             CHAPTER_ORDER.map { title -> title to grouped[title].orEmpty() }
@@ -582,8 +576,10 @@ class RouteWizardActivity : AppCompatActivity() {
         for ((sectionTitle, sectionPacks) in sections) {
             if (sectionPacks.isEmpty()) continue
 
-            addSectionHeader(container, sectionTitle, first = renderedSections == 0)
-            renderedSections++
+            if (sectionTitle.isNotEmpty()) {
+                addSectionHeader(container, sectionTitle, first = renderedSections == 0)
+                renderedSections++
+            }
 
             appendPackRows(container, sectionPacks, gen, gap, cols)
         }
