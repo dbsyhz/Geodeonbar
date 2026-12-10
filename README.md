@@ -4,7 +4,7 @@
 
 지금 몇 층인지, 어느 테마팩인지 앱이 알아서 읽고, 그 팩의 기프트 목록을 왼쪽에 세로로 보여줍니다. 먹은 기프트는 표시가 바뀌어서 뭘 더 먹어야 하는지 한눈에 보입니다.
 
-최신 버전: **v1.2.3** · [받으러 가기](https://github.com/dbsyhz/Geodeonbar/releases/latest)
+최신 버전: **v1.2.4** · [받으러 가기](https://github.com/dbsyhz/Geodeonbar/releases/latest)
 
 ---
 
