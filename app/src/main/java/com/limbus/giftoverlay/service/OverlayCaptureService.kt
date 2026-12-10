@@ -159,11 +159,21 @@ class OverlayCaptureService : Service() {
         /** 화면이 막 움직인 뒤 한 번 더 보는 간격. 팝업이 떠오르는 중일 수 있다. */
         private const val SETTLE_RECHECK_MS = 350L
 
-        /** 획득 팝업이 떠 있는데 못 읽었을 때 다시 보는 간격 */
-        private const val ACQUIRE_RETRY_MS = 250L
+        /**
+         * 획득 팝업이 떠 있는데 못 읽었으면 기다리지 않고 다음 프레임을 바로 본다.
+         * 예전에는 0.25초 간격으로 여덟 번만 보고 2초를 쉬었는데, 팝업이 떠오르는
+         * 애니메이션 중에 여덟 번을 다 쓰면 그 2초가 붙어 2~5초 늦게 잡혔다.
+         * 프레임은 어차피 0.2초에 한 장만 받고 한 번 읽는 데 0.1~0.3초가 걸리므로
+         * 0 이어도 '다 읽으면 바로 다음 장' 이 될 뿐이다.
+         */
+        private const val ACQUIRE_RETRY_MS = 0L
 
-        /** 그 재시도 횟수 상한. 약 2초 동안 여덟 번 본다. */
-        private const val ACQUIRE_RETRY_LIMIT = 8
+        /**
+         * 쉬지 않고 다시 보는 시간 상한. 팝업은 몇 초면 닫히니 이 정도면 넉넉하다.
+         * 팩 전용이 아닌 기프트처럼 끝내 못 가리는 팝업이 오래 떠 있어도
+         * 이 뒤로는 평소 간격으로 돌아가 OCR 이 계속 돌지 않게 한다.
+         */
+        private const val ACQUIRE_RETRY_WINDOW_MS = 15_000L
 
         /** 획득 팝업에서 같은 후보를 이만큼 봐야 바로 받는다. */
         private const val ACQUIRE_VOTES_NEEDED = 2
@@ -263,6 +273,8 @@ class OverlayCaptureService : Service() {
 
     /** 획득 팝업이 떠 있는데 무엇인지 못 가려낸 연속 횟수 */
     private var acquireRetryStreak = 0
+    /** 획득 팝업을 못 읽고 다시 보기 시작한 시각 */
+    private var acquireRetrySinceMs = 0L
 
     /** 기록에 경과 시간을 마지막으로 반영한 시각. 파일 쓰기를 30초에 한 번으로 묶는다. */
     private var lastRecordTouchAtMs: Long = 0L
@@ -750,6 +762,7 @@ class OverlayCaptureService : Service() {
         )
 
         if (result.screen == ScreenKind.GIFT_ACQUIRE && result.newlyAcquiredGiftIds.isEmpty()) {
+            if (acquireRetryStreak == 0) acquireRetrySinceMs = now
             acquireRetryStreak++
         } else {
             acquireRetryStreak = 0
@@ -764,8 +777,9 @@ class OverlayCaptureService : Service() {
             // 2초를 기다리면 멈춘 뒤에도 한참 테두리가 안 뜬다.
             result.screen == ScreenKind.PACK_SELECT && !frameStill -> PACK_SETTLE_RECHECK_MS
             // 획득 팝업은 떠 있는데 무엇인지 못 가려냈다. 글자가 아직 다 그려지지
-            // 않았을 수 있으므로 곧바로 다시 본다. 다만 끝없이 돌지 않게 횟수를 막는다.
-            acquireRetryStreak in 1..ACQUIRE_RETRY_LIMIT -> ACQUIRE_RETRY_MS
+            // 않았을 수 있으므로 기다리지 않고 다음 프레임을 본다. 다만 끝없이 돌지 않게
+            // 시간으로 막는다.
+            acquireRetryStreak > 0 && now - acquireRetrySinceMs <= ACQUIRE_RETRY_WINDOW_MS -> ACQUIRE_RETRY_MS
             // 방금 화면이 움직였다면 팝업이 떠오르는 중일 수 있다. 멈춘 뒤 한 번 더 본다.
             // 움직이는 동안에는 어차피 매 프레임 보므로 이 값이 비용을 늘리지 않는다.
             !frameStill -> SETTLE_RECHECK_MS
