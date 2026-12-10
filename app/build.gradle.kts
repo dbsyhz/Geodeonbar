@@ -14,8 +14,8 @@ android {
         buildConfigField("String", "GITHUB_REPO", "\"$githubRepo\"")
         minSdk = 29
         targetSdk = 35
-        versionCode = 10
-        versionName = "1.2.2"
+        versionCode = 11
+        versionName = "1.2.3"
     }
 
     val keystorePath = System.getenv("SIGNING_KEYSTORE_PATH")
