@@ -150,6 +150,7 @@ class RouteWizardActivity : AppCompatActivity() {
             "N사 신 구인회" to "8장 관련 팩",
             // 8.5장
             "절차탁춘" to "8.5장 관련 팩",
+            "절차탁춘 BokGak" to "8.5장 관련 팩",
             // 9장
             "교본" to "9장 관련 팩",
             "검과 작품" to "9장 관련 팩",
