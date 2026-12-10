@@ -1,5 +1,5 @@
 {
-  "version": 12,
+  "version": 13,
   "source": "https://limbustrack.com/ko/theme-packs",
   "packs": [
     {
@@ -3404,6 +3404,14 @@
             "인연얽힘"
           ],
           "icon": "icons/인연 얽힘.png"
+        },
+        {
+          "id": "gift_c1916455",
+          "name": "세븐 협회 뱃지",
+          "aliases": [
+            "세븐협회뱃지"
+          ],
+          "icon": "icons/세븐 협회 뱃지.png"
         }
       ],
       "pack_image": "pack_icons/넘쳐흐른 탐식.png",
@@ -4636,7 +4644,16 @@
         9,
         10
       ],
-      "gifts": [],
+      "gifts": [
+        {
+          "id": "gift_c1916455",
+          "name": "세븐 협회 뱃지",
+          "aliases": [
+            "세븐협회뱃지"
+          ],
+          "icon": "icons/세븐 협회 뱃지.png"
+        }
+      ],
       "pack_image": "pack_icons/파죽지세.png",
       "floors_normal": [],
       "floors_hard": [

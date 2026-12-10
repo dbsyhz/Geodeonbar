@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "season": 8,
   "max_select": 3,
   "starlight_costs": [
@@ -238,7 +238,8 @@
         "9803",
         "9244",
         "9308",
-        "9309"
+        "9309",
+        "9313"
       ]
     },
     {
@@ -2901,6 +2902,14 @@
       "tier": 3,
       "icon": "icons/egogift_9312.png",
       "pack_gift_id": "gift_27877073"
+    },
+    {
+      "id": "9313",
+      "name": "세븐 협회 뱃지",
+      "name_en": "Seven Association Badge",
+      "tier": 3,
+      "icon": "icons/egogift_9313.png",
+      "pack_gift_id": "gift_c1916455"
     }
   ],
   "sources": {
