@@ -13,12 +13,46 @@ import kotlin.math.roundToInt
  * 갤럭시 S26 울트라(고해상도 QHD+ · 펀치홀)부터 일반 16:9 / 20:9 / 21:9 스마트폰,
  * 태블릿, 폴더블 기기까지 UI 오류 없이 동일한 비율로 좌표를 계산합니다.
  *
- * Limbus Company(Unity)의 화면 스케일링 기준:
+ * Limbus Company(Unity)의 화면 스케일링 기준 ([GameFrame] 참고, H 는 게임 UI 높이):
  * - 중앙 팝업(기프트 획득 창 등): 화면 높이(H)에 비례하는 16:9 참조 폭을 중앙 정렬
  * - 좌측 HUD(층수·테마팩 이름): 좌측 안전 영역(컷아웃 제외) 기준으로 H 비율 배치
  * - 우측 패널(기프트 관측 3슬롯): 우측 안전 영역 기준으로 H 비율 배치
  */
 object ScreenLayoutCalculator {
+
+    /** 게임이 세로에 맞춰 그리는 가장 좁은 화면 비율. 이보다 좁으면 가로에 맞춘다. */
+    private const val GAME_REF_W = 2340f
+    private const val GAME_REF_H = 1080f
+
+    /**
+     * 게임 UI 가 실제로 그려지는 틀.
+     *
+     * 림버스는 2340x1080(19.5:9) 이상으로 넓은 화면에서는 세로에 맞춰 그린다. 그보다
+     * 좁은 화면(폴드 안쪽 화면, 16:9·16:10 태블릿)에서는 가로에 맞춰 그리고 위아래가
+     * 남는다. 이때 UI 는 통째로 줄어들 뿐 가로 배치는 그대로고, 세로는 요소마다
+     * 붙는 자리가 다르다.
+     *
+     * 폴드7 안쪽 화면(2184x1968) 실측: 2340x1080 스크린샷을 2184/2340 배로 줄이면
+     * 가로는 어긋남 0 으로 겹친다. 세로는 팝업·상점·팩 선택·관측 창이 전부 +480
+     * (가운데), 좌상단 층 표시와 우상단 버튼은 +0(위), 아래 인격 바와 '나가기' 는
+     * +960(아래) 내려가 있다. 1968 - 2184·1080/2340 = 960 이라 셋이 정확히 맞는다.
+     *
+     * [h] 는 UI 가 들어가는 높이다. 넓은 화면에서는 실제 높이와 같고 밀림은 모두 0 이라,
+     * 지금까지의 계산이 그대로 나온다.
+     */
+    class GameFrame(val width: Int, val height: Int) {
+        val h: Float =
+            if (width * GAME_REF_H >= GAME_REF_W * height) height.toFloat()
+            else width * GAME_REF_H / GAME_REF_W
+        /** 세로 가운데 정렬 요소가 내려오는 양 */
+        val center: Float = (height - h) / 2f
+        /** 아래에 붙는 요소가 내려오는 양 */
+        val bottom: Float = height - h
+    }
+
+    /** 가로 화면 기준 틀. 세로로 들어온 크기도 긴 변을 가로로 본다. */
+    fun landscapeFrame(width: Int, height: Int): GameFrame =
+        GameFrame(maxOf(width, height), minOf(width, height))
 
     /** 덱 바에 들어가는 인격 수 */
     const val PARTY_SLOT_COUNT = 12
@@ -75,15 +109,15 @@ object ScreenLayoutCalculator {
     const val PACK_FRAME_HEIGHT_RATIO = 0.613f
 
     /** 칸 하나의 가로 폭. 카드가 몇 장이든 이 값은 변하지 않는다. */
-    private fun packColumnWidthPx(height: Int): Float =
-        height * 16f / 9f / PACK_COLUMN_COUNT
+    private fun packColumnWidthPx(width: Int, height: Int): Float =
+        GameFrame(width, height).h * 16f / 9f / PACK_COLUMN_COUNT
 
     /**
      * 읽은 글자 중심(px)을 격자에 맞춰 칸 한가운데로 옮긴다.
      * halfPhase 가 true 면 짝수 장 배치, false 면 홀수 장 배치다.
      */
     fun packSnapCenterPx(centerXPx: Float, width: Int, height: Int, halfPhase: Boolean): Float {
-        val pitch = packColumnWidthPx(height)
+        val pitch = packColumnWidthPx(width, height)
         val mid = width / 2f
         if (pitch <= 0f) return mid
         val phase = if (halfPhase) 0.5f else 0f
@@ -98,7 +132,7 @@ object ScreenLayoutCalculator {
 
     /** 칸 한가운데에서 얼마나 벗어나 있는지. 칸 너비를 1 로 본 값. */
     fun packSnapOffset(centerXPx: Float, width: Int, height: Int, halfPhase: Boolean): Float {
-        val pitch = packColumnWidthPx(height)
+        val pitch = packColumnWidthPx(width, height)
         if (pitch <= 0f) return 1f
         return abs(centerXPx - packSnapCenterPx(centerXPx, width, height, halfPhase)) / pitch
     }
@@ -128,15 +162,17 @@ object ScreenLayoutCalculator {
      * 2340x1080 실측: 초상화 중심 x = 182 + 140·i, 초상화 위쪽 끝 y ≈ 895.
      */
     fun shopSinnerBarRect(width: Int, height: Int): Rect {
-        val h = minOf(width, height).toFloat()
-        val w = maxOf(width, height)
+        val f = landscapeFrame(width, height)
+        val h = f.h
+        val w = f.width
         val left = h * SHOP_SINNER_FIRST_LEFT
+        // 인격 바는 화면 아래에 붙는다.
         return Rect(
             left.roundToInt(),
             // 글씨를 키우려고 바를 위로만 늘렸다(0.800 -> 0.795). 아래 끝은 초상화 위쪽 그대로.
-            (h * 0.795f).roundToInt(),
+            (h * 0.795f + f.bottom).roundToInt(),
             (left + h * SHOP_SINNER_PITCH * 12).roundToInt().coerceAtMost(w),
-            (h * 0.826f).roundToInt()
+            (h * 0.826f + f.bottom).roundToInt()
         )
     }
 
@@ -147,10 +183,11 @@ object ScreenLayoutCalculator {
 
     /** 칸 하나를 덮는 사각형. 가로는 격자 간격 그대로, 세로는 실측 비율. */
     fun packRectAt(centerXRatio: Float, width: Int, height: Int): Rect {
-        val pitch = packColumnWidthPx(height)
+        val f = GameFrame(width, height)
+        val pitch = packColumnWidthPx(width, height)
         val cx = centerXRatio * width
-        val top = (height * PACK_FRAME_TOP_RATIO).roundToInt()
-        val h = (height * PACK_FRAME_HEIGHT_RATIO).roundToInt()
+        val top = (f.h * PACK_FRAME_TOP_RATIO + f.center).roundToInt()
+        val h = (f.h * PACK_FRAME_HEIGHT_RATIO).roundToInt()
         return Rect(
             (cx - pitch / 2f).roundToInt(),
             top,
@@ -223,14 +260,15 @@ object ScreenLayoutCalculator {
      */
     fun deckCardRect(index: Int, width: Int, height: Int): Rect? {
         if (index !in 0 until PARTY_SLOT_COUNT) return null
-        val refW = height * 16f / 9f
+        val f = GameFrame(width, height)
+        val refW = f.h * 16f / 9f
         val cx = width / 2f
         val col = index % DECK_CARD_COLUMNS
         val row = index / DECK_CARD_COLUMNS
         val cardLeft = cx + (DECK_FIRST_LEFT + DECK_CARD_STEP * col) * refW
         val cardW = DECK_CARD_WIDTH * refW
-        val cardTop = (if (row == 0) DECK_ROW_TOP_1 else DECK_ROW_TOP_2) * height
-        val cardH = DECK_CARD_HEIGHT * height
+        val cardTop = (if (row == 0) DECK_ROW_TOP_1 else DECK_ROW_TOP_2) * f.h + f.center
+        val cardH = DECK_CARD_HEIGHT * f.h
 
         val left = (cardLeft + cardW * DECK_IN_LEFT).roundToInt().coerceIn(0, width - 1)
         val right = (cardLeft + cardW * DECK_IN_RIGHT).roundToInt().coerceIn(left + 1, width)
@@ -365,7 +403,10 @@ object ScreenLayoutCalculator {
     }
 
     fun computeOverlayLayout(metrics: SafeMetrics, sizeScale: Float = 1.0f): OverlayLayoutSpec {
-        val h = metrics.heightPx.toFloat()
+        // 좁은 화면에서는 게임 UI 가 실제 높이보다 작게 그려진다. 아이콘 크기와
+        // 자리는 그 UI 에 맞춘다(층 표시는 위에, 인격 바는 아래에 붙는다).
+        val frame = landscapeFrame(metrics.widthPx, metrics.heightPx)
+        val h = frame.h
         val d = metrics.density
         val clampedScale = sizeScale.coerceIn(0.55f, 2.1f)
 
@@ -389,7 +430,7 @@ object ScreenLayoutCalculator {
 
         // 아래로 내려갈 수 있는 한계는 하단 인격 아이콘 바의 윗변이다.
         // n 개를 쌓으면 높이가 n*icon + (n-1)*gap 이므로, 이를 가용 높이에 맞춘다.
-        val usableBottom = h * (PORTRAIT_BAR_TOP_RATIO - PORTRAIT_BAR_MARGIN_RATIO)
+        val usableBottom = h * (PORTRAIT_BAR_TOP_RATIO - PORTRAIT_BAR_MARGIN_RATIO) + frame.bottom
         val availableHeight = (usableBottom - y).coerceAtLeast(iconSize.toFloat())
         val perColumn = ((availableHeight + iconGap) / (iconSize + iconGap))
             .toInt()
@@ -412,25 +453,36 @@ object ScreenLayoutCalculator {
      */
     fun computeOcrRois(width: Int, height: Int, safeLeft: Int = 0, safeRight: Int = 0): OcrRois {
         val w = width.toFloat()
-        val h = height.toFloat()
+        val frame = GameFrame(width, height)
+        // 아래 비율은 모두 게임 UI 높이 기준이다. 넓은 화면에서는 실제 높이와 같다.
+        val h = frame.h
         val cx = w / 2f
         val refW = h * (16f / 9f) // Unity 16:9 높이 기준 참조 폭
 
-        fun clampRect(x1: Float, y1: Float, x2: Float, y2: Float): Rect {
+        // y 값은 UI 높이 기준으로 받고, 요소가 붙는 자리만큼 내린다.
+        // 기본은 가운데 정렬(팝업·상점·관측 창 등 대부분).
+        // 위·아래 중 어디에 붙는지 실측하지 못한 요소는 topShift 와 bottomShift 를
+        // 따로 줘서 두 자리를 다 덮는다. 넓은 화면에서는 밀림이 0 이라 똑같다.
+        fun clampRect(
+            x1: Float, y1: Float, x2: Float, y2: Float,
+            topShift: Float = frame.center, bottomShift: Float = topShift
+        ): Rect {
             val left = x1.roundToInt().coerceIn(0, (width - 1).coerceAtLeast(0))
-            val top = y1.roundToInt().coerceIn(0, (height - 1).coerceAtLeast(0))
+            val top = (y1 + topShift).roundToInt().coerceIn(0, (height - 1).coerceAtLeast(0))
             val right = x2.roundToInt().coerceIn(left + 1, width.coerceAtLeast(left + 1))
-            val bottom = y2.roundToInt().coerceIn(top + 1, height.coerceAtLeast(top + 1))
+            val bottom = (y2 + bottomShift).roundToInt().coerceIn(top + 1, height.coerceAtLeast(top + 1))
             return Rect(left, top, right, bottom)
         }
 
         // 1) 던전 맵 좌측 상단: 'N층 탐사 중' + '테마팩 이름'
         val leftAnchor = safeLeft.toFloat()
+        //    화면 위에 붙는다.
         val mapFloorPack = clampRect(
             0f,
             h * 0.10f,
             leftAnchor + h * 0.65f,
-            h * 0.36f
+            h * 0.36f,
+            topShift = 0f
         )
 
         // 2) 기프트 획득 팝업 헤더 ('E.G.O 기프트를 획득했습니다.') - 중앙 기준
@@ -556,17 +608,30 @@ object ScreenLayoutCalculator {
             // 기존 0.135h 에서 제목('특별한 상점')이 아래쪽에서 잘려 OCR 이 실패했다
             shopHeader = clampRect(0f, h * 0.01f, leftAnchor + h * 0.70f, h * 0.20f),
             shopPanel = clampRect(leftAnchor + h * 0.12f, h * 0.40f, leftAnchor + h * 0.72f, h * 0.68f),
-            enterButton = clampRect(rightAnchor - h * 0.46f, h * 0.72f, rightAnchor, h * 0.94f),
-            victoryHeader = clampRect(cx + refW * 0.05f, h * 0.05f, rightAnchor, h * 0.27f),
+            // 아래 두 개는 붙는 자리를 아직 실측하지 못해 가운데와 아래(위)를 함께 덮는다.
+            enterButton = clampRect(
+                rightAnchor - h * 0.46f, h * 0.72f, rightAnchor, h * 0.94f,
+                topShift = frame.center, bottomShift = frame.bottom
+            ),
+            victoryHeader = clampRect(
+                cx + refW * 0.05f, h * 0.05f, rightAnchor, h * 0.27f,
+                topShift = 0f, bottomShift = frame.center
+            ),
             // 1080p 실측: 인격 육각 테두리가 y=921~1039, x=333~2006.
             // 체력·레벨 숫자까지 들어오도록 아래위를 조금 넉넉히 잡는다.
-            partyBar = clampRect(cx - refW * 0.45f, h * 0.840f, cx + refW * 0.45f, h * 0.970f),
+            // 인격 바는 화면 아래에 붙는다.
+            partyBar = clampRect(
+                cx - refW * 0.45f, h * 0.840f, cx + refW * 0.45f, h * 0.970f,
+                topShift = frame.bottom
+            ),
             // 덱 편성 화면 좌측 목록의 머리글 '편성'. 좌측 패널은 화면 왼쪽 끝에
             // 붙으므로 층 HUD 와 같이 safeLeft 기준으로 잡는다.
             // 2340x1080 실측: 글자 상자가 x 150~345, y 388~428.
+            // 붙는 자리를 실측하지 못해 위와 가운데를 함께 덮는다.
             deckHeader = clampRect(
                 safeLeft + h * 0.10f, h * 0.330f,
-                safeLeft + h * 0.36f, h * 0.412f
+                safeLeft + h * 0.36f, h * 0.412f,
+                topShift = 0f, bottomShift = frame.center
             ),
             // 이벤트 결과 화면의 보상 카드. 우측 패널에 'E.G.O 기프트 ○○ 획득!' 과
             // 빨간 이름판이 같이 뜬다. 1080p 실측: 제목줄 y≈465, 이름판 x 1630~1895 y 528~582.

@@ -327,11 +327,12 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         // 선택 화면은 '선택', 관측 창은 '관측' 이므로 둘로 가른다.
         val isPackObserve = packHeaderText.contains("관측")
         if (packSelectFloor != null && !isPackObserve && packHeaderText.contains("선택")) {
+            val gf = ScreenLayoutCalculator.GameFrame(frame.width, frame.height)
             val stripRect = Rect(
                 0,
-                (frame.height * 0.58f).toInt().coerceIn(0, frame.height - 2),
+                (gf.h * 0.58f + gf.center).toInt().coerceIn(0, frame.height - 2),
                 frame.width,
-                (frame.height * 0.77f).toInt().coerceIn(1, frame.height)
+                (gf.h * 0.77f + gf.center).toInt().coerceIn(1, frame.height)
             )
             val blocks = recognizeTextBlocks(frame, stripRect, boostContrast = true)
 
@@ -508,8 +509,9 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     fun centerPanelLuma(frame: Bitmap): Int {
         val x0 = (frame.width * 0.42f).toInt().coerceIn(0, frame.width - 2)
         val x1 = (frame.width * 0.58f).toInt().coerceIn(x0 + 1, frame.width)
-        val y0 = (frame.height * 0.30f).toInt().coerceIn(0, frame.height - 2)
-        val y1 = (frame.height * 0.48f).toInt().coerceIn(y0 + 1, frame.height)
+        val gf = ScreenLayoutCalculator.GameFrame(frame.width, frame.height)
+        val y0 = (gf.h * 0.30f + gf.center).toInt().coerceIn(0, frame.height - 2)
+        val y1 = (gf.h * 0.48f + gf.center).toInt().coerceIn(y0 + 1, frame.height)
         val stepX = ((x1 - x0) / 32).coerceAtLeast(1)
         val stepY = ((y1 - y0) / 32).coerceAtLeast(1)
         var sum = 0L
