@@ -74,8 +74,12 @@ git config user.email "120664939+dbsyhz@users.noreply.github.com"
 
 1. `app/build.gradle.kts` 의 `versionCode` / `versionName` 을 올린다
 2. `docs/release-notes/v<버전>.md` 를 쓴다
-3. main 에 반영하고 `v<버전>` 태그를 민다
+3. main 에 반영한다
+4. Actions 에서 `Release Geodeonbar APK` 를 main 으로 직접 실행하고 태그 이름
+   (`v<버전>`)을 넣는다. `gh workflow run release.yml --ref main -f tag=v<버전>`
 
-태그를 밀면 `release.yml` 이 서명된 APK 를 빌드해 릴리스까지 올린다.
-게시가 실패했을 때는 Actions 에서 `Release Geodeonbar APK` 를 태그 이름을
-입력해 수동 실행하면 된다. 이미 있는 릴리스는 덮어쓴다.
+태그가 없으면 워크플로가 main 최신 커밋에 태그를 만들고, 서명된 APK 를 빌드해
+릴리스까지 올린다. 태그가 `versionName` 과 다르면 멈춘다. 태그가 이미 있으면
+그 태그로 다시 빌드해 덮어쓴다(게시 실패 시 재시도). 태그를 직접 밀어도 된다.
+
+릴리스 버전은 사용자가 정한다. 사용자가 릴리스하자고 할 때만 실행한다.
