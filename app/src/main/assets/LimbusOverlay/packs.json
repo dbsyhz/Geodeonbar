@@ -1,5 +1,5 @@
 {
-  "version": 10,
+  "version": 11,
   "source": "https://limbustrack.com/ko/theme-packs",
   "packs": [
     {
@@ -4875,6 +4875,124 @@
         13,
         14,
         15
+      ]
+    },
+    {
+      "pack_id": "pack_17e74de7",
+      "pack_name": "절차탁춘 BokGak",
+      "aliases": [
+        "절차탁춘BokGak",
+        "절차탁춘 복각"
+      ],
+      "floors": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_8633c5f8",
+          "name": "혈염도",
+          "aliases": [],
+          "icon": "icons/혈염도.png"
+        },
+        {
+          "id": "gift_d66ae987",
+          "name": "흑철마갑",
+          "aliases": [],
+          "icon": "icons/흑철마갑.png"
+        },
+        {
+          "id": "gift_a739c96c",
+          "name": "마음을 닫는 붉은 천",
+          "aliases": [
+            "마음을닫는붉은천"
+          ],
+          "icon": "icons/마음을 닫는 붉은 천.png"
+        },
+        {
+          "id": "gift_6407bae1",
+          "name": "덕목 - 지(智)",
+          "aliases": [
+            "덕목-지(智)"
+          ],
+          "icon": "icons/덕목 - 지(智).png"
+        },
+        {
+          "id": "gift_a584f93a",
+          "name": "덕목 - 용(勇)",
+          "aliases": [
+            "덕목-용(勇)"
+          ],
+          "icon": "icons/덕목 - 용(勇).png"
+        },
+        {
+          "id": "gift_b5de7ab9",
+          "name": "덕목 - 인(仁)",
+          "aliases": [
+            "덕목-인(仁)"
+          ],
+          "icon": "icons/덕목 - 인(仁).png"
+        },
+        {
+          "id": "gift_8d71dcc1",
+          "name": "소흥주",
+          "aliases": [],
+          "icon": "icons/소흥주.png"
+        },
+        {
+          "id": "gift_7638f4ed",
+          "name": "용 문양 놀이패",
+          "aliases": [
+            "용문양놀이패"
+          ],
+          "icon": "icons/용 문양 놀이패.png"
+        },
+        {
+          "id": "gift_bb2be39c",
+          "name": "붉은 부채",
+          "aliases": [
+            "붉은부채"
+          ],
+          "icon": "icons/붉은 부채.png"
+        },
+        {
+          "id": "gift_561c4afd",
+          "name": "검은 면갑",
+          "aliases": [
+            "검은면갑"
+          ],
+          "icon": "icons/검은 면갑.png"
+        },
+        {
+          "id": "gift_f648bd7a",
+          "name": "뱀 비늘 목도리",
+          "aliases": [
+            "뱀비늘목도리"
+          ],
+          "icon": "icons/뱀 비늘 목도리.png"
+        },
+        {
+          "id": "gift_27877073",
+          "name": "맑은 술병",
+          "aliases": [
+            "맑은술병"
+          ],
+          "icon": "icons/맑은 술병.png"
+        }
+      ],
+      "pack_image": "pack_icons/절차탁춘 BokGak.png",
+      "floors_normal": [],
+      "floors_hard": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
       ]
     }
   ],

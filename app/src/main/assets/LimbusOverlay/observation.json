@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "season": 8,
   "max_select": 3,
   "starlight_costs": [
@@ -201,7 +201,8 @@
         "9814",
         "9214",
         "9286",
-        "9299"
+        "9299",
+        "9310"
       ]
     },
     {
@@ -235,7 +236,9 @@
         "9777",
         "9790",
         "9803",
-        "9244"
+        "9244",
+        "9308",
+        "9309"
       ]
     },
     {
@@ -297,7 +300,9 @@
         "9771",
         "9804",
         "9218",
-        "9274"
+        "9274",
+        "9311",
+        "9312"
       ]
     },
     {
@@ -2856,6 +2861,46 @@
       "tier": 3,
       "icon": "icons/중지식 너클.png",
       "pack_gift_id": "gift_12d98e6c"
+    },
+    {
+      "id": "9308",
+      "name": "용 문양 놀이패",
+      "name_en": "Dragon-Motif Playing Tiles",
+      "tier": 3,
+      "icon": "icons/egogift_9308.png",
+      "pack_gift_id": "gift_7638f4ed"
+    },
+    {
+      "id": "9309",
+      "name": "붉은 부채",
+      "name_en": "Crimson Fan",
+      "tier": 3,
+      "icon": "icons/egogift_9309.png",
+      "pack_gift_id": "gift_bb2be39c"
+    },
+    {
+      "id": "9310",
+      "name": "검은 면갑",
+      "name_en": "Black Faceguard",
+      "tier": 3,
+      "icon": "icons/egogift_9310.png",
+      "pack_gift_id": "gift_561c4afd"
+    },
+    {
+      "id": "9311",
+      "name": "뱀 비늘 목도리",
+      "name_en": "Snakeskin Scarf",
+      "tier": 3,
+      "icon": "icons/egogift_9311.png",
+      "pack_gift_id": "gift_f648bd7a"
+    },
+    {
+      "id": "9312",
+      "name": "맑은 술병",
+      "name_en": "Bottle of Clear Wine",
+      "tier": 3,
+      "icon": "icons/egogift_9312.png",
+      "pack_gift_id": "gift_27877073"
     }
   ],
   "sources": {
