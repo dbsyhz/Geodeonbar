@@ -8,6 +8,7 @@
 - 예전 앱이 기대하는 칸이 같은 형식으로 남아 있는지
 - 팩, 기프트 수가 지난 커밋보다 크게 줄지 않았는지
 - version 이 줄지 않았는지
+- asset_hashes.json 이 실제 이미지 파일과 맞는지
 """
 
 import json
@@ -122,9 +123,28 @@ def check_observation():
             check_count("observation.json", "기프트", len(old.get("gifts", [])), len(gifts))
 
 
+def check_asset_hashes():
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from build_asset_hashes import OUT, build
+    if not OUT.exists():
+        fail("asset_hashes.json 이 없습니다. python scripts/build_asset_hashes.py 를 돌리세요")
+        return
+    doc = current(OUT)
+    if doc is None:
+        return
+    want = build()["files"]
+    have = doc.get("files", {})
+    if have != want:
+        diff = sorted(set(want.items()) ^ set(have.items()))
+        names = sorted({k for k, _ in diff})
+        fail(f"asset_hashes.json 이 이미지와 다릅니다({len(names)}개: {', '.join(names[:5])}). "
+             "python scripts/build_asset_hashes.py 를 돌리세요")
+
+
 def main():
     check_packs()
     check_observation()
+    check_asset_hashes()
     if errors:
         print(f"{len(errors)} problem(s); nothing will be committed.")
         sys.exit(1)
