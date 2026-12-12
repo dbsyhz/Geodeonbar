@@ -1,0 +1,97 @@
+name: Recognition Test
+
+# 인식 성적표. 테스트 자료(testdata 브랜치의 스크린샷 + labels.json)를 안드로이드
+# 에뮬레이터에서 실제 ScreenAnalyzer 에 넣고 정답과 비교한다. 결과는 이 실행의
+# Summary 와 recognition-report 아티팩트에 남는다. 직접 실행할 때만 돈다.
+on:
+  workflow_dispatch:
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Checkout test data
+        uses: actions/checkout@v4
+        with:
+          ref: testdata
+          path: app/src/androidTest/assets/testdata
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Download Korean font (KOTRA Bold)
+        run: |
+          mkdir -p app/src/main/res/font
+          python3 -m pip install --quiet fonttools
+          curl -fSL --retry 3 "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-10-21@1.1/KOTRA_BOLD-Bold.woff" -o /tmp/kotra_bold.woff
+          python3 - << 'PYEOF'
+          from fontTools.ttLib import TTFont
+
+          def convert_woff_to_ttf(src, dst):
+              font = TTFont(src)
+              font.flavor = None
+              cmap = font.getBestCmap() or {}
+              assert 0xAC00 in cmap, f"Hangul glyphs missing in {src}"
+              font.save(dst)
+              print(f"Converted {src} -> {dst} (glyphs={len(cmap)})")
+
+          convert_woff_to_ttf("/tmp/kotra_bold.woff", "app/src/main/res/font/limbus_title.ttf")
+          PYEOF
+          ls -lh app/src/main/res/font/
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run recognition report on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disk-size: 6G
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            adb logcat -G 8M || true
+            adb logcat -c || true
+            gradle connectedDebugAndroidTest --no-daemon -Pandroid.testInstrumentationRunnerArguments.class=com.limbus.giftoverlay.RecognitionReportTest || touch test-failed
+            adb logcat -d -v raw -s GDB_REPORT:I > recognition-report.md || true
+
+      - name: Publish report
+        if: always()
+        run: |
+          if [ -s recognition-report.md ]; then
+            grep -v '^--------- beginning of' recognition-report.md > report.md || true
+            cat report.md >> "$GITHUB_STEP_SUMMARY"
+            cat report.md
+          else
+            echo "성적표가 없습니다. 테스트 로그를 확인하세요." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f test-failed ]; then echo "::error::테스트 실행이 실패했습니다"; exit 1; fi
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recognition-report
+          path: |
+            report.md
+            app/build/outputs/androidTest-results/
+            app/build/reports/androidTests/
+          if-no-files-found: ignore

@@ -13,6 +13,7 @@ android {
         applicationId = "com.limbus.giftoverlay"
         buildConfigField("String", "GITHUB_REPO", "\"$githubRepo\"")
         minSdk = 29
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 35
         versionCode = 12
         versionName = "1.2.4"
@@ -75,4 +76,9 @@ dependencies {
     implementation("com.google.code.gson:gson:2.11.0")
     // On-device Korean OCR (offline, free, fast)
     implementation("com.google.mlkit:text-recognition-korean:16.0.1")
+
+    // 인식 성적표 (app/src/androidTest)
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }

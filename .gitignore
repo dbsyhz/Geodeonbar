@@ -6,3 +6,4 @@ __pycache__/
 build/
 app/build/
 local.properties
+app/src/androidTest/assets/testdata/

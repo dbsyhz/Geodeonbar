@@ -1,0 +1,224 @@
+package com.limbus.giftoverlay
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.os.SystemClock
+import android.util.Log
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.limbus.giftoverlay.data.PackRepository
+import com.limbus.giftoverlay.model.Difficulty
+import com.limbus.giftoverlay.ocr.ScreenAnalyzer
+import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+/**
+ * 인식 성적표.
+ *
+ * 테스트 자료(androidTest/assets/testdata: 스크린샷 + labels.json)를 한 장씩 실제
+ * ScreenAnalyzer 에 넣고 정답과 비교한다. 정답률이 낮아도 실패시키지 않는다.
+ * 숫자를 재는 것이 목적이기 때문이다. 자료가 없거나 분석 중 예외가 나면 실패한다.
+ *
+ * 결과는 앱 외부 파일 폴더의 recognition-report/ 에 report.md, report.json 으로 남기고,
+ * logcat 태그 GDB_REPORT 로도 찍는다.
+ */
+@RunWith(AndroidJUnit4::class)
+class RecognitionReportTest {
+
+    private data class CaseResult(
+        val file: String,
+        val kind: String,
+        val device: String,
+        val checks: Map<String, Boolean>,
+        val detail: String,
+        val millis: Long
+    )
+
+    @Test
+    fun recognitionReport() {
+        val inst = InstrumentationRegistry.getInstrumentation()
+        val testAssets = inst.context.assets
+        val target = inst.targetContext
+
+        val labels = JSONObject(
+            testAssets.open("testdata/labels.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        )
+        val cases = labels.getJSONArray("cases")
+        assertTrue("테스트 자료가 없습니다", cases.length() > 0)
+
+        val repo = PackRepository(target).also { it.ensureDefaultFilesAndLoad() }
+        val analyzer = ScreenAnalyzer(repo)
+        val packs = repo.getAllPacks()
+        val packIdByName = packs.associate { it.packName to it.packId }
+        val packNameById = packs.associate { it.packId to it.packName }
+        val giftIdByName = packs.flatMap { it.gifts }.associate { it.name to it.id }
+        val giftNameById = packs.flatMap { it.gifts }.associate { it.id to it.name }
+
+        val results = mutableListOf<CaseResult>()
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val file = c.getString("file")
+            val bmp = testAssets.open("testdata/images/$file").use {
+                BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply {
+                    inPreferredConfig = Bitmap.Config.ARGB_8888
+                })
+            } ?: error("그림을 열 수 없습니다: $file")
+
+            val ctxPack = c.optString("ctx_pack", "").takeIf { it.isNotEmpty() }?.let { packIdByName[it] }
+            val ctxFloor = c.optInt("ctx_floor", -1).takeIf { it > 0 }
+            val t0 = SystemClock.elapsedRealtime()
+            val r = runBlocking {
+                analyzer.analyzeFrame(
+                    frame = bmp, safeLeft = 0, safeRight = 0,
+                    currentPackId = ctxPack, currentFloor = ctxFloor,
+                    difficulty = Difficulty.UNKNOWN
+                )
+            }
+            val ms = SystemClock.elapsedRealtime() - t0
+            bmp.recycle()
+
+            val checks = linkedMapOf<String, Boolean>()
+            val notes = mutableListOf<String>()
+            val got = r.screen.name
+            c.optJSONArray("screen")?.let { arr ->
+                val ok = (0 until arr.length()).any { arr.getString(it) == got }
+                checks["screen"] = ok
+                if (!ok) notes += "화면 ${got} (정답 ${arr.join("/")})"
+            }
+            c.optJSONArray("screen_not")?.let { arr ->
+                val ok = (0 until arr.length()).none { arr.getString(it) == got }
+                checks["screen_not"] = ok
+                if (!ok) notes += "나오면 안 되는 화면 ${got}"
+            }
+            if (c.has("floor")) {
+                val ok = r.detectedFloor == c.getInt("floor")
+                checks["floor"] = ok
+                if (!ok) notes += "층 ${r.detectedFloor} (정답 ${c.getInt("floor")})"
+            }
+            if (c.has("pack")) {
+                val want = packIdByName[c.getString("pack")]
+                val ok = want != null && r.detectedPackId == want
+                checks["pack"] = ok
+                if (!ok) notes += "팩 ${packNameById[r.detectedPackId] ?: r.detectedPackId} (정답 ${c.getString("pack")})"
+            }
+            c.optJSONArray("packs")?.let { arr ->
+                val want = (0 until arr.length()).mapNotNull { packIdByName[arr.getString(it)] }.toSet()
+                val seen = r.visiblePackSlots.map { it.packId }.toSet()
+                val ok = want.isNotEmpty() && seen == want
+                checks["packs"] = ok
+                if (!ok) {
+                    val missed = (want - seen).map { packNameById[it] }
+                    val extra = (seen - want).map { packNameById[it] ?: it }
+                    notes += "팩 칸 놓침 $missed 잘못 $extra"
+                }
+            }
+            if (c.has("acquire")) {
+                val name = c.getString("acquire")
+                val want = giftIdByName[name]
+                val gotNames = r.newlyAcquiredGiftIds.map { giftNameById[it] ?: it }
+                if (want == null) {
+                    // 팩 기프트가 아니거나 아무것도 얻지 않는 장면: 무엇도 잡으면 안 된다
+                    val ok = r.newlyAcquiredGiftIds.isEmpty()
+                    checks["acquire_none"] = ok
+                    if (!ok) notes += "잘못 잡음 $gotNames"
+                } else {
+                    val ok = want in r.newlyAcquiredGiftIds
+                    checks["acquire"] = ok
+                    val extra = gotNames.filter { it != name }
+                    if (!ok) notes += "놓침 '$name'" + if (gotNames.isNotEmpty()) " 대신 $gotNames" else ""
+                    if (extra.isNotEmpty()) {
+                        checks["acquire_extra"] = false
+                        if (ok) notes += "덤으로 잘못 잡음 $extra"
+                    }
+                }
+            }
+            if (c.has("owned_include")) {
+                val name = c.getString("owned_include")
+                val want = giftIdByName[name]
+                if (want != null) {
+                    val ok = want in r.newlyAcquiredGiftIds
+                    checks["owned_include"] = ok
+                    if (!ok) notes += "보유 목록에서 '$name' 놓침 (읽은 것 ${r.newlyAcquiredGiftIds.map { giftNameById[it] ?: it }})"
+                }
+            }
+            val detail = (notes + listOf("[${r.debugSummary.take(300)}]")).joinToString(" · ")
+            results += CaseResult(file, c.getString("kind"), c.getString("device"), checks, detail, ms)
+        }
+
+        val md = buildReport(results)
+        val json = JSONObject().apply {
+            put("cases", JSONArray().apply {
+                results.forEach { r ->
+                    put(JSONObject().apply {
+                        put("file", r.file); put("kind", r.kind); put("device", r.device)
+                        put("ms", r.millis); put("detail", r.detail)
+                        put("checks", JSONObject(r.checks as Map<*, *>))
+                    })
+                }
+            })
+        }
+        val outDir = File(target.getExternalFilesDir(null), "recognition-report").apply { mkdirs() }
+        File(outDir, "report.md").writeText(md, Charsets.UTF_8)
+        File(outDir, "report.json").writeText(json.toString(1), Charsets.UTF_8)
+        md.lines().forEach { Log.i(TAG, it) }
+        Log.i(TAG, "saved to ${outDir.absolutePath}")
+    }
+
+    private fun buildReport(results: List<CaseResult>): String {
+        fun pct(ok: Int, n: Int) = if (n == 0) "-" else "${ok * 100 / n}% ($ok/$n)"
+        val sb = StringBuilder()
+        sb.appendLine("# 인식 성적표")
+        sb.appendLine()
+        val allChecks = results.flatMap { it.checks.values }
+        sb.appendLine("- 장면 ${results.size}장, 검사 ${allChecks.size}개, 통과 ${pct(allChecks.count { it }, allChecks.size)}")
+        sb.appendLine("- 한 장 분석 시간: 평균 ${results.map { it.millis }.average().toLong()}ms, 최대 ${results.maxOf { it.millis }}ms")
+        sb.appendLine()
+        sb.appendLine("## 검사별")
+        sb.appendLine()
+        sb.appendLine("| 검사 | 전체 | 폰 | 폴드 |")
+        sb.appendLine("|---|---|---|---|")
+        val keys = results.flatMap { it.checks.keys }.distinct()
+        for (k in keys) {
+            fun row(dev: String?): String {
+                val v = results.filter { dev == null || it.device == dev }.mapNotNull { it.checks[k] }
+                return pct(v.count { it }, v.size)
+            }
+            sb.appendLine("| ${LABEL[k] ?: k} | ${row(null)} | ${row("phone")} | ${row("fold")} |")
+        }
+        sb.appendLine()
+        sb.appendLine("## 화면 종류별 (모든 검사 통과한 장면)")
+        sb.appendLine()
+        sb.appendLine("| 종류 | 통과 |")
+        sb.appendLine("|---|---|")
+        results.groupBy { it.kind }.toSortedMap().forEach { (k, v) ->
+            sb.appendLine("| $k | ${pct(v.count { r -> r.checks.values.all { it } }, v.size)} |")
+        }
+        sb.appendLine()
+        sb.appendLine("## 틀린 장면")
+        sb.appendLine()
+        val fails = results.filter { r -> r.checks.values.any { !it } }
+        if (fails.isEmpty()) sb.appendLine("없음")
+        fails.forEach { sb.appendLine("- `${it.file}` ${it.detail}") }
+        return sb.toString()
+    }
+
+    companion object {
+        private const val TAG = "GDB_REPORT"
+        private val LABEL = mapOf(
+            "screen" to "화면 판정",
+            "screen_not" to "엉뚱한 화면 아님",
+            "floor" to "층",
+            "pack" to "현재 팩",
+            "packs" to "팩 선택 칸",
+            "acquire" to "획득 기프트 맞힘",
+            "acquire_none" to "획득 아닌데 안 잡음",
+            "acquire_extra" to "엉뚱한 기프트 안 섞임",
+            "owned_include" to "보유 목록에서 찾음"
+        )
+    }
+}
