@@ -1,0 +1,1418 @@
+{
+ "version": 1,
+ "note": "정답 파일. screen: 맞는 화면 종류 목록, screen_not: 나오면 안 되는 화면, acquire: 획득 팝업 기프트 이름(빈 문자열 = 아무것도 얻으면 안 됨), owned_include: 보유 목록에 반드시 있어야 할 기프트, ctx_*: 그 장면의 층·팩(앱 상태로 넣어 줌)",
+ "cases": [
+  {
+   "file": "000_shop_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "shop",
+   "screen": [
+    "SHOP_OR_REST"
+   ]
+  },
+  {
+   "file": "001_map_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "map",
+   "screen": [
+    "DUNGEON_MAP"
+   ],
+   "floor": 2,
+   "pack": "헬스치킨"
+  },
+  {
+   "file": "002_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "녹아내린 눈알"
+  },
+  {
+   "file": "003_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "묵시적 계약 갱신"
+  },
+  {
+   "file": "004_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "빛나는 잔영"
+  },
+  {
+   "file": "005_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "깨진 안경",
+   "ctx_floor": 4,
+   "ctx_pack": "탄환이 찍은 마침표"
+  },
+  {
+   "file": "006_node_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "node",
+   "screen": [
+    "NODE_ENTER"
+   ],
+   "floor": 5,
+   "pack": "육참골단 BokGak"
+  },
+  {
+   "file": "007_map_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "map",
+   "screen": [
+    "DUNGEON_MAP"
+   ],
+   "floor": 2,
+   "pack": "헬스치킨"
+  },
+  {
+   "file": "008_battle_setup_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "battle_setup",
+   "screen": [
+    "BATTLE_SETUP"
+   ]
+  },
+  {
+   "file": "009_event_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "event",
+   "screen": [
+    "EVENT_SCENE"
+   ]
+  },
+  {
+   "file": "010_loading_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "loading",
+   "screen": [
+    "LOADING"
+   ]
+  },
+  {
+   "file": "011_combat_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "combat",
+   "screen": [
+    "COMBAT",
+    "UNKNOWN"
+   ]
+  },
+  {
+   "file": "012_event_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "event",
+   "screen": [
+    "EVENT_SCENE"
+   ]
+  },
+  {
+   "file": "013_event_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "event",
+   "screen": [
+    "EVENT_SCENE"
+   ]
+  },
+  {
+   "file": "014_combat_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "combat",
+   "screen": [
+    "COMBAT"
+   ]
+  },
+  {
+   "file": "015_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "깨진 안경"
+  },
+  {
+   "file": "016_map_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "map",
+   "screen": [
+    "DUNGEON_MAP"
+   ],
+   "floor": 3,
+   "pack": "낙화"
+  },
+  {
+   "file": "017_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "깨진 안경"
+  },
+  {
+   "file": "018_map_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "map",
+   "screen": [
+    "DUNGEON_MAP"
+   ],
+   "floor": 1,
+   "pack": "공장 자동화"
+  },
+  {
+   "file": "019_event_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "event",
+   "screen": [
+    "EVENT_SCENE"
+   ]
+  },
+  {
+   "file": "020_reward_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "reward",
+   "screen": [
+    "REWARD_SELECT"
+   ],
+   "acquire": ""
+  },
+  {
+   "file": "021_map_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "map",
+   "screen": [
+    "DUNGEON_MAP"
+   ],
+   "floor": 1,
+   "pack": "공장 자동화"
+  },
+  {
+   "file": "022_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "탱고 닭양념장",
+   "ctx_floor": 2,
+   "ctx_pack": "헬스치킨"
+  },
+  {
+   "file": "023_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "깨진 안경"
+  },
+  {
+   "file": "024_event_reward_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "event_reward",
+   "screen": [
+    "EVENT_SCENE"
+   ],
+   "acquire": "뜨거운 육즙 다리살",
+   "ctx_floor": 2,
+   "ctx_pack": "헬스치킨"
+  },
+  {
+   "file": "025_pack_select_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "pack_select",
+   "screen": [
+    "PACK_SELECT"
+   ],
+   "floor": 2,
+   "packs": [
+    "사랑할 수 없는",
+    "감정에 홀리는 것",
+    "감정에 굶주린 것",
+    "헬스치킨",
+    "바스라질 것"
+   ]
+  },
+  {
+   "file": "026_other_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "other",
+   "screen_not": [
+    "DUNGEON_MAP",
+    "SHOP_OR_REST",
+    "PACK_SELECT",
+    "GIFT_ACQUIRE",
+    "OWNED_LIST"
+   ]
+  },
+  {
+   "file": "027_deck_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "deck",
+   "screen": [
+    "DECK_SELECT"
+   ]
+  },
+  {
+   "file": "028_deck_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "deck",
+   "screen": [
+    "DECK_SELECT"
+   ]
+  },
+  {
+   "file": "029_deck_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "deck",
+   "screen": [
+    "DECK_SELECT",
+    "UNKNOWN"
+   ]
+  },
+  {
+   "file": "030_deck_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "deck",
+   "screen": [
+    "DECK_SELECT",
+    "UNKNOWN"
+   ]
+  },
+  {
+   "file": "031_blessing_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "blessing",
+   "screen_not": [
+    "SHOP_OR_REST",
+    "DUNGEON_MAP",
+    "GIFT_ACQUIRE",
+    "OWNED_LIST"
+   ]
+  },
+  {
+   "file": "032_pack_select_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "pack_select",
+   "screen": [
+    "PACK_SELECT"
+   ],
+   "floor": 2,
+   "packs": [
+    "바스라질 것",
+    "감정에 짓눌리는 것",
+    "낙화",
+    "헬스치킨",
+    "사랑할 수 없는"
+   ]
+  },
+  {
+   "file": "033_other_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "other",
+   "screen_not": [
+    "SHOP_OR_REST",
+    "GIFT_ACQUIRE",
+    "OWNED_LIST"
+   ],
+   "acquire": ""
+  },
+  {
+   "file": "034_shop_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "shop",
+   "screen": [
+    "SHOP_OR_REST"
+   ]
+  },
+  {
+   "file": "035_shop_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "shop",
+   "screen": [
+    "SHOP_OR_REST"
+   ]
+  },
+  {
+   "file": "036_shop_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "shop",
+   "screen": [
+    "SHOP_OR_REST"
+   ]
+  },
+  {
+   "file": "037_shop_buy_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "shop_buy",
+   "screen_not": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": ""
+  },
+  {
+   "file": "038_shop_buy_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "shop_buy",
+   "screen_not": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": ""
+  },
+  {
+   "file": "039_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "조각난 칼날"
+  },
+  {
+   "file": "040_reward_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "reward",
+   "screen": [
+    "REWARD_SELECT"
+   ],
+   "acquire": ""
+  },
+  {
+   "file": "041_reward_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "reward",
+   "screen": [
+    "REWARD_SELECT"
+   ],
+   "acquire": ""
+  },
+  {
+   "file": "042_reward_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "reward",
+   "screen": [
+    "REWARD_SELECT"
+   ],
+   "acquire": ""
+  },
+  {
+   "file": "043_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "부서진 칼날"
+  },
+  {
+   "file": "044_reward_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "reward",
+   "screen": [
+    "REWARD_SELECT"
+   ],
+   "acquire": ""
+  },
+  {
+   "file": "045_reward_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "reward",
+   "screen": [
+    "REWARD_SELECT"
+   ],
+   "acquire": ""
+  },
+  {
+   "file": "046_reward_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "reward",
+   "screen": [
+    "REWARD_SELECT"
+   ],
+   "acquire": ""
+  },
+  {
+   "file": "047_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "특별 계약"
+  },
+  {
+   "file": "048_event_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "event",
+   "screen": [
+    "EVENT_SCENE"
+   ]
+  },
+  {
+   "file": "049_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "검은 장부",
+   "ctx_floor": 4,
+   "ctx_pack": "육참골단 BokGak"
+  },
+  {
+   "file": "050_owned_popup_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned_popup",
+   "screen_not": [
+    "GIFT_ACQUIRE"
+   ]
+  },
+  {
+   "file": "052_pack_select_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "pack_select",
+   "screen": [
+    "PACK_SELECT"
+   ],
+   "floor": 1,
+   "packs": [
+    "둥지, 공방, 기술",
+    "신앙과 침식",
+    "속하지 못하는",
+    "카지노 푸어"
+   ]
+  },
+  {
+   "file": "053_blessing_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "blessing",
+   "screen_not": [
+    "SHOP_OR_REST",
+    "DUNGEON_MAP",
+    "GIFT_ACQUIRE",
+    "OWNED_LIST"
+   ]
+  },
+  {
+   "file": "054_blessing_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "blessing",
+   "screen_not": [
+    "SHOP_OR_REST",
+    "DUNGEON_MAP",
+    "GIFT_ACQUIRE",
+    "OWNED_LIST"
+   ]
+  },
+  {
+   "file": "055_pack_select_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "pack_select",
+   "screen": [
+    "PACK_SELECT"
+   ],
+   "floor": 1,
+   "packs": [
+    "둥지, 공방, 기술",
+    "신앙과 침식",
+    "속하지 못하는",
+    "카지노 푸어"
+   ]
+  },
+  {
+   "file": "056_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "목이 뻑뻑 가슴살",
+   "ctx_floor": 2,
+   "ctx_pack": "헬스치킨"
+  },
+  {
+   "file": "057_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "목이 뻑뻑 가슴살",
+   "ctx_floor": 2,
+   "ctx_pack": "헬스치킨"
+  },
+  {
+   "file": "058_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "일반석 할인 바우처",
+   "ctx_floor": 5
+  },
+  {
+   "file": "059_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "심장 리액트 모듈"
+  },
+  {
+   "file": "060_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "새하얀 캔버스"
+  },
+  {
+   "file": "061_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "생강꽃 가지",
+   "ctx_floor": 7,
+   "ctx_pack": "2호선"
+  },
+  {
+   "file": "062_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "포장용 상자",
+   "ctx_floor": 8
+  },
+  {
+   "file": "063_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "슬픈 봉제인형"
+  },
+  {
+   "file": "064_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "중지식 너클"
+  },
+  {
+   "file": "065_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "만화경"
+  },
+  {
+   "file": "066_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "깨진 안경",
+   "ctx_floor": 3,
+   "ctx_pack": "탄환이 찍은 마침표"
+  },
+  {
+   "file": "067_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "평등"
+  },
+  {
+   "file": "068_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "노이즈 섞인 무전기"
+  },
+  {
+   "file": "069_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "분홍 꽃잎"
+  },
+  {
+   "file": "070_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "달궈진 놋쇠"
+  },
+  {
+   "file": "071_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "달궈진 놋쇠"
+  },
+  {
+   "file": "072_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "생강꽃 가지"
+  },
+  {
+   "file": "073_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "붉은 색술"
+  },
+  {
+   "file": "074_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "생강꽃 가지",
+   "ctx_floor": 1,
+   "ctx_pack": "공장 자동화"
+  },
+  {
+   "file": "075_observe_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "observe",
+   "screen": [
+    "START_OBSERVE"
+   ]
+  },
+  {
+   "file": "076_pack_select_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "pack_select",
+   "screen": [
+    "PACK_SELECT"
+   ],
+   "floor": 1,
+   "packs": [
+    "둥지, 공방, 기술",
+    "못과 망치",
+    "바스라질 것",
+    "카지노 푸어",
+    "사랑할 수 없는"
+   ]
+  },
+  {
+   "file": "077_shop_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "shop",
+   "screen": [
+    "SHOP_OR_REST"
+   ]
+  },
+  {
+   "file": "078_shop_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "shop",
+   "screen": [
+    "SHOP_OR_REST"
+   ]
+  },
+  {
+   "file": "079_shop_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "shop",
+   "screen": [
+    "SHOP_OR_REST"
+   ]
+  },
+  {
+   "file": "080_shop_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "shop",
+   "screen": [
+    "SHOP_OR_REST"
+   ]
+  },
+  {
+   "file": "081_blessing_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "blessing",
+   "screen_not": [
+    "SHOP_OR_REST",
+    "DUNGEON_MAP",
+    "GIFT_ACQUIRE",
+    "OWNED_LIST"
+   ]
+  },
+  {
+   "file": "082_owned_fold.jpg",
+   "device": "fold",
+   "size": [
+    2184,
+    1968
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "붉게 얽힌 거미집",
+   "ctx_floor": 2,
+   "ctx_pack": "헬스치킨"
+  },
+  {
+   "file": "083_owned_fold.jpg",
+   "device": "fold",
+   "size": [
+    2184,
+    1968
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "혈향도래"
+  },
+  {
+   "file": "084_owned_fold.jpg",
+   "device": "fold",
+   "size": [
+    2184,
+    1968
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "붉게 얽힌 거미집"
+  },
+  {
+   "file": "085_shop_fold.jpg",
+   "device": "fold",
+   "size": [
+    2184,
+    1968
+   ],
+   "kind": "shop",
+   "screen": [
+    "SHOP_OR_REST"
+   ]
+  },
+  {
+   "file": "086_reward_fold.jpg",
+   "device": "fold",
+   "size": [
+    2184,
+    1968
+   ],
+   "kind": "reward",
+   "screen": [
+    "REWARD_SELECT"
+   ],
+   "acquire": ""
+  },
+  {
+   "file": "087_owned_popup_fold.jpg",
+   "device": "fold",
+   "size": [
+    2184,
+    1968
+   ],
+   "kind": "owned_popup",
+   "screen_not": [
+    "GIFT_ACQUIRE"
+   ]
+  },
+  {
+   "file": "088_pack_select_fold.jpg",
+   "device": "fold",
+   "size": [
+    2184,
+    1968
+   ],
+   "kind": "pack_select",
+   "screen": [
+    "PACK_SELECT"
+   ],
+   "floor": 1,
+   "packs": [
+    "못과 망치",
+    "공장 자동화",
+    "꿰뚫을 것",
+    "신앙과 침식",
+    "사랑할 수 없는"
+   ]
+  },
+  {
+   "file": "089_observe_fold.jpg",
+   "device": "fold",
+   "size": [
+    2184,
+    1968
+   ],
+   "kind": "observe",
+   "screen": [
+    "START_OBSERVE"
+   ]
+  },
+  {
+   "file": "090_acquire_fold.jpg",
+   "device": "fold",
+   "size": [
+    2184,
+    1968
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "상처붙이"
+  },
+  {
+   "file": "092_run_clear_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "run_clear",
+   "screen": [
+    "RUN_CLEAR"
+   ]
+  },
+  {
+   "file": "093_node_fold.jpg",
+   "device": "fold",
+   "size": [
+    2184,
+    1968
+   ],
+   "kind": "node",
+   "screen": [
+    "NODE_ENTER"
+   ],
+   "floor": 2,
+   "pack": "헬스치킨"
+  },
+  {
+   "file": "094_run_clear_fold.jpg",
+   "device": "fold",
+   "size": [
+    2184,
+    1968
+   ],
+   "kind": "run_clear",
+   "screen": [
+    "RUN_CLEAR"
+   ]
+  },
+  {
+   "file": "095_run_clear_fold.jpg",
+   "device": "fold",
+   "size": [
+    2184,
+    1968
+   ],
+   "kind": "run_clear",
+   "screen": [
+    "RUN_CLEAR"
+   ]
+  },
+  {
+   "file": "096_deck_fold.jpg",
+   "device": "fold",
+   "size": [
+    2184,
+    1968
+   ],
+   "kind": "deck",
+   "screen": [
+    "DECK_SELECT"
+   ]
+  },
+  {
+   "file": "097_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "창포검"
+  },
+  {
+   "file": "098_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "톱니 파편"
+  },
+  {
+   "file": "099_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "창포검",
+   "ctx_floor": 7,
+   "ctx_pack": "경험기억"
+  },
+  {
+   "file": "100_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "톱니 파편"
+  },
+  {
+   "file": "101_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "낡은 도포"
+  },
+  {
+   "file": "102_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "목이 뻑뻑 가슴살",
+   "ctx_floor": 2,
+   "ctx_pack": "헬스치킨"
+  },
+  {
+   "file": "103_pack_select_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "pack_select",
+   "screen": [
+    "PACK_SELECT"
+   ],
+   "floor": 13,
+   "packs": [
+    "6호선 - 회상",
+    "4호선 - 제 3 구간",
+    "아름다운 목소리",
+    "라만차랜드의 주인",
+    "6호선 - 염오"
+   ]
+  },
+  {
+   "file": "104_pack_select_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "pack_select",
+   "screen": [
+    "PACK_SELECT"
+   ],
+   "floor": 12,
+   "packs": [
+    "6호선 - 애증",
+    "영겁의 굴레",
+    "3호선 - 종착역",
+    "4호선 - 제 4 구간",
+    "아름다운 목소리"
+   ]
+  }
+ ]
+}
