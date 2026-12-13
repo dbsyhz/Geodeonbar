@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "정답 파일. screen: 맞는 화면 종류 목록, screen_not: 나오면 안 되는 화면, acquire: 획득 팝업 기프트 이름(빈 문자열 = 아무것도 얻으면 안 됨), owned_include: 보유 목록에 반드시 있어야 할 기프트, ctx_*: 그 장면의 층·팩(앱 상태로 넣어 줌)",
+ "note": "정답 파일. screen: 맞는 화면 종류 목록, screen_not: 나오면 안 되는 화면, acquire: 획득 팝업 기프트 이름(빈 문자열 = 아무것도 얻으면 안 됨), owned_include: 보유 목록에 반드시 있어야 할 기프트, ctx_*: 그 장면의 층·팩(앱 상태로 넣어 줌), in_dungeon: 던전 안 장면인지(기본 true). false 면 앱이 판 시작 전 상태로 분석한다",
  "cases": [
   {
    "file": "000_shop_phone.jpg",
@@ -365,7 +365,8 @@
     "PACK_SELECT",
     "GIFT_ACQUIRE",
     "OWNED_LIST"
-   ]
+   ],
+   "in_dungeon": false
   },
   {
    "file": "027_deck_phone.jpg",
@@ -377,7 +378,8 @@
    "kind": "deck",
    "screen": [
     "DECK_SELECT"
-   ]
+   ],
+   "in_dungeon": false
   },
   {
    "file": "028_deck_phone.jpg",
@@ -389,7 +391,8 @@
    "kind": "deck",
    "screen": [
     "DECK_SELECT"
-   ]
+   ],
+   "in_dungeon": false
   },
   {
    "file": "029_deck_phone.jpg",
@@ -402,7 +405,8 @@
    "screen": [
     "DECK_SELECT",
     "UNKNOWN"
-   ]
+   ],
+   "in_dungeon": false
   },
   {
    "file": "030_deck_phone.jpg",
@@ -415,7 +419,8 @@
    "screen": [
     "DECK_SELECT",
     "UNKNOWN"
-   ]
+   ],
+   "in_dungeon": false
   },
   {
    "file": "031_blessing_phone.jpg",
@@ -430,7 +435,8 @@
     "DUNGEON_MAP",
     "GIFT_ACQUIRE",
     "OWNED_LIST"
-   ]
+   ],
+   "in_dungeon": false
   },
   {
    "file": "032_pack_select_phone.jpg",
@@ -465,7 +471,8 @@
     "GIFT_ACQUIRE",
     "OWNED_LIST"
    ],
-   "acquire": ""
+   "acquire": "",
+   "in_dungeon": false
   },
   {
    "file": "034_shop_phone.jpg",
@@ -683,7 +690,8 @@
    "kind": "owned_popup",
    "screen_not": [
     "GIFT_ACQUIRE"
-   ]
+   ],
+   "in_dungeon": false
   },
   {
    "file": "052_pack_select_phone.jpg",
@@ -702,7 +710,8 @@
     "신앙과 침식",
     "속하지 못하는",
     "카지노 푸어"
-   ]
+   ],
+   "in_dungeon": false
   },
   {
    "file": "053_blessing_phone.jpg",
@@ -717,7 +726,8 @@
     "DUNGEON_MAP",
     "GIFT_ACQUIRE",
     "OWNED_LIST"
-   ]
+   ],
+   "in_dungeon": false
   },
   {
    "file": "054_blessing_phone.jpg",
@@ -732,7 +742,8 @@
     "DUNGEON_MAP",
     "GIFT_ACQUIRE",
     "OWNED_LIST"
-   ]
+   ],
+   "in_dungeon": false
   },
   {
    "file": "055_pack_select_phone.jpg",
@@ -751,7 +762,8 @@
     "신앙과 침식",
     "속하지 못하는",
     "카지노 푸어"
-   ]
+   ],
+   "in_dungeon": false
   },
   {
    "file": "056_owned_phone.jpg",
@@ -1022,7 +1034,8 @@
    "kind": "observe",
    "screen": [
     "START_OBSERVE"
-   ]
+   ],
+   "in_dungeon": false
   },
   {
    "file": "076_pack_select_phone.jpg",
@@ -1042,7 +1055,8 @@
     "바스라질 것",
     "카지노 푸어",
     "사랑할 수 없는"
-   ]
+   ],
+   "in_dungeon": false
   },
   {
    "file": "077_shop_phone.jpg",
@@ -1105,7 +1119,8 @@
     "DUNGEON_MAP",
     "GIFT_ACQUIRE",
     "OWNED_LIST"
-   ]
+   ],
+   "in_dungeon": false
   },
   {
    "file": "082_owned_fold.jpg",
@@ -1183,7 +1198,8 @@
    "kind": "owned_popup",
    "screen_not": [
     "GIFT_ACQUIRE"
-   ]
+   ],
+   "in_dungeon": false
   },
   {
    "file": "088_pack_select_fold.jpg",
@@ -1203,7 +1219,8 @@
     "꿰뚫을 것",
     "신앙과 침식",
     "사랑할 수 없는"
-   ]
+   ],
+   "in_dungeon": false
   },
   {
    "file": "089_observe_fold.jpg",
@@ -1215,7 +1232,8 @@
    "kind": "observe",
    "screen": [
     "START_OBSERVE"
-   ]
+   ],
+   "in_dungeon": false
   },
   {
    "file": "090_acquire_fold.jpg",
@@ -1228,7 +1246,8 @@
    "screen": [
     "GIFT_ACQUIRE"
    ],
-   "acquire": "상처붙이"
+   "acquire": "상처붙이",
+   "in_dungeon": false
   },
   {
    "file": "092_run_clear_phone.jpg",
@@ -1290,7 +1309,8 @@
    "kind": "deck",
    "screen": [
     "DECK_SELECT"
-   ]
+   ],
+   "in_dungeon": false
   },
   {
    "file": "097_owned_phone.jpg",
