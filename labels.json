@@ -92,9 +92,7 @@
    "kind": "node",
    "screen": [
     "NODE_ENTER"
-   ],
-   "floor": 5,
-   "pack": "육참골단 BokGak"
+   ]
   },
   {
    "file": "007_map_phone.jpg",
@@ -1271,9 +1269,7 @@
    "kind": "node",
    "screen": [
     "NODE_ENTER"
-   ],
-   "floor": 2,
-   "pack": "헬스치킨"
+   ]
   },
   {
    "file": "094_run_clear_fold.jpg",
