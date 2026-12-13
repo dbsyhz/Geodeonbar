@@ -227,17 +227,30 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     if (iconMatched != null) foundIds.add(iconMatched.id)
                 }
 
-                val bodyText = recognizeRect(frame, rois.giftListBody, boostContrast = false)
-                repository.matchGiftFromOwnedList(bodyText, currentPackId, currentFloor, difficulty)
-                    ?.let { foundIds.add(it.id) }
-
-                if (foundIds.isNotEmpty()) {
-                    return DetectionResult(
-                        screen = ScreenKind.OWNED_LIST,
-                        newlyAcquiredGiftIds = foundIds,
-                        debugSummary = "보유 목록 동기화: ${describeIds(foundIds)}"
-                    )
+                // 왼쪽 위에 크게 뜬 '고른 기프트' 이름판. 획득 팝업 이름판과 같은 판이라
+                // 노랑·연두 판은 파랑 성분으로 다시 읽는다. 맞춘 시도에서 멈춘다.
+                for (attempt in 0 until 3) {
+                    val bodyText = when (attempt) {
+                        0 -> recognizeRect(frame, rois.giftListBody, boostContrast = false)
+                        1 -> recognizeRect(frame, rois.giftListBody, customPaint = bluePlatePaint)
+                        else -> recognizeRect(frame, rois.giftListBody, boostContrast = true)
+                    }
+                    val gift = repository.matchGiftFromOwnedList(bodyText, currentPackId, currentFloor, difficulty)
+                    if (gift != null) {
+                        foundIds.add(gift.id)
+                        break
+                    }
                 }
+
+                // 보유 탭이 켜져 있고 머리글까지 읽혔으면 보유 목록 화면이 맞다.
+                // 예전에는 기프트를 하나도 못 가리면 다음 검사로 흘려보내 '모름' 이
+                // 됐다(인식 성적표: 7장). 보유는 더하기만 하므로 빈 결과도 안전하다.
+                return DetectionResult(
+                    screen = ScreenKind.OWNED_LIST,
+                    newlyAcquiredGiftIds = foundIds,
+                    debugSummary = if (foundIds.isEmpty()) "보유 목록 (가린 기프트 없음)"
+                    else "보유 목록 동기화: ${describeIds(foundIds)}"
+                )
             }
         }
 
@@ -336,7 +349,10 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         // 2) 시작 기프트 관측 화면 (1층 진입 전에만 수행)
         if (!skipObsCheck) {
             val obsHeaderText = recognizeRect(frame, rois.obsHeader)
-            if (obsHeaderText.contains("선택한") && obsHeaderText.contains("기프트")) {
+            // '선택한 E.G.O 기프트' 는 '기프르' 처럼 끝 글자가 틀리게 읽히곤 한다.
+            if (obsHeaderText.contains("선택한") &&
+                (obsHeaderText.contains("기프") || obsHeaderText.contains("E.G", ignoreCase = true))
+            ) {
                 val foundIds = mutableSetOf<String>()
                 val foundNames = mutableListOf<String>()
                 for (slotRect in rois.obsSlots) {
@@ -508,6 +524,14 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         if (shopText.contains("가호")) {
             return DetectionResult(screen = ScreenKind.UNKNOWN, debugSummary = "별의 가호 화면")
         }
+        // 승리 화면에 '우수 사원' 패널이 붙으면 그 글씨가 이 영역에 들어온다
+        // (폴드 실측). 위 승리 글씨를 놓쳤어도 여기서 잡는다.
+        if (skipObsCheck && isRunClearText(shopText)) {
+            return DetectionResult(
+                screen = ScreenKind.RUN_CLEAR,
+                debugSummary = "클리어 화면 감지 (새 판 자동 초기화)"
+            )
+        }
         var shopHaystack = "$shopText $packHeaderText $mapText"
         if (!hasShopEvidence(shopHaystack)) {
             // 제목이 실패하면 좌측 버튼 군집('기프트 강화 / 합성 / 판매')을 본다.
@@ -670,11 +694,17 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         }
     }
 
-    private fun isRunClearText(text: String): Boolean =
-        text.contains("전투 승리") || text.contains("전투승리") ||
-            text.contains("전투 패배") || text.contains("전투패배") ||
-            text.contains("우수 사원") || text.contains("우수사원") ||
-            text.contains("대미지 기여량")
+    /**
+     * 전투 결과 화면 글자. '전투 승리' 를 '전루 승리' 처럼 한 글자 틀리게 읽곤 해서
+     * (인식 성적표: 폴드 승리 화면) '전?승리', '전?패배' 꼴이면 인정한다.
+     */
+    private fun isRunClearText(text: String): Boolean {
+        val flat = text.replace(" ", "")
+        return RUN_CLEAR_REGEX.containsMatchIn(flat) ||
+            flat.contains("우수사원") || flat.contains("대미지기여")
+    }
+
+    private val RUN_CLEAR_REGEX = Regex("전.(승리|패배)")
 
     private suspend fun recognizeRect(
         source: Bitmap,

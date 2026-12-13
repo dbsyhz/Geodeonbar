@@ -44,6 +44,8 @@ class PackRepository(private val context: Context) {
             "https://github.com/$REPO/releases/download/"
         private const val MAX_JSON_BYTES = 5L * 1024L * 1024L
         private const val OBSERVATION_JSON = "observation.json"
+        /** 이름 비교에서 빼는 글자: 한글·영문·숫자 말고 전부 */
+        private val NON_NAME_CHARS = Regex("[^가-힣A-Za-z0-9]")
         /** 이미지 해시 목록. scripts/build_asset_hashes.py 가 만든다. */
         private const val ASSET_HASHES_JSON = "asset_hashes.json"
         /** 기기 쪽 이미지 해시를 다시 계산하지 않으려고 적어 두는 파일 */
@@ -934,7 +936,15 @@ class PackRepository(private val context: Context) {
             }
         }
         val pool = giftPoolForFloor(floor, upTo = true, difficulty = difficulty) ?: config.packs
-        return matchGiftIn(pool, ocrText)
+        matchGiftIn(pool, ocrText)?.let { return it }
+        // 관측으로 가져갔거나 앞 층에서 얻은 다른 팩 기프트는 위 후보에 없을 수 있다
+        // (인식 성적표: 2층에서 '붉게 얽힌 거미집' 을 또렷이 읽고도 못 맞춤).
+        // 이름판은 고른 기프트 이름만 크게 쓰여 있으므로, 전체 팩에서 글자가
+        // 그대로 같을 때만 받는다. 비슷한 이름으로 잘못 맞추는 일은 없게 한다.
+        val flat = ocrText.replace(NON_NAME_CHARS, "")
+        if (flat.length < 2) return null
+        return config.packs.asSequence().flatMap { it.gifts.asSequence() }
+            .firstOrNull { it.name.replace(NON_NAME_CHARS, "") == flat }
     }
 
     /** 보유 목록 전용 아이콘 대조. 위와 같은 이유로 지나온 층 전체를 본다. */
