@@ -204,7 +204,14 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             !isOwnedTabActive(frame, rois.otherGiftTabsBox)
         ) {
             val listHeaderText = recognizeRect(frame, rois.giftListHeader)
-            if (listHeaderText.contains("기프트") || listHeaderText.contains("보유")) {
+            // 보유 목록 머리글에는 '보유 / 클리어 보상 / 현재 팩 한정 / 등장 가능' 탭 이름이
+            // 같이 읽힌다. 보상 선택 화면도 고른 카드의 주황 테두리 때문에 위 탭 검사를
+            // 통과하는데(인식 성적표), 그 머리글은 '획득 E.G.O 기프트' 카드 라벨이라
+            // '획득' 이 들어 있고 탭 이름은 없다. 둘로 가른다.
+            val looksLikeOwnedHeader = listHeaderText.contains("보유") &&
+                (listHeaderText.contains("클리어") || listHeaderText.contains("한정") || listHeaderText.contains("등장")) &&
+                !listHeaderText.contains("획득")
+            if (looksLikeOwnedHeader) {
                 val foundIds = mutableSetOf<String>()
 
                 // '테마 팩 한정' 구역은 빈칸 없이 왼쪽 위부터 채워진다.
