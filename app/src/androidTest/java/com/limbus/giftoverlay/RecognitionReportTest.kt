@@ -71,6 +71,8 @@ class RecognitionReportTest {
 
             val ctxPack = c.optString("ctx_pack", "").takeIf { it.isNotEmpty() }?.let { packIdByName[it] }
             val ctxFloor = c.optInt("ctx_floor", -1).takeIf { it > 0 }
+            val trace = mutableListOf<String>()
+            analyzer.ocrTrace = trace
             val t0 = SystemClock.elapsedRealtime()
             val r = runBlocking {
                 analyzer.analyzeFrame(
@@ -149,7 +151,10 @@ class RecognitionReportTest {
                     if (!ok) notes += "보유 목록에서 '$name' 놓침 (읽은 것 ${r.newlyAcquiredGiftIds.map { giftNameById[it] ?: it }})"
                 }
             }
-            val detail = (notes + listOf("[${r.debugSummary.take(300)}]")).joinToString(" · ")
+            analyzer.ocrTrace = null
+            // 틀린 장면만 OCR 원문을 붙인다. 어디서 무엇을 잘못 읽었는지 보려고.
+            val ocr = if (checks.values.any { !it }) " · OCR: " + trace.joinToString(" | ").take(700) else ""
+            val detail = (notes + listOf("[${r.debugSummary.take(300)}]")).joinToString(" · ") + ocr
             results += CaseResult(file, c.getString("kind"), c.getString("device"), checks, detail, ms)
         }
 

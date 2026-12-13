@@ -74,6 +74,16 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val debugSummary: String = ""
     )
 
+    /**
+     * 시험용. null 이 아니면 OCR 한 번마다 '영역: 읽은 글자' 를 쌓는다.
+     * 인식 성적표(androidTest)가 틀린 장면의 원문을 보려고 쓴다. 앱은 쓰지 않는다.
+     */
+    var ocrTrace: MutableList<String>? = null
+
+    private fun trace(rect: Rect, text: String) {
+        ocrTrace?.add("${rect.left},${rect.top} ${rect.width()}x${rect.height()}: '${text.replace("\n", "/").take(80)}'")
+    }
+
     private val recognizer = TextRecognition.getClient(
         KoreanTextRecognizerOptions.Builder().build()
     )
@@ -234,8 +244,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         // 1) 기프트 획득 팝업 ('E.G.O 기프트를 획득했습니다.')
         //    맵 HUD 가 팝업 뒤로 비쳐 보일 수 있으므로 맵보다 반드시 먼저 확인한다.
         val acqHeaderText = recognizeRect(frame, rois.acquireHeader, boostContrast = true)
-        val isAcquirePopup = acqHeaderText.contains("획득") &&
-            (acqHeaderText.contains("기프트") || acqHeaderText.contains("E.G.O", ignoreCase = true) || acqHeaderText.contains("EGO", ignoreCase = true))
+        val isAcquirePopup = looksLikeAcquireHeader(acqHeaderText)
         if (isAcquirePopup) {
             // 팝업은 보상 선택 화면 위에 겹쳐 뜬다. 그래서 넓은 머리글 ROI 에는
             // 뒤에 깔린 카드의 '획득 E.G.O 기프트' 라벨이 같이 들어오고,
@@ -591,6 +600,22 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     }
 
     /** 진짜 획득 팝업은 'E.G.O 기프트를 획득했습니다.' 라는 문장이다. */
+    /**
+     * 팝업 제목 'E.G.O 기프트를 획득했습니다.' 가 보이는지. OCR 은 이 제목을
+     * 'E.G.0 기프르를', 'GO기프E' 처럼 한두 글자씩 틀리게 읽곤 해서, 예전처럼
+     * '기프트' 나 'E.G.O' 가 통째로 맞아야 인정하면 제목이 또렷한데도 놓쳤다
+     * (인식 성적표: 상점 위 팝업 4장이 상점으로 판정됨).
+     * 그래서 '획득했'·'했습니다' 문장이 있거나, '획득' 과 함께 '기프'·'EG'
+     * 조각만 있어도 팝업 후보로 본다. 보상 선택 화면의 '획득 E.G.O 기프트'
+     * 라벨도 여기 걸리지만, 바로 뒤에서 제목 띠를 다시 읽어 가른다.
+     */
+    private fun looksLikeAcquireHeader(headerText: String): Boolean {
+        if (hasAcquireSentence(headerText)) return true
+        val flat = headerText.replace(" ", "").replace(".", "").uppercase()
+        if (!flat.contains("획득")) return false
+        return flat.contains("기프") || flat.contains("EG") || flat.contains("E6")
+    }
+
     private fun hasAcquireSentence(headerText: String): Boolean {
         val flat = headerText.replace(" ", "")
         return flat.contains("획득했") || flat.contains("했습니다")
@@ -664,8 +689,10 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 .addOnCompleteListener { task ->
                     // ML Kit 가 비트맵을 다 쓴 뒤에만 해제한다. 코루틴이 취소된 경우도 여기서 정리된다.
                     prepared.bitmap.recycle()
+                    val text = if (task.isSuccessful) task.result?.text.orEmpty() else ""
+                    trace(rect, text)
                     if (cont.isActive) {
-                        cont.resume(if (task.isSuccessful) task.result?.text.orEmpty() else "")
+                        cont.resume(text)
                     }
                 }
         }
