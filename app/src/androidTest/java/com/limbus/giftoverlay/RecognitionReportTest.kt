@@ -75,6 +75,9 @@ class RecognitionReportTest {
             val r = runBlocking {
                 analyzer.analyzeFrame(
                     frame = bmp, safeLeft = 0, safeRight = 0,
+                    // 앱은 판이 시작된 뒤(층·팩·보유 기프트 중 하나라도 있으면)에만
+                    // 이벤트·노드·전투 결과 화면을 검사한다. 장면마다 그 상태를 맞춰 준다.
+                    skipObsCheck = c.optBoolean("in_dungeon", true),
                     currentPackId = ctxPack, currentFloor = ctxFloor,
                     difficulty = Difficulty.UNKNOWN
                 )
