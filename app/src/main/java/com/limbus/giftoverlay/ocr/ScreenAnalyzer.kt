@@ -139,6 +139,29 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     }
 
     /**
+     * 노랑·연두 이름판용. 이름판 글씨는 크림색(파랑 성분 150~200)이고, 노랑 판은
+     * 파랑 성분이 40 안팎, 연두·주황·빨강 판은 0 에 가깝다. 밝기로 보면 노랑·연두 판과
+     * 글씨가 둘 다 190~205 라 글자가 묻히지만, 파랑 성분만 보면 어두운 바탕에 밝은
+     * 글씨로 또렷이 갈린다. (테스트 자료 실측: 검은 장부, 목이 뻑뻑 가슴살, 중지식 너클,
+     * 달궈진 놋쇠, 생강꽃 가지) 파랑·하늘색 판은 바탕의 파랑 성분이 높아 맞지 않으므로
+     * 첫 시도가 실패했을 때만 쓴다.
+     */
+    private val bluePlatePaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+        val gain = 1.8f
+        val offset = -50f
+        colorFilter = ColorMatrixColorFilter(
+            ColorMatrix(
+                floatArrayOf(
+                    0f, 0f, gain, 0f, offset,
+                    0f, 0f, gain, 0f, offset,
+                    0f, 0f, gain, 0f, offset,
+                    0f, 0f, 0f, 1f, 0f
+                )
+            )
+        )
+    }
+
+    /**
      * OCR 은 ML Kit 클라이언트 하나를 공유하므로 process() 호출이 내부에서 직렬 처리된다.
      * 따라서 async 로 띄워도 병렬이 되지 않으며, 조기 판정 시 cancel 해도 이미 큐에 들어간
      * 작업은 취소되지 않는다. 그래서 우선순위대로 '필요한 것만 순차로' 호출한다.
@@ -240,18 +263,26 @@ class ScreenAnalyzer(private val repository: PackRepository) {
 
             // (1) 이름 플레이트. 단색 배경 위 흰 굵은 글씨라 가장 잘 읽히고,
             //     뒤에 깔린 선택 카드의 글자가 섞이지 않아 오등록이 없다.
-            // 이름판은 밝은 단색 판에 어두운 글씨다. 대비 보정은 어두운 배경을
-            // 전제로 만들어져 있어 노란 판에서는 글자가 배경에 묻는다. 실측으로
-            // 노란 판은 화소의 90% 가 197~206 에 몰려 있고 글자는 2% 뿐이었다.
-            // 그래서 비면 보정 없이 한 번 더 읽는다.
-            var plateText = recognizeRect(frame, rois.acquireNamePlate, boostContrast = true)
-            if (plateText.isBlank()) {
-                plateText = recognizeRect(frame, rois.acquireNamePlate, boostContrast = false)
+            // 이름판은 단색 판 위에 어두운 테두리를 두른 크림색 글씨다. 노랑·연두
+            // 판은 밝기가 글씨와 거의 같아(190~205) 대비 보정으로는 글자가 묻는다.
+            // 그래서 못 맞추면 파랑 성분만 뽑아 한 번, 그래도 안 되면 보정 없이 한 번
+            // 더 읽는다. 맞춘 시도에서 멈춘다.
+            val plateTries = mutableListOf<String>()
+            for (attempt in 0 until 3) {
+                val text = when (attempt) {
+                    0 -> recognizeRect(frame, rois.acquireNamePlate, boostContrast = true)
+                    1 -> recognizeRect(frame, rois.acquireNamePlate, customPaint = bluePlatePaint)
+                    else -> recognizeRect(frame, rois.acquireNamePlate, boostContrast = false)
+                }
+                plateTries += text
+                val gift = repository.matchGiftFromOcr(text, currentPackId, currentFloor, difficulty)
+                if (gift != null) {
+                    foundIds.add(gift.id)
+                    via = if (attempt == 0) "이름" else "이름(${attempt + 1}차)"
+                    break
+                }
             }
-            repository.matchGiftFromOcr(plateText, currentPackId, currentFloor, difficulty)?.let {
-                foundIds.add(it.id)
-                via = "이름"
-            }
+            val plateText = plateTries.joinToString(" / ") { it.replace("\n", " ").trim() }
 
             // (2) 넓은 영역을 훑던 폴백은 없앴다. 그 영역은 팝업 뒤에 깔린 선택
             //     카드와 설명 문단까지 덮는데, 이름 맞추기는 글자 더미 안에
@@ -287,7 +318,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     // 이름을 못 읽은 것인지, 읽었는데 못 맞춘 것인지 가르려면
                     // 읽은 원문이 있어야 한다. 실패했을 때만 남긴다.
                     debugSummary = "획득 팝업이나 이름·아이콘 모두 못 읽음" +
-                        " | 이름판='${plateText.replace("\n", "/").trim().take(40)}'" +
+                        " | 이름판='${plateText.take(90)}'" +
                         " | 팩=${currentPackId ?: "없음"}"
                 )
             }
