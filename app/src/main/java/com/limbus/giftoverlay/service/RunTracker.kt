@@ -1,0 +1,249 @@
+package com.limbus.giftoverlay.service
+
+import com.limbus.giftoverlay.model.Difficulty
+import com.limbus.giftoverlay.model.RunState
+import com.limbus.giftoverlay.ocr.ScreenAnalyzer.ScreenKind
+
+/**
+ * 한 판의 상태 판단. 화면 판정을 받아 층·팩·보유 기프트·오버레이를 띄울지·난이도를 정한다.
+ *
+ * 캡처, 오버레이 그리기, 기록 저장, 알림은 서비스가 한다. 여기는 안드로이드에 기대지
+ * 않아 화면 판정 순서를 넣어 보는 단위 테스트(RunTrackerTest)로 검사한다.
+ */
+class RunTracker(
+    /** (팩, 층) 조합이 노말·하드 중 한쪽에서만 나오면 그쪽을 돌려준다. */
+    private val difficultyHint: (packId: String, floor: Int) -> Difficulty
+) {
+    companion object {
+        /** 판정 불가 화면이 이만큼 이어지면 오버레이를 거둔다(전투로 들어간 경우 등). */
+        const val UNKNOWN_HIDE_STREAK = 8
+        /** 획득 팝업에서 같은 기프트를 이만큼 읽어야 받는다. */
+        const val ACQUIRE_VOTES_NEEDED = 2
+    }
+
+    /** 지금 고른 루트에서 판정에 필요한 것만 */
+    data class Plan(
+        /** 층 → 그 층에 짜 둔 팩 */
+        val floorPacks: Map<Int, String> = emptyMap(),
+        /** 루트에 관측 기프트를 정해 뒀는지. 그러면 관측 결과 창은 다시 읽지 않는다. */
+        val hasObservedGifts: Boolean = false,
+        /** 관측 기프트 중 테마팩 기프트. 판 시작부터 보유로 친다. */
+        val observedPackGiftIds: Set<String> = emptySet(),
+        /** 루트에 적힌 난이도 */
+        val difficulty: Difficulty = Difficulty.UNKNOWN
+    )
+
+    data class Update(
+        /** 클리어 화면을 봤다. */
+        val runCleared: Boolean = false,
+        /** 클리어 직전에 층·팩·보유 중 하나라도 있었다. */
+        val hadRunData: Boolean = false,
+        /** 1층 테마팩 선택에서 새 판을 열었다. */
+        val runStarted: Boolean = false,
+        /** 던전 맵에서 층이나 팩이 바뀌었다. */
+        val floorOrPackChanged: Boolean = false,
+        /** 이번에 처음 받은 기프트 */
+        val newGiftIds: List<String> = emptyList(),
+        /** newGiftIds 를 먹은 때의 층·팩(같은 프레임에서 층이 바뀌기 전 값) */
+        val giftFloor: Int? = null,
+        val giftPackId: String? = null,
+        /** 테마팩 선택 화면이면 그 층(읽었거나 지금 층 + 1) */
+        val packSelectFloor: Int? = null
+    ) {
+        val stateChanged: Boolean get() = floorOrPackChanged || newGiftIds.isNotEmpty()
+    }
+
+    var state = RunState()
+        private set
+    var overlayAllowed = false
+        private set
+    var difficulty = Difficulty.UNKNOWN
+        private set
+    var normalVotes = 0
+        private set
+    var hardVotes = 0
+        private set
+
+    /** 판을 열고 아직 클리어·초기화 전인지. 1층 팩 선택이 매 프레임 잡혀도 한 번만 연다. */
+    var runOpen = false
+        private set
+
+    private var unknownStreak = 0
+    private val acquireVotes = LinkedHashMap<String, Int>()
+    private var acquireCommitted = false
+
+    val hasEnteredFloor: Boolean get() = state.currentFloor != null || state.currentPackId != null
+    val inDungeon: Boolean get() = hasEnteredFloor || state.acquiredGiftIds.isNotEmpty()
+
+    /** 새 판 대기(알림의 '새 판' 버튼). 판 상태를 모두 비운다. */
+    fun reset() {
+        clearRun()
+        runOpen = false
+    }
+
+    /** 캡처 대상 앱이 화면에서 사라졌다. 다시 확실한 화면을 볼 때까지 거둔다. */
+    fun hideOverlay() {
+        overlayAllowed = false
+        unknownStreak = 0
+    }
+
+    /** 데이터를 다시 읽었다. 팩 번호·층 정보가 바뀌었을 수 있어 추정만 다시 한다. */
+    fun onDataReloaded() {
+        acquireVotes.clear()
+        acquireCommitted = false
+        clearDifficulty()
+    }
+
+    private fun clearRun() {
+        state = RunState()
+        overlayAllowed = false
+        unknownStreak = 0
+        acquireVotes.clear()
+        acquireCommitted = false
+        clearDifficulty()
+    }
+
+    private fun clearDifficulty() {
+        difficulty = Difficulty.UNKNOWN
+        normalVotes = 0
+        hardVotes = 0
+    }
+
+    fun apply(
+        screen: ScreenKind,
+        newlyAcquired: Collection<String>,
+        detectedFloor: Int?,
+        detectedPackId: String?,
+        plan: Plan
+    ): Update {
+        if (screen == ScreenKind.RUN_CLEAR) {
+            val hadData = inDungeon
+            clearRun()
+            runOpen = false
+            return Update(runCleared = true, hadRunData = hadData)
+        }
+
+        // 획득 팝업에서 나온 후보는 바로 받지 않고 표를 센다. 보유 목록
+        // 동기화처럼 다른 화면에서 온 것은 바로 받는다.
+        var accepted: Collection<String> = newlyAcquired
+        // 루트에 관측 기프트를 정해 뒀으면 판 시작에 이미 보유로 넣었다.
+        // 관측 결과 창을 다시 읽으면 오독만 더해지므로 버린다.
+        if (screen == ScreenKind.START_OBSERVE && plan.hasObservedGifts) accepted = emptyList()
+        if (screen == ScreenKind.GIFT_ACQUIRE) {
+            accepted = emptyList()
+            for (id in newlyAcquired) {
+                val votes = (acquireVotes[id] ?: 0) + 1
+                acquireVotes[id] = votes
+                if (votes >= ACQUIRE_VOTES_NEEDED) {
+                    accepted = accepted + id
+                    acquireCommitted = true
+                }
+            }
+        } else if (acquireVotes.isNotEmpty()) {
+            // 팝업이 닫혔다. 두 번 못 본 채 끝났으면 가장 표가 많은 하나를 받는다.
+            // (예전에는 여기서 난이도 추정까지 지워, 기프트를 먹을 때마다 노말·하드를
+            // 처음부터 다시 가렸다. 복사해 붙인 초기화 줄이 잘못 들어간 것이었다.)
+            if (!acquireCommitted) {
+                acquireVotes.maxByOrNull { it.value }?.let { accepted = newlyAcquired + it.key }
+            }
+            acquireVotes.clear()
+            acquireCommitted = false
+        }
+
+        // 이번에 처음 본 것만 추린다. 보유 목록 동기화는 지금까지 모은 것을 통째로 돌려준다.
+        val fresh = accepted.distinct().filterNot { it in state.acquiredGiftIds }
+        val giftFloor = state.currentFloor
+        val giftPackId = state.currentPackId
+        if (fresh.isNotEmpty()) state = state.copy(acquiredGiftIds = state.acquiredGiftIds + fresh)
+
+        // 오버레이 가시성. 판정 불가(UNKNOWN)는 '맵이 아님'이 아니므로 바로 바꾸지 않는다.
+        when (screen) {
+            ScreenKind.DUNGEON_MAP, ScreenKind.SHOP_OR_REST, ScreenKind.REWARD_SELECT -> {
+                overlayAllowed = true
+                unknownStreak = 0
+            }
+            ScreenKind.PACK_SELECT, ScreenKind.START_OBSERVE,
+            ScreenKind.BATTLE_SETUP, ScreenKind.DECK_SELECT -> {
+                overlayAllowed = false
+                unknownStreak = 0
+            }
+            // 맵 위에 겹쳐 뜨거나(입장 패널, 획득 팝업, 보유 목록) 앞 화면을 잇는 화면
+            // (이벤트·선택지·전투·로딩)은 가시성을 건드리지 않는다. 입장 패널에서 끄면
+            // 맵 → 입장 → 상점에서 상점 인식이 한 번 실패할 때 영영 안 돌아왔다.
+            ScreenKind.NODE_ENTER, ScreenKind.EVENT_SCENE, ScreenKind.COMBAT, ScreenKind.LOADING,
+            ScreenKind.GIFT_ACQUIRE, ScreenKind.OWNED_LIST -> unknownStreak = 0
+            ScreenKind.UNKNOWN -> {
+                unknownStreak++
+                if (unknownStreak >= UNKNOWN_HIDE_STREAK) overlayAllowed = false
+            }
+            ScreenKind.RUN_CLEAR -> Unit
+        }
+
+        var floorOrPackChanged = false
+        if (screen == ScreenKind.DUNGEON_MAP) {
+            // 층은 1 에서 15 로만 간다. 뒤로 가는 읽기는 오독이므로 버린다.
+            val readFloor = detectedFloor?.takeIf { f -> state.currentFloor.let { it == null || f >= it } }
+            val floorChanged = readFloor != null && state.currentFloor != null && readFloor != state.currentFloor
+            // 팩을 못 읽은 프레임에서 알던 팩을 지우면 오버레이가 꺼진다. 다만 층이 바뀌었으면
+            // 직전 층 팩은 틀린 값이라 버리고, 짜 둔 루트의 그 층 팩을 잠정값으로 쓴다.
+            val plannedPackId = (readFloor ?: state.currentFloor)?.let { plan.floorPacks[it] }
+            val newPackId = detectedPackId
+                ?: (if (floorChanged) null else state.currentPackId)
+                ?: plannedPackId
+            if (newPackId != state.currentPackId || (readFloor != null && readFloor != state.currentFloor)) {
+                state = state.copy(currentFloor = readFloor ?: state.currentFloor, currentPackId = newPackId)
+                floorOrPackChanged = true
+            }
+        }
+
+        var runStarted = false
+        var packSelectFloor: Int? = null
+        if (screen == ScreenKind.PACK_SELECT) {
+            packSelectFloor = detectedFloor ?: state.currentFloor?.let { (it + 1).coerceAtMost(15) }
+            if (packSelectFloor == 1) {
+                state = state.copy(currentFloor = null, currentPackId = null)
+                // 1층 테마팩 선택이 한 판의 시작점이다.
+                if (!runOpen) {
+                    runOpen = true
+                    runStarted = true
+                    if (plan.observedPackGiftIds.isNotEmpty()) {
+                        state = state.copy(acquiredGiftIds = state.acquiredGiftIds + plan.observedPackGiftIds)
+                    }
+                }
+            }
+        }
+
+        return Update(
+            runStarted = runStarted,
+            floorOrPackChanged = floorOrPackChanged,
+            newGiftIds = fresh,
+            giftFloor = giftFloor,
+            giftPackId = giftPackId,
+            packSelectFloor = packSelectFloor
+        )
+    }
+
+    /** 지나온 (층, 팩) 으로 난이도를 가린다. 한 번 정하면 판이 끝날 때까지 둔다. */
+    fun updateDifficulty(plan: Plan) {
+        if (difficulty != Difficulty.UNKNOWN) return
+        if (plan.difficulty != Difficulty.UNKNOWN) {
+            difficulty = plan.difficulty
+            return
+        }
+        val floor = state.currentFloor ?: return
+        // 6 층 위는 하드에만 있다.
+        if (floor >= 6) {
+            difficulty = Difficulty.HARD
+            return
+        }
+        val packId = state.currentPackId ?: return
+        when (difficultyHint(packId, floor)) {
+            Difficulty.NORMAL -> normalVotes++
+            Difficulty.HARD -> hardVotes++
+            Difficulty.UNKNOWN -> return
+        }
+        // 한쪽이 둘 이상 앞서야 정한다. 팩 한 번 잘못 읽은 것으로는 안 뒤집힌다.
+        if (hardVotes - normalVotes >= 2) difficulty = Difficulty.HARD
+        else if (normalVotes - hardVotes >= 2) difficulty = Difficulty.NORMAL
+    }
+}

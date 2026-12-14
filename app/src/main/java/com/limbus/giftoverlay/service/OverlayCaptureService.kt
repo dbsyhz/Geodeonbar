@@ -101,7 +101,6 @@ class OverlayCaptureService : Service() {
         /** 기록의 경과 시간만 갱신하는 최소 간격 */
         private const val RECORD_TOUCH_INTERVAL_MS = 30_000L
 
-        private const val UNKNOWN_HIDE_STREAK = 8
         /** 상점 스킬 갯수는 상점을 벗어나면 바로 거둬야 하므로 짧게 잡는다. */
         private const val SKILL_HIDE_STREAK = 2
 
@@ -177,7 +176,6 @@ class OverlayCaptureService : Service() {
         private const val ACQUIRE_RETRY_WINDOW_MS = 15_000L
 
         /** 획득 팝업에서 같은 후보를 이만큼 봐야 바로 받는다. */
-        private const val ACQUIRE_VOTES_NEEDED = 2
         private const val UNKNOWN_RECHECK_MS = 600L
 
 
@@ -311,38 +309,19 @@ class OverlayCaptureService : Service() {
     private var hasLastDHash = false
     private var nextForcedAnalyzeAtMs = 0L
 
-    private var runState = RunState()
+    /** 층·팩·보유·오버레이 허용·획득 투표·난이도. 판정 규칙은 RunTracker 에 있다. */
+    private val tracker = RunTracker { packId, floor ->
+        repository.getPackById(packId)?.let { repository.difficultyHint(it, floor) } ?: Difficulty.UNKNOWN
+    }
+    private val runState: RunState get() = tracker.state
+    private val runDifficulty: Difficulty get() = tracker.difficulty
     private var skillMissStreak = 0
 
-    // 화면 상태는 '확신한 전환'에서만 바뀐다. 판정 실패(UNKNOWN)로는 바뀌지 않으므로 깜빡이지 않는다.
-    private var overlayAllowed = false
-    private var unknownStreak = 0
     private var packHighlightActive = false
 
     /** 팩 하이라이트가 떠 있는 동안 판정이 연달아 실패한 횟수 */
     private var packUnknownStreak = 0
     private var prefetchedPackId: String? = null
-
-    /**
-     * 획득 팝업이 떠 있는 동안 모은 후보와 그 표. 팝업 하나를 다섯에서 여덟
-     * 번쯤 보는데 예전에는 처음 걸린 하나를 그대로 확정했다. 그래서 한 프레임
-     * 짜리 오독이 그대로 기록에 남았다. 두 번 본 것은 바로 받고, 한 번뿐인
-     * 것은 팝업이 닫힐 때 가장 표가 많은 하나만 받는다.
-     */
-    private val acquireVotes = LinkedHashMap<String, Int>()
-    private var acquireCommitted = false
-
-    /**
-     * 이번 판의 난이도. 노말과 하드는 층마다 나올 수 있는 팩이 달라서,
-     * 이걸 알면 후보가 크게 줄어든다(3층이면 45 개에서 14 개로).
-     *
-     * 따로 읽지 않고 지나온 (층, 팩) 으로 가린다. 한쪽에서만 나올 수 있는
-     * 조합을 보면 그쪽에 표를 준다. 6 층 위는 하드에만 있으므로 그것만으로
-     * 정해진다. 한 번 정해지면 판이 끝날 때까지 유지한다.
-     */
-    private var runDifficulty = Difficulty.UNKNOWN
-    private var normalVotes = 0
-    private var hardVotes = 0
     private var lastDebugSummary = ""
 
     private var keepStandbyNotification = true
@@ -377,8 +356,7 @@ class OverlayCaptureService : Service() {
             capturedContentVisible = isVisible
             if (!isVisible) {
                 mainHandler.post {
-                    overlayAllowed = false
-                    unknownStreak = 0
+                    tracker.hideOverlay()
                     packHighlightActive = false
                     overlayManager.hideAll()
                 }
@@ -451,16 +429,9 @@ class OverlayCaptureService : Service() {
 
 
             ACTION_RESET_RUN -> {
-                runState = RunState()
-                overlayAllowed = false
-                unknownStreak = 0
+                tracker.reset()
                 packHighlightActive = false
                 prefetchedPackId = null
-                acquireVotes.clear()
-                acquireCommitted = false
-                runDifficulty = Difficulty.UNKNOWN
-                normalVotes = 0
-                hardVotes = 0
                 hasLastDHash = false
                 nextForcedAnalyzeAtMs = 0L
                 lastDebugSummary = ""
@@ -506,11 +477,7 @@ class OverlayCaptureService : Service() {
             ACTION_RELOAD_DATA -> {
                 repository.reload()
                 prefetchedPackId = null
-                acquireVotes.clear()
-                acquireCommitted = false
-                runDifficulty = Difficulty.UNKNOWN
-                normalVotes = 0
-                hardVotes = 0
+                tracker.onDataReloaded()
                 activePreset = routeRepository.getSelectedPreset()
                 if (overlayManager.isVisible() && (runState.currentFloor != null || runState.currentPackId != null)) {
                     val pack = repository.getPackById(runState.currentPackId)
@@ -751,9 +718,7 @@ class OverlayCaptureService : Service() {
         lastDHash = hash
         hasLastDHash = true
 
-        val alreadyInDungeon = runState.currentFloor != null ||
-            runState.currentPackId != null ||
-            runState.acquiredGiftIds.isNotEmpty()
+        val alreadyInDungeon = tracker.inDungeon
         val result = analyzer.analyzeFrame(
             bitmap, scaledSafeLeft, scaledSafeRight,
             skipObsCheck = alreadyInDungeon,
@@ -800,7 +765,7 @@ class OverlayCaptureService : Service() {
         }
 
         applyDetection(result, frameStill)
-        updateDifficulty()
+        tracker.updateDifficulty(currentPlan())
 
         // 판정이 상태에 어떻게 반영됐는지까지 남긴다. 읽은 값과 그 결과로
         // 바뀐 층·팩을 나란히 봐야 "잘못 읽었다"와 "읽은 값이 상태에 잘못
@@ -815,7 +780,7 @@ class OverlayCaptureService : Service() {
                 " ${when (runDifficulty) {
                     Difficulty.NORMAL -> "노말"
                     Difficulty.HARD -> "하드"
-                    Difficulty.UNKNOWN -> "난이도?($normalVotes/$hardVotes)"
+                    Difficulty.UNKNOWN -> "난이도?(${tracker.normalVotes}/${tracker.hardVotes})"
                 }}" +
                     " 보유${runState.acquiredGiftIds.size}"
             )
@@ -843,20 +808,13 @@ class OverlayCaptureService : Service() {
         result: ScreenAnalyzer.DetectionResult,
         frameStill: Boolean = true
     ) {
-        if (result.screen == ScreenKind.RUN_CLEAR) {
-            val hadRunData = runState.currentFloor != null ||
-                runState.currentPackId != null ||
-                runState.acquiredGiftIds.isNotEmpty()
-            runState = RunState()
-            overlayAllowed = false
-            unknownStreak = 0
+        val update = tracker.apply(
+            result.screen, result.newlyAcquiredGiftIds, result.detectedFloor, result.detectedPackId, currentPlan()
+        )
+
+        if (update.runCleared) {
             packHighlightActive = false
             prefetchedPackId = null
-            acquireVotes.clear()
-            acquireCommitted = false
-            runDifficulty = Difficulty.UNKNOWN
-            normalVotes = 0
-            hardVotes = 0
             withContext(Dispatchers.Main) {
                 overlayManager.hideAll()
             }
@@ -871,7 +829,7 @@ class OverlayCaptureService : Service() {
                 }
             }
             activeRecord = null
-            if (hadRunData) {
+            if (update.hadRunData) {
                 updateNotification("탐사 종료")
             }
             return
@@ -879,172 +837,43 @@ class OverlayCaptureService : Service() {
 
         updateObservedIcons(result.screen)
         updateSkillCounts(result.screen)
-
-        var stateChanged = false
-
         touchRecordElapsed()
 
-        // 획득 팝업에서 나온 후보는 바로 받지 않고 표를 센다. 보유 목록
-        // 동기화처럼 다른 화면에서 온 것은 지금까지대로 바로 받는다.
-        val fromAcquirePopup = result.screen == ScreenKind.GIFT_ACQUIRE
-        var acceptedIds: Collection<String> = result.newlyAcquiredGiftIds
-        // 루트에 관측 기프트를 정해 뒀으면 판 시작에 이미 보유로 넣었다.
-        // 관측 결과 창을 다시 읽으면 오독만 더해지므로 버린다.
-        if (result.screen == ScreenKind.START_OBSERVE && activePreset.observedGifts.isNotEmpty()) {
-            acceptedIds = emptyList()
-        }
-        if (fromAcquirePopup) {
-            acceptedIds = emptyList()
-            for (id in result.newlyAcquiredGiftIds) {
-                val votes = (acquireVotes[id] ?: 0) + 1
-                acquireVotes[id] = votes
-                if (votes >= ACQUIRE_VOTES_NEEDED) {
-                    acceptedIds = acceptedIds + id
-                    acquireCommitted = true
-                }
-            }
-        } else if (acquireVotes.isNotEmpty()) {
-            // 팝업이 닫혔다. 두 번 못 본 채 끝났으면 가장 표가 많은 하나를 받는다.
-            if (!acquireCommitted) {
-                acquireVotes.maxByOrNull { it.value }?.let {
-                    acceptedIds = result.newlyAcquiredGiftIds + it.key
-                }
-            }
-            acquireVotes.clear()
-            acquireCommitted = false
-            runDifficulty = Difficulty.UNKNOWN
-            normalVotes = 0
-            hardVotes = 0
-        }
-
-        if (acceptedIds.isNotEmpty()) {
-            // 이번에 처음 본 것만 추려 낸다. 보유 목록 동기화는 지금까지 모은
-            // 기프트를 통째로 돌려주는데, 예전에는 그 중 하나만 새것이어도
-            // 전부를 지금 층에 적었다. 그래서 2층에서 먹은 것이 3층 칸에
-            // 다시 나타났다.
-            val fresh = acceptedIds.filterNot { it in runState.acquiredGiftIds }
-            if (BuildConfig.DEBUG && fresh.isNotEmpty()) {
-                val names = fresh.mapNotNull { id -> repository.getAllPacks()
+        if (update.newGiftIds.isNotEmpty()) {
+            if (BuildConfig.DEBUG) {
+                val names = update.newGiftIds.mapNotNull { id -> repository.getAllPacks()
                     .firstNotNullOfOrNull { p -> p.gifts.firstOrNull { it.id == id }?.name } }
                 DiagnosticLog.write(this, "기프트 추가: ${names.joinToString(", ")}" +
-                    " (${result.screen}, ${runState.currentFloor ?: "?"}층)")
+                    " (${result.screen}, ${update.giftFloor ?: "?"}층)")
             }
-            if (fresh.isNotEmpty()) {
-                runState = runState.copy(acquiredGiftIds = runState.acquiredGiftIds + fresh)
-                stateChanged = true
-                recordFloorProgress(fresh)
-            }
+            // 먹은 때의 층·팩에 적는다. 같은 프레임에서 층이 바뀌어도 앞 층이다.
+            recordFloorProgress(update.newGiftIds, update.giftFloor, update.giftPackId)
         }
-
-        when (result.screen) {
-            // 표시해야 하는 화면
-            ScreenKind.DUNGEON_MAP, ScreenKind.SHOP_OR_REST, ScreenKind.REWARD_SELECT -> {
-                overlayAllowed = true
-                unknownStreak = 0
-            }
-            // 확실히 숨겨야 하는 화면
-            ScreenKind.PACK_SELECT,
-            ScreenKind.START_OBSERVE,
-            ScreenKind.BATTLE_SETUP,
-            ScreenKind.DECK_SELECT -> {
-                overlayAllowed = false
-                unknownStreak = 0
-            }
-            // 노드 '입장' 패널은 던전 맵 위에 오른쪽으로 겹쳐 뜨고, 오버레이는 좌측 벽에
-            // 붙으므로 서로 가리지 않는다. 예전에는 여기서 가시성을 꺼버렸는데,
-            // 맵(켜짐) -> 입장(꺼짐) -> 상점 순서에서 상점 인식이 한 번 실패하면
-            // UNKNOWN 은 상태를 바꾸지 않으므로 오버레이가 영영 돌아오지 않았다.
-            // 그래서 여기서는 상태를 유지한다. 전투로 들어간 경우는 UNKNOWN 이
-            // UNKNOWN_HIDE_STREAK 만큼 쌓이면 꺼진다.
-            ScreenKind.NODE_ENTER,
-            // 이벤트·선택지·전투·로딩 화면도 가시성을 건드리지 않는다. 화면 종류는
-            // 그대로 가려 두어(UNKNOWN 이 쌓여 꺼지는 일을 막는다) 앞 화면의 상태를 잇는다.
-            ScreenKind.EVENT_SCENE, ScreenKind.COMBAT, ScreenKind.LOADING,
-            // 획득 팝업·보유 목록도 맵 위에 겹쳐 뜨는 것이므로 가시성을 건드리지 않는다
-            ScreenKind.GIFT_ACQUIRE, ScreenKind.OWNED_LIST -> {
-                unknownStreak = 0
-            }
-            ScreenKind.UNKNOWN -> {
-                unknownStreak++
-                if (unknownStreak >= UNKNOWN_HIDE_STREAK) {
-                    overlayAllowed = false
-                }
-            }
-            ScreenKind.RUN_CLEAR -> Unit
+        if (update.floorOrPackChanged) {
+            recordFloorProgress(emptySet(), runState.currentFloor, runState.currentPackId)
         }
-
-        if (result.screen == ScreenKind.DUNGEON_MAP) {
-            // 팩 이름 OCR 이 실패한 프레임에서 이미 알던 팩을 null 로 덮어쓰면
-            // pack 이 null -> 기프트 목록이 비어 showOrUpdate 가 오버레이를 숨긴다.
-            // 2층 이상에서는 직전 층의 팩이 남아 증상이 가려지지만, 1층은 테마팩 선택
-            // 화면에서 상태를 비우고 시작하므로 되돌릴 값이 없어 끝까지 안 뜬다.
-            //
-            // 다만 층이 바뀌었다면 이야기가 다르다. 직전 층의 팩은 더 이상
-            // 맞는 값이 아닌데, 그대로 끌고 가면 새 층 기록에 그 팩이 박힌다.
-            // 5층과 6층이 똑같은 팩으로 남던 원인이다. 층이 넘어가면 비워 두고,
-            // 그 층의 팩을 실제로 읽었을 때 채운다.
-            // 층은 1 에서 15 로만 간다. 뒤로 가는 읽기는 오독이므로 버린다.
-            // 판을 새로 시작할 때는 1 층 팩 선택에서 상태를 비우므로 막히지 않는다.
-            val readFloor = result.detectedFloor?.takeIf { f ->
-                val cur = runState.currentFloor
-                cur == null || f >= cur
-            }
-            val floorChanged = readFloor != null &&
-                runState.currentFloor != null &&
-                readFloor != runState.currentFloor
-            // 층은 알겠는데 팩을 못 읽었으면, 짜 둔 루트의 그 층 팩을 잠정값으로
-            // 쓴다. 계획대로 안 갔을 수 있으니 확정이 아니라, 실제로 읽히면
-            // 그쪽이 덮어쓴다.
-            val plannedPackId = (readFloor ?: runState.currentFloor)?.let { f ->
-                activePreset.floors.firstOrNull { it.floor == f }?.packId
-            }
-            val newPackId = result.detectedPackId
-                ?: (if (floorChanged) null else runState.currentPackId)
-                ?: plannedPackId
-            if (newPackId != runState.currentPackId ||
-                (readFloor != null && readFloor != runState.currentFloor)
-            ) {
-                runState = runState.copy(
-                    currentFloor = readFloor ?: runState.currentFloor,
-                    currentPackId = newPackId
-                )
-                stateChanged = true
-                recordFloorProgress(emptySet())
-            }
-        }
+        val stateChanged = update.stateChanged
 
         // 테마팩 선택 화면: 오버레이 대신 계획한 팩에 황금 테두리를 띄운다
         if (result.screen == ScreenKind.PACK_SELECT) {
-            val displayFloor = result.detectedFloor ?: runState.currentFloor?.let { (it + 1).coerceAtMost(15) }
-            if (displayFloor == 1) {
-                runState = runState.copy(currentFloor = null, currentPackId = null)
+            val displayFloor = update.packSelectFloor
+            if (update.runStarted) {
                 // 1층 테마팩 선택이 한 판의 시작점이다.
-                // 이 화면은 머무는 동안 매 프레임 잡히므로, 이미 재고 있으면 건드리지 않는다.
-                if (runStartedAtMs == 0L || runFinishedElapsedMs != null) {
-                    runStartedAtMs = SystemClock.elapsedRealtime()
-                    runFinishedElapsedMs = null
-                    lastRecordTouchAtMs = 0L
-                    activeRecord = runCatching {
-                        recordRepository.startRun(activePreset.name, activePreset.observedGifts)
-                    }.getOrNull()
-                    // 관측으로 가져간 기프트 중 테마팩 기프트는 처음부터 보유로 친다.
-                    // 그 팩이 나오면 오버레이에 이미 가진 것으로 뜬다.
-                    val observedPackGifts = activePreset.observedGifts
-                        .mapNotNull { repository.getObservationGift(it)?.packGiftId }
-                    if (observedPackGifts.isNotEmpty()) {
-                        runState = runState.copy(
-                            acquiredGiftIds = runState.acquiredGiftIds + observedPackGifts
-                        )
-                    }
-                    if (BuildConfig.DEBUG && activePreset.observedGifts.isNotEmpty()) {
-                        val names = activePreset.observedGifts
-                            .map { repository.getObservationGift(it)?.name ?: it }
-                        DiagnosticLog.write(this@OverlayCaptureService,
-                            "관측 기프트 ${names.joinToString(", ")} (팩 기프트 ${observedPackGifts.size}개 보유로)")
-                    }
-                    attachPendingDeckGrid()
-                    updateNotification("1층 진입")
+                runStartedAtMs = SystemClock.elapsedRealtime()
+                runFinishedElapsedMs = null
+                lastRecordTouchAtMs = 0L
+                activeRecord = runCatching {
+                    recordRepository.startRun(activePreset.name, activePreset.observedGifts)
+                }.getOrNull()
+                if (BuildConfig.DEBUG && activePreset.observedGifts.isNotEmpty()) {
+                    val names = activePreset.observedGifts
+                        .map { repository.getObservationGift(it)?.name ?: it }
+                    DiagnosticLog.write(this@OverlayCaptureService,
+                        "관측 기프트 ${names.joinToString(", ")}" +
+                            " (팩 기프트 ${currentPlan().observedPackGiftIds.size}개 보유로)")
                 }
+                attachPendingDeckGrid()
+                updateNotification("1층 진입")
             }
             val plannedPackIds: Set<String> = when (displayFloor) {
                 in 1..4 -> activePreset.floors.filter { it.floor == displayFloor }.map { it.packId }.toSet()
@@ -1111,9 +940,7 @@ class OverlayCaptureService : Service() {
             if (fetched) repository.invalidateIconVectors()
         }
         val targetGiftIds = routeRepository.getTargetGiftIdsForPack(activePreset, pack?.packId, runState.currentFloor)
-        val hasEnteredFloor = runState.currentFloor != null || runState.currentPackId != null
-
-        if (overlayAllowed && hasEnteredFloor) {
+        if (tracker.overlayAllowed && tracker.hasEnteredFloor) {
             if (stateChanged || !overlayManager.isVisible()) {
                 withContext(Dispatchers.Main) {
                     overlayManager.showOrUpdate(
@@ -1396,33 +1223,18 @@ class OverlayCaptureService : Service() {
      * 층을 아직 모르면 적을 자리가 없으므로 건너뛴다.
      */
     /** 고른 루트가 난이도를 들고 있으면 그것을 쓴다. 없으면 추론에 맡긴다. */
-    private fun difficultyFromPreset(): Difficulty = when (activePreset.difficulty) {
-        "normal" -> Difficulty.NORMAL
-        "hard" -> Difficulty.HARD
-        else -> Difficulty.UNKNOWN
-    }
-
-    /** 지나온 (층, 팩) 으로 난이도를 가린다. */
-    private fun updateDifficulty() {
-        if (runDifficulty != Difficulty.UNKNOWN) return
-        // 루트에 적혀 있으면 추론할 것 없이 그대로 쓴다.
-        difficultyFromPreset().let { if (it != Difficulty.UNKNOWN) { runDifficulty = it; return } }
-        val floor = runState.currentFloor ?: return
-        // 6 층 위는 하드에만 있다.
-        if (floor >= 6) {
-            runDifficulty = Difficulty.HARD
-            return
+    /** 지금 루트에서 RunTracker 판정에 쓰는 것만 */
+    private fun currentPlan(): RunTracker.Plan = RunTracker.Plan(
+        floorPacks = activePreset.floors.groupBy { it.floor }.mapValues { (_, v) -> v.first().packId },
+        hasObservedGifts = activePreset.observedGifts.isNotEmpty(),
+        observedPackGiftIds = activePreset.observedGifts
+            .mapNotNull { repository.getObservationGift(it)?.packGiftId }.toSet(),
+        difficulty = when (activePreset.difficulty) {
+            "normal" -> Difficulty.NORMAL
+            "hard" -> Difficulty.HARD
+            else -> Difficulty.UNKNOWN
         }
-        val pack = repository.getPackById(runState.currentPackId) ?: return
-        when (repository.difficultyHint(pack, floor)) {
-            Difficulty.NORMAL -> normalVotes++
-            Difficulty.HARD -> hardVotes++
-            Difficulty.UNKNOWN -> return
-        }
-        // 한쪽이 둘 이상 앞서야 정한다. 팩 한 번 잘못 읽은 것으로는 안 뒤집힌다.
-        if (hardVotes - normalVotes >= 2) runDifficulty = Difficulty.HARD
-        else if (normalVotes - hardVotes >= 2) runDifficulty = Difficulty.NORMAL
-    }
+    )
 
     /**
      * 관측 화면에서 루트에서 고른 관측 기프트를 평소 오버레이 자리에 띄우고,
@@ -1472,9 +1284,9 @@ class OverlayCaptureService : Service() {
         withContext(Dispatchers.Main) { overlayManager.hideSkillCounts() }
     }
 
-    private fun recordFloorProgress(newGiftIds: Collection<String>) {
+    private fun recordFloorProgress(newGiftIds: Collection<String>, atFloor: Int?, atPackId: String?) {
         val record = activeRecord ?: return
-        val floor = runState.currentFloor ?: return
+        val floor = atFloor ?: return
         val elapsed = if (runStartedAtMs != 0L) {
             SystemClock.elapsedRealtime() - runStartedAtMs
         } else {
@@ -1482,7 +1294,7 @@ class OverlayCaptureService : Service() {
         }
         // 마지막 안전망. 그 층에 나올 수 없는 팩이면 기록에 적지 않는다.
         // 층을 모르는 프레임에서 읽힌 팩이 엉뚱한 층에 박히는 것을 막는다.
-        val packIdForFloor = runState.currentPackId?.takeIf { id ->
+        val packIdForFloor = atPackId?.takeIf { id ->
             val pack = repository.getPackById(id)
             pack == null || repository.canAppearOn(pack, floor, runDifficulty)
         }

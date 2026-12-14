@@ -1,0 +1,165 @@
+package com.limbus.giftoverlay.service
+
+import com.limbus.giftoverlay.model.Difficulty
+import com.limbus.giftoverlay.ocr.ScreenAnalyzer.ScreenKind
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RunTrackerTest {
+
+    // pack_n 은 노말에서만, pack_h 는 하드에서만 그 층에 나온다고 친다.
+    private val tracker = RunTracker { packId, _ ->
+        when (packId) {
+            "pack_n" -> Difficulty.NORMAL
+            "pack_h" -> Difficulty.HARD
+            else -> Difficulty.UNKNOWN
+        }
+    }
+    private val plan = RunTracker.Plan(floorPacks = mapOf(1 to "pack_a", 2 to "pack_b", 3 to "pack_c"))
+
+    private fun see(
+        screen: ScreenKind,
+        gifts: List<String> = emptyList(),
+        floor: Int? = null,
+        pack: String? = null,
+        p: RunTracker.Plan = plan
+    ) = tracker.apply(screen, gifts, floor, pack, p)
+
+    private fun startRun(p: RunTracker.Plan = plan) = see(ScreenKind.PACK_SELECT, floor = 1, p = p)
+
+    @Test fun runStartsOnceOnFirstPackSelect() {
+        assertTrue(startRun().runStarted)
+        assertFalse(startRun().runStarted)   // 같은 화면이 매 프레임 잡힌다
+        assertTrue(tracker.runOpen)
+    }
+
+    @Test fun observedPackGiftsAreOwnedFromStart() {
+        startRun(plan.copy(hasObservedGifts = true, observedPackGiftIds = setOf("gift_obs")))
+        assertEquals(setOf("gift_obs"), tracker.state.acquiredGiftIds)
+        // 관측 결과 창을 다시 읽은 것은 버린다
+        val u = see(ScreenKind.START_OBSERVE, gifts = listOf("gift_misread"),
+            p = plan.copy(hasObservedGifts = true))
+        assertTrue(u.newGiftIds.isEmpty())
+    }
+
+    @Test fun mapSetsFloorAndPack() {
+        startRun()
+        val u = see(ScreenKind.DUNGEON_MAP, floor = 1, pack = "pack_x")
+        assertTrue(u.floorOrPackChanged)
+        assertEquals(1, tracker.state.currentFloor)
+        assertEquals("pack_x", tracker.state.currentPackId)
+        assertTrue(tracker.overlayAllowed)
+    }
+
+    @Test fun packOcrMissKeepsPackOnSameFloor() {
+        startRun()
+        see(ScreenKind.DUNGEON_MAP, floor = 1, pack = "pack_x")
+        val u = see(ScreenKind.DUNGEON_MAP, floor = 1, pack = null)
+        assertFalse(u.floorOrPackChanged)
+        assertEquals("pack_x", tracker.state.currentPackId)
+    }
+
+    @Test fun newFloorWithoutPackUsesPlannedPack() {
+        startRun()
+        see(ScreenKind.DUNGEON_MAP, floor = 1, pack = "pack_x")
+        see(ScreenKind.DUNGEON_MAP, floor = 2, pack = null)
+        assertEquals(2, tracker.state.currentFloor)
+        assertEquals("pack_b", tracker.state.currentPackId)
+    }
+
+    @Test fun floorNeverGoesBack() {
+        startRun()
+        see(ScreenKind.DUNGEON_MAP, floor = 3, pack = "pack_c")
+        see(ScreenKind.DUNGEON_MAP, floor = 2, pack = "pack_c")
+        assertEquals(3, tracker.state.currentFloor)
+    }
+
+    @Test fun acquirePopupNeedsTwoReads() {
+        startRun()
+        see(ScreenKind.DUNGEON_MAP, floor = 1, pack = "pack_a")
+        assertTrue(see(ScreenKind.GIFT_ACQUIRE, gifts = listOf("gift_1")).newGiftIds.isEmpty())
+        val u = see(ScreenKind.GIFT_ACQUIRE, gifts = listOf("gift_1"))
+        assertEquals(listOf("gift_1"), u.newGiftIds)
+        assertEquals(1, u.giftFloor)
+        assertEquals("pack_a", u.giftPackId)
+        // 팝업이 닫혀도 두 번 받지 않는다
+        assertTrue(see(ScreenKind.DUNGEON_MAP, floor = 1).newGiftIds.isEmpty())
+    }
+
+    @Test fun singleReadIsTakenWhenPopupCloses() {
+        startRun()
+        see(ScreenKind.DUNGEON_MAP, floor = 1, pack = "pack_a")
+        see(ScreenKind.GIFT_ACQUIRE, gifts = listOf("gift_1"))
+        assertEquals(listOf("gift_1"), see(ScreenKind.SHOP_OR_REST).newGiftIds)
+    }
+
+    @Test fun difficultySurvivesGiftAcquisition() {
+        // 예전에는 획득 팝업이 닫힐 때마다 난이도 추정이 지워졌다
+        startRun()
+        see(ScreenKind.DUNGEON_MAP, floor = 2, pack = "pack_h")
+        tracker.updateDifficulty(plan)
+        tracker.updateDifficulty(plan)
+        assertEquals(Difficulty.HARD, tracker.difficulty)
+        see(ScreenKind.GIFT_ACQUIRE, gifts = listOf("gift_1"))
+        see(ScreenKind.GIFT_ACQUIRE, gifts = listOf("gift_1"))
+        see(ScreenKind.DUNGEON_MAP, floor = 2)
+        assertEquals(Difficulty.HARD, tracker.difficulty)
+    }
+
+    @Test fun difficultyFromFloorAndPreset() {
+        startRun()
+        see(ScreenKind.DUNGEON_MAP, floor = 6, pack = "pack_x")
+        tracker.updateDifficulty(plan)
+        assertEquals(Difficulty.HARD, tracker.difficulty)
+
+        val t2 = RunTracker { _, _ -> Difficulty.UNKNOWN }
+        t2.updateDifficulty(plan.copy(difficulty = Difficulty.NORMAL))
+        assertEquals(Difficulty.NORMAL, t2.difficulty)
+    }
+
+    @Test fun overlayStaysThroughEventCombatAndNodeButHidesOnBattleSetup() {
+        startRun()
+        see(ScreenKind.DUNGEON_MAP, floor = 1, pack = "pack_a")
+        for (s in listOf(ScreenKind.NODE_ENTER, ScreenKind.EVENT_SCENE, ScreenKind.LOADING,
+                ScreenKind.COMBAT, ScreenKind.GIFT_ACQUIRE, ScreenKind.OWNED_LIST)) {
+            see(s)
+            assertTrue("$s", tracker.overlayAllowed)
+        }
+        see(ScreenKind.BATTLE_SETUP)
+        assertFalse(tracker.overlayAllowed)
+        see(ScreenKind.REWARD_SELECT)
+        assertTrue(tracker.overlayAllowed)
+    }
+
+    @Test fun unknownHidesOnlyAfterStreak() {
+        startRun()
+        see(ScreenKind.DUNGEON_MAP, floor = 1, pack = "pack_a")
+        repeat(RunTracker.UNKNOWN_HIDE_STREAK - 1) { see(ScreenKind.UNKNOWN) }
+        assertTrue(tracker.overlayAllowed)
+        see(ScreenKind.UNKNOWN)
+        assertFalse(tracker.overlayAllowed)
+    }
+
+    @Test fun runClearResetsEverything() {
+        startRun()
+        see(ScreenKind.DUNGEON_MAP, floor = 1, pack = "pack_a")
+        see(ScreenKind.OWNED_LIST, gifts = listOf("gift_1"))
+        val u = see(ScreenKind.RUN_CLEAR)
+        assertTrue(u.runCleared)
+        assertTrue(u.hadRunData)
+        assertNull(tracker.state.currentFloor)
+        assertTrue(tracker.state.acquiredGiftIds.isEmpty())
+        assertFalse(tracker.runOpen)
+        assertTrue(startRun().runStarted)   // 다음 판
+    }
+
+    @Test fun packSelectFloorFollowsCurrentFloor() {
+        startRun()
+        see(ScreenKind.DUNGEON_MAP, floor = 3, pack = "pack_c")
+        assertEquals(4, see(ScreenKind.PACK_SELECT).packSelectFloor)
+        assertEquals(3, tracker.state.currentFloor)   // 1층이 아니면 층을 지우지 않는다
+    }
+}
