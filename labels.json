@@ -1506,11 +1506,11 @@
     2340,
     1080
    ],
-   "kind": "owned",
-   "screen": [
-    "OWNED_LIST"
-   ],
-   "owned_include": "묵시적 계약 갱신"
+   "kind": "pack_tab",
+   "screen_not": [
+    "OWNED_LIST",
+    "GIFT_ACQUIRE"
+   ]
   },
   {
    "file": "111_acquire_phone.jpg",
@@ -1586,11 +1586,11 @@
     2340,
     1080
    ],
-   "kind": "owned",
-   "screen": [
-    "OWNED_LIST"
-   ],
-   "owned_include": "인연 얽힘"
+   "kind": "pack_tab",
+   "screen_not": [
+    "OWNED_LIST",
+    "GIFT_ACQUIRE"
+   ]
   },
   {
    "file": "117_map_phone.jpg",
@@ -1613,11 +1613,11 @@
     2340,
     1080
    ],
-   "kind": "owned",
-   "screen": [
-    "OWNED_LIST"
-   ],
-   "owned_include": "오랏줄"
+   "kind": "pack_tab",
+   "screen_not": [
+    "OWNED_LIST",
+    "GIFT_ACQUIRE"
+   ]
   },
   {
    "file": "119_acquire_phone.jpg",
