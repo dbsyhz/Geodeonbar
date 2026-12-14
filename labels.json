@@ -1676,6 +1676,45 @@
    ],
    "acquire": "경고장",
    "ctx_pack": "시간살인시간 BokGak"
+  },
+  {
+   "file": "027_deck_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "deck_in_run",
+   "screen": [
+    "DECK_SELECT"
+   ],
+   "in_dungeon": true
+  },
+  {
+   "file": "028_deck_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "deck_in_run",
+   "screen": [
+    "DECK_SELECT"
+   ],
+   "in_dungeon": true
+  },
+  {
+   "file": "096_deck_fold.jpg",
+   "device": "fold",
+   "size": [
+    2184,
+    1968
+   ],
+   "kind": "deck_in_run",
+   "screen": [
+    "DECK_SELECT"
+   ],
+   "in_dungeon": true
   }
  ]
 }
