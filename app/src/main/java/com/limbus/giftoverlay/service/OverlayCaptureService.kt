@@ -945,10 +945,7 @@ class OverlayCaptureService : Service() {
             ScreenKind.PACK_SELECT,
             ScreenKind.START_OBSERVE,
             ScreenKind.BATTLE_SETUP,
-            ScreenKind.DECK_SELECT,
-            ScreenKind.EVENT_SCENE,
-            ScreenKind.COMBAT,
-            ScreenKind.LOADING -> {
+            ScreenKind.DECK_SELECT -> {
                 overlayAllowed = false
                 unknownStreak = 0
             }
@@ -959,6 +956,9 @@ class OverlayCaptureService : Service() {
             // 그래서 여기서는 상태를 유지한다. 전투로 들어간 경우는 UNKNOWN 이
             // UNKNOWN_HIDE_STREAK 만큼 쌓이면 꺼진다.
             ScreenKind.NODE_ENTER,
+            // 이벤트·선택지·전투·로딩 화면도 가시성을 건드리지 않는다. 화면 종류는
+            // 그대로 가려 두어(UNKNOWN 이 쌓여 꺼지는 일을 막는다) 앞 화면의 상태를 잇는다.
+            ScreenKind.EVENT_SCENE, ScreenKind.COMBAT, ScreenKind.LOADING,
             // 획득 팝업·보유 목록도 맵 위에 겹쳐 뜨는 것이므로 가시성을 건드리지 않는다
             ScreenKind.GIFT_ACQUIRE, ScreenKind.OWNED_LIST -> {
                 unknownStreak = 0

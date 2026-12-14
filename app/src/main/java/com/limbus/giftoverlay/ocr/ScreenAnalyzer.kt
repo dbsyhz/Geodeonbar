@@ -32,17 +32,17 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         SHOP_OR_REST,
         /** 'N층 테마팩 선택' → 오버레이 숨김 + 계획한 팩에 황금 테두리 */
         PACK_SELECT,
-        /** 노드 '입장' 버튼 → 오버레이 숨김 */
+        /** 노드 '입장' 버튼 → 가시성 유지 */
         NODE_ENTER,
         /** 전투 배치(인격 선택) 화면 → 오버레이 숨김 */
         BATTLE_SETUP,
         /** 던전 들어가기 전 덱 편성 화면 → 오버레이 숨김 + 인격 그림 보관 */
         DECK_SELECT,
-        /** 이벤트·연출 화면(SKIP 버튼, 선택지) → 오버레이 숨김 */
+        /** 이벤트·연출 화면(SKIP 버튼, 선택지) → 가시성 유지 */
         EVENT_SCENE,
-        /** 전투 화면(TURN / IDENTITY SYNERGY) → 오버레이 숨김 */
+        /** 전투 화면(TURN / IDENTITY SYNERGY) → 가시성 유지 */
         COMBAT,
-        /** 로딩 화면(NOW LOADING) → 오버레이 숨김 */
+        /** 로딩 화면(NOW LOADING) → 가시성 유지 */
         LOADING,
         /** 시작 기프트 관측 → 오버레이 숨김 */
         START_OBSERVE,
