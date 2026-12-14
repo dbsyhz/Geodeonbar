@@ -12,10 +12,12 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.WindowManager
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.ViewGroup
 import android.view.animation.OvershootInterpolator
+import android.text.InputType
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -776,7 +778,15 @@ class RouteListActivity : AppCompatActivity() {
             hint = "GDB3: · GDB2: · GDB1:"
             setHintTextColor(Color.parseColor("#7D6B52"))
             setTextColor(Color.parseColor("#F4E3C2"))
-            textSize = 17f
+            textSize = 15f
+            // 긴 코드(GDB1 은 1,000자 가까이)를 붙여넣으면 칸이 한없이 늘어나 적용 버튼이
+            // 화면 밖으로 밀려났다. 다섯 줄까지만 보이고 칸 안에서 스크롤한다.
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            minLines = 3
+            maxLines = 5
+            gravity = Gravity.TOP or Gravity.START
+            isVerticalScrollBarEnabled = true
             setPadding(dp(14), dp(12), dp(14), dp(12))
             background = GradientDrawable().apply {
                 setColor(Color.parseColor("#0E0B0A"))
@@ -809,6 +819,9 @@ class RouteListActivity : AppCompatActivity() {
         btnRow.addView(btnApply)
         box.addView(btnRow)
         dialog = showLimbusDialog(box)
+        // 키보드가 올라와도 버튼이 가려지지 않게 창을 줄인다
+        @Suppress("DEPRECATION")
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     }
 
     private fun applyImportedData(slotIndex: Int, raw: String) {
