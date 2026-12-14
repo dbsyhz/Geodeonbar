@@ -718,6 +718,17 @@ class RouteListActivity : AppCompatActivity() {
                 bottomMargin = dp(10)
             }
         }
+        val btnPc = makeLimbusDialogButton("공유코드 복사(PC)", isCrimson = false) {
+            dialog.dismiss()
+            val code = routeRepository.encodePcShareCode(slot, packRepository)
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("geodeonbar_route", code))
+            Toast.makeText(this, "공유코드 복사 완료", Toast.LENGTH_SHORT).show()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)).apply {
+                bottomMargin = dp(10)
+            }
+        }
         val btnFile = makeLimbusDialogButton("파일로 저장", isCrimson = false) {
             dialog.dismiss()
             pendingFileSlotIndex = slot.slotIndex
@@ -727,6 +738,7 @@ class RouteListActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46))
         }
         box.addView(btnCopy)
+        box.addView(btnPc)
         box.addView(btnFile)
         dialog = showLimbusDialog(box)
     }
@@ -761,7 +773,7 @@ class RouteListActivity : AppCompatActivity() {
         box.addView(makeLimbusDialogTitle("공유코드 입력"))
 
         val et = EditText(this).apply {
-            hint = "GDB1: · GDS:"
+            hint = "GDB3: · GDB2: · GDB1:"
             setHintTextColor(Color.parseColor("#7D6B52"))
             setTextColor(Color.parseColor("#F4E3C2"))
             textSize = 17f

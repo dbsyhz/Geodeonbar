@@ -26,9 +26,9 @@ class RoutePresetRepository(private val context: Context) {
         private const val MAX_PACKS = 100
         private val ALLOWED_MAX_FLOORS = setOf(5, 10, 15)
         private val HEADER_REGEX = Regex("^GDB(\\d+):(.*)$", RegexOption.IGNORE_CASE)
-        /** 거던바 PC판(mango-star697/limbusmirrorbar)의 짧은 공유 코드 */
-        private val COMPACT_HEADER_REGEX = Regex("^GDS:(.*)$", RegexOption.IGNORE_CASE)
-        private val B64URL_REGEX = Regex("^[A-Za-z0-9_-]+$")
+        /** 거던바 PC판(mango-star697/limbusmirrorbar)의 짧은 공유 코드. GDS 는 예전 이름 */
+        private val COMPACT_HEADER_REGEX = Regex("^(GDS|GDB2):(.*)$", RegexOption.IGNORE_CASE)
+        private val GDB3_HEADER_REGEX = Regex("^GDB3:(.*)$", RegexOption.IGNORE_CASE)
         private const val COMPACT_DEFAULT_NAME = "가져온 덱"
         private val BASE64URL_REGEX = Regex("^[A-Za-z0-9\\-_]+$")
         private val PACK_ID_REGEX = Regex("^[A-Za-z0-9_]{1,40}$")
@@ -127,10 +127,54 @@ class RoutePresetRepository(private val context: Context) {
     }
 
     /**
-     * GDB1 명세(SPEC.md)대로 JSON -> zlib -> +CRC32(4B BE) -> Base64URL(no pad) -> "GDB1:" 인코딩
-     * PC 버전과 100% 호환되며, 층(f)/목표에깊(g)/최대층(m)은 명세 §9의 추가 키로 담아 안드로이드 간 완전 보존
+     * 공유 코드(GDB3). 층·목표 기프트·관측·스킬 개수를 숫자로 적어 GDB1 의 1/5 길이다.
+     * 팩 번호표(packs.json 순서)에 없는 팩이 끼어 있으면 GDB1 로 만든다.
      */
     fun encodeShareCode(preset: RoutePreset, packRepo: PackRepository): String {
+        val order = packRepo.getAllPacks().withIndex().associate { (i, p) -> p.packId to i }
+        val plans = orderedPlans(preset)
+        if (plans.isEmpty() || plans.any { it.packId !in order }) return encodeGdb1(preset, packRepo)
+        val route = ShareCodec.Route(
+            name = safeName(preset),
+            maxFloor = if (preset.maxFloor in ALLOWED_MAX_FLOORS) preset.maxFloor else 15,
+            packs = plans.map { fp ->
+                ShareCodec.Pack(
+                    index = order.getValue(fp.packId),
+                    floor = fp.floor,
+                    giftKeys = fp.giftIds.distinct().mapNotNull { ShareCodec.giftKey(it) }.distinct()
+                )
+            },
+            observed = preset.observedGifts.filter { OBSERVED_ID_REGEX.matches(it) }
+                .distinct().take(MAX_OBSERVED).map { it.toInt() },
+            skills = if (preset.hasSkillCounts) (0 until Sinners.COUNT).map { preset.skillCountsOf(it) } else null
+        )
+        return ShareCodec.encodeGdb3(route)
+    }
+
+    /** PC판 거던바용 공유 코드(GDB2). 팩 목록만 담는다. 번호표에 없는 팩이 있으면 GDB1. */
+    fun encodePcShareCode(preset: RoutePreset, packRepo: PackRepository): String {
+        val order = packRepo.getAllPacks().withIndex().associate { (i, p) -> p.packId to i }
+        val plans = orderedPlans(preset)
+        if (plans.isEmpty() || plans.any { it.packId !in order }) return encodeGdb1(preset, packRepo)
+        return ShareCodec.encodeGdb2(safeName(preset), plans.map { order.getValue(it.packId) })
+    }
+
+    private fun safeName(preset: RoutePreset): String =
+        sanitizeText(preset.name, 30).ifBlank { "루트 ${preset.slotIndex + 1}" }
+
+    /** GDB1 JSON 과 같은 순서·중복 처리: 층 순서, 같은 팩은 처음 것만, 최대 100개 */
+    private fun orderedPlans(preset: RoutePreset): List<FloorPlan> {
+        val seen = mutableSetOf<String>()
+        return preset.floors.sortedBy { it.floor }
+            .filter { PACK_ID_REGEX.matches(it.packId) && seen.add(it.packId) }
+            .take(MAX_PACKS)
+    }
+
+    /**
+     * GDB1 명세(SPEC.md)대로 JSON -> zlib -> +CRC32(4B BE) -> Base64URL(no pad) -> "GDB1:" 인코딩
+     * 층(f)/목표에깊(g)/최대층(m)은 명세 §9의 추가 키로 담는다.
+     */
+    private fun encodeGdb1(preset: RoutePreset, packRepo: PackRepository): String {
         val jsonBytes = buildGdb1Json(preset, packRepo).toByteArray(Charsets.UTF_8)
 
         val deflater = Deflater(Deflater.DEFAULT_COMPRESSION)
@@ -225,9 +269,13 @@ class RoutePresetRepository(private val context: Context) {
         if (cleaned.length > MAX_CODE_CHARS) {
             return DecodeResult(error = DecodeError.TOO_LARGE)
         }
-        // PC판의 짧은 코드(GDS:)
+        GDB3_HEADER_REGEX.matchEntire(cleaned)?.let { m ->
+            return decodeGdb3Code(m.groupValues[1], packRepo)
+        }
+        // PC판의 짧은 코드(GDB2:, 예전 GDS:)
         COMPACT_HEADER_REGEX.matchEntire(cleaned)?.let { m ->
-            return decodeCompactCode(m.groupValues[1], packRepo)
+            val legacy = m.groupValues[1].equals("GDS", ignoreCase = true)
+            return decodeCompactCode(m.groupValues[2], packRepo, legacy)
         }
         // 3단계: GDB<숫자>: 형식 확인 (대소문자 무시)
         val match = HEADER_REGEX.matchEntire(cleaned)
@@ -307,42 +355,65 @@ class RoutePresetRepository(private val context: Context) {
         }
     }
 
+    private fun failureOf(e: ShareCodec.CodecException): DecodeError = when (e.failure) {
+        ShareCodec.Failure.CORRUPTED -> DecodeError.CORRUPTED
+        ShareCodec.Failure.UNSUPPORTED_VERSION -> DecodeError.UNSUPPORTED_VERSION
+        ShareCodec.Failure.UNKNOWN_PACK -> DecodeError.UNKNOWN_PACK
+    }
+
     /**
-     * 거던바 PC판(mango-star697/limbusmirrorbar)의 짧은 공유 코드 GDS 를 읽는다.
-     *
-     *   "GDS:" + base64url( [이름 바이트 수 1B][이름 utf-8][팩 번호 1B ...][CRC32 하위 1B] )
-     *
-     * 팩 번호는 packs.json 의 팩 순서다. PC판도 이 저장소 main 의 packs.json 을 받아
-     * 쓰므로 양쪽 데이터가 최신이면 번호가 같은 팩을 가리킨다. 이름이 비어 있으면
-     * PC판처럼 '가져온 덱' 을 붙인다. 층 정보는 없으므로 GDB1 에서 "f" 가 없을 때와
-     * 같이 적힌 순서대로 1층부터 놓인다.
+     * GDB3 를 읽어 GDB1 JSON 과 같은 모양으로 바꾼 뒤 같은 검사(parseGdb1Json)를 거친다.
+     * 목표 기프트는 그 팩 안에서 키가 같은 기프트로 되돌린다. 없으면 버린다.
      */
-    private fun decodeCompactCode(body: String, packRepo: PackRepository): DecodeResult {
-        if (!B64URL_REGEX.matches(body)) return DecodeResult(error = DecodeError.CORRUPTED)
-        val data = runCatching {
-            Base64.decode(body, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
-        }.getOrNull() ?: return DecodeResult(error = DecodeError.CORRUPTED)
-        if (data.size < 3) return DecodeResult(error = DecodeError.CORRUPTED)
-
-        val main = data.copyOfRange(0, data.size - 1)
-        val crc = CRC32().apply { update(main) }.value
-        if ((crc and 0xFF).toInt() != (data.last().toInt() and 0xFF)) {
-            return DecodeResult(error = DecodeError.CORRUPTED)
-        }
-        val nameLen = main[0].toInt() and 0xFF
-        if (1 + nameLen > main.size) return DecodeResult(error = DecodeError.CORRUPTED)
-        val name = runCatching {
-            Charsets.UTF_8.newDecoder()
-                .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
-                .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
-                .decode(java.nio.ByteBuffer.wrap(main, 1, nameLen)).toString()
-        }.getOrNull() ?: return DecodeResult(error = DecodeError.CORRUPTED)
-
+    private fun decodeGdb3Code(body: String, packRepo: PackRepository): DecodeResult {
         val packs = packRepo.getAllPacks()
+        val route = try {
+            ShareCodec.decodeGdb3(body, packs.size)
+        } catch (e: ShareCodec.CodecException) {
+            return DecodeResult(error = failureOf(e))
+        }
         val arr = JSONArray()
-        for (i in (1 + nameLen) until main.size) {
-            val n = main[i].toInt() and 0xFF
-            val pack = packs.getOrNull(n) ?: return DecodeResult(error = DecodeError.UNKNOWN_PACK)
+        for (p in route.packs) {
+            val pack = packs[p.index]
+            arr.put(JSONObject().apply {
+                put("i", pack.packId)
+                put("t", pack.packName)
+                if (p.floor in 1..15) put("f", p.floor)
+                val gifts = p.giftKeys.mapNotNull { key ->
+                    pack.gifts.firstOrNull { ShareCodec.giftKey(it.id) == key }?.id
+                }
+                if (gifts.isNotEmpty()) put("g", JSONArray(gifts))
+            })
+        }
+        val root = JSONObject().apply {
+            put("v", 1)
+            put("n", route.name.trim().ifEmpty { COMPACT_DEFAULT_NAME })
+            put("m", route.maxFloor)
+            put("p", arr)
+            if (route.observed.isNotEmpty()) put("o", JSONArray(route.observed.map { it.toString() }))
+            route.skills?.let { sk ->
+                put("k", JSONArray(sk.map { it?.joinToString("") ?: "" }))
+            }
+        }
+        return parseGdb1Json(root.toString(), packRepo)
+    }
+
+    /**
+     * 거던바 PC판(mango-star697/limbusmirrorbar)의 짧은 공유 코드 GDB2(예전 GDS)를 읽는다.
+     *
+     * 팩 번호는 packs.json 의 팩 순서다. 이름이 비어 있으면 PC판처럼 '가져온 덱' 을 붙인다.
+     * 층 정보는 없으므로 GDB1 에서 "f" 가 없을 때와 같이 적힌 순서대로 1층부터 놓인다.
+     */
+    private fun decodeCompactCode(body: String, packRepo: PackRepository, legacyCrc: Boolean): DecodeResult {
+        val packs = packRepo.getAllPacks()
+        val list = try {
+            ShareCodec.decodeCompact(body, packs.size, legacyCrc)
+        } catch (e: ShareCodec.CodecException) {
+            return DecodeResult(error = failureOf(e))
+        }
+        val arr = JSONArray()
+        for (n in list.indices) {
+            val pack = packs[n]
             arr.put(JSONObject().apply {
                 put("i", pack.packId)
                 put("t", pack.packName)
@@ -350,7 +421,7 @@ class RoutePresetRepository(private val context: Context) {
         }
         val root = JSONObject().apply {
             put("v", 1)
-            put("n", name.trim().ifEmpty { COMPACT_DEFAULT_NAME })
+            put("n", list.name.trim().ifEmpty { COMPACT_DEFAULT_NAME })
             put("p", arr)
         }
         return parseGdb1Json(root.toString(), packRepo)
