@@ -1,5 +1,6 @@
 package com.limbus.giftoverlay.data
 
+import com.limbus.giftoverlay.util.SafeFile
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -219,7 +220,7 @@ class PackRepository(private val context: Context) {
         val isNewer = remoteConfig.version > config.version
         if (isNewer) {
             if (!dataDir.exists()) dataDir.mkdirs()
-            jsonFile.writeText(remoteRaw, Charsets.UTF_8)
+            SafeFile.writeText(jsonFile, remoteRaw)
         }
 
         // 누락된 기프트 아이콘만 선택적으로 다운로드
@@ -277,7 +278,7 @@ class PackRepository(private val context: Context) {
             val remote = runCatching { gson.fromJson(raw, ObservationConfig::class.java) }.getOrNull()
             if (remote != null && remote.gifts.isNotEmpty() && remote.version > observation.version) {
                 if (!dataDir.exists()) dataDir.mkdirs()
-                observationFile.writeText(raw, Charsets.UTF_8)
+                SafeFile.writeText(observationFile, raw)
                 true
             } else false
         } ?: false
@@ -389,12 +390,7 @@ class PackRepository(private val context: Context) {
 
     private fun writeHashCache(cache: Map<String, String>) {
         runCatching {
-            if (!dataDir.exists()) dataDir.mkdirs()
-            val tmp = File.createTempFile("hash_", ".tmp", dataDir)
-            tmp.writeText(gson.toJson(cache), Charsets.UTF_8)
-            val target = hashCacheFile()
-            if (target.exists()) target.delete()
-            if (!tmp.renameTo(target)) tmp.delete()
+            SafeFile.writeText(hashCacheFile(), gson.toJson(cache))
         }
     }
 

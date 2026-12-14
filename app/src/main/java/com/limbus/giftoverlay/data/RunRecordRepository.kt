@@ -6,6 +6,7 @@ import com.google.gson.Gson
 import com.limbus.giftoverlay.model.FloorEntry
 import com.limbus.giftoverlay.model.RunRecord
 import com.limbus.giftoverlay.model.RunRecordStore
+import com.limbus.giftoverlay.util.SafeFile
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
@@ -29,6 +30,9 @@ class RunRecordRepository(private val context: Context) {
         const val PARTY_IMAGE_MAX_WIDTH = 1920
 
         private val TITLE_INDEX_REGEX = Regex("#(\\d+)\\s*$")
+
+        /** 서비스와 화면이 같은 파일을 읽고 고쳐 쓰므로 한 번에 하나만 한다. */
+        private val LOCK = Any()
     }
 
     private val gson = Gson()
@@ -71,12 +75,11 @@ class RunRecordRepository(private val context: Context) {
     }
 
     /** 최근에 시작한 판이 먼저 오도록 정렬해서 돌려준다. */
-    fun all(): List<RunRecord> {
-        if (!recordsFile.exists()) return emptyList()
-        val parsed = runCatching {
-            gson.fromJson(recordsFile.readText(Charsets.UTF_8), RunRecordStore::class.java)
-        }.getOrNull() ?: return emptyList()
-        return parsed.records.sortedByDescending { it.startedAtEpochMs }
+    fun all(): List<RunRecord> = synchronized(LOCK) {
+        val parsed = SafeFile.readOrQuarantine(recordsFile) {
+            gson.fromJson(it, RunRecordStore::class.java)
+        } ?: return emptyList()
+        return parsed.records.orEmpty().sortedByDescending { it.startedAtEpochMs }
     }
 
     fun findById(id: String): RunRecord? = all().firstOrNull { it.id == id }
@@ -109,25 +112,25 @@ class RunRecordRepository(private val context: Context) {
     }
 
     /** 같은 id 가 있으면 덮어쓰고, 없으면 새로 넣는다. */
-    fun save(record: RunRecord) {
+    fun save(record: RunRecord) = synchronized(LOCK) {
         val merged = (listOf(record) + all().filter { it.id != record.id })
             .sortedByDescending { it.startedAtEpochMs }
             .take(MAX_RECORDS)
         writeAll(merged)
     }
 
-    fun delete(id: String) {
+    fun delete(id: String) = synchronized(LOCK) {
         writeAll(all().filter { it.id != id })
     }
 
-    fun deleteAll() {
+    fun deleteAll() = synchronized(LOCK) {
         writeAll(emptyList())
     }
 
     private fun writeAll(records: List<RunRecord>) {
         if (!dataDir.exists()) dataDir.mkdirs()
         runCatching {
-            recordsFile.writeText(gson.toJson(RunRecordStore(records)), Charsets.UTF_8)
+            SafeFile.writeText(recordsFile, gson.toJson(RunRecordStore(records)))
         }
         // 기록에서 떨어져 나간 이미지는 같이 치운다.
         // 삭제와 50판 밀어내기 양쪽이 이 한 곳으로 처리된다.

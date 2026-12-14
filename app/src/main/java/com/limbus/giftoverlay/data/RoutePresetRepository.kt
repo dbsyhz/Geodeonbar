@@ -8,6 +8,7 @@ import com.limbus.giftoverlay.model.PackData
 import com.limbus.giftoverlay.model.RoutePreset
 import com.limbus.giftoverlay.model.Sinners
 import com.limbus.giftoverlay.model.RoutePresetStore
+import com.limbus.giftoverlay.util.SafeFile
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -36,6 +37,7 @@ class RoutePresetRepository(private val context: Context) {
         private const val MAX_OBSERVED = 3
         private val STRIP_INVISIBLE_REGEX = Regex("[\\s\\u200B\\u200C\\u200D\\u2060\\uFEFF]+")
         private val CONTROL_CHAR_REGEX = Regex("[\\p{Cntrl}]")
+        private val LOCK = Any()
     }
 
     enum class DecodeError(val userMessage: String) {
@@ -58,13 +60,11 @@ class RoutePresetRepository(private val context: Context) {
     private val routesFile: File
         get() = File(dataDir, "routes.json")
 
-    fun loadStore(): RoutePresetStore {
+    fun loadStore(): RoutePresetStore = synchronized(LOCK) {
         if (!dataDir.exists()) dataDir.mkdirs()
-        val parsed = if (routesFile.exists()) {
-            runCatching {
-                gson.fromJson(routesFile.readText(Charsets.UTF_8), RoutePresetStore::class.java)
-            }.getOrNull()
-        } else null
+        val parsed = SafeFile.readOrQuarantine(routesFile) {
+            gson.fromJson(it, RoutePresetStore::class.java)
+        }
 
         val rawSlots = parsed?.slots.orEmpty().associateBy { it.slotIndex }
         val normalized = (0 until SLOT_COUNT).map { idx ->
@@ -74,9 +74,8 @@ class RoutePresetRepository(private val context: Context) {
         return RoutePresetStore(selectedSlotIndex = selected, slots = normalized)
     }
 
-    private fun saveStore(store: RoutePresetStore) {
-        if (!dataDir.exists()) dataDir.mkdirs()
-        routesFile.writeText(gson.toJson(store), Charsets.UTF_8)
+    private fun saveStore(store: RoutePresetStore) = synchronized(LOCK) {
+        SafeFile.writeText(routesFile, gson.toJson(store))
     }
 
     fun setSelectedSlotIndex(index: Int) {
