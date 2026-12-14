@@ -36,7 +36,11 @@ class RecognitionReportTest {
         val device: String,
         val checks: Map<String, Boolean>,
         val detail: String,
-        val millis: Long
+        val millis: Long,
+        /** 이 장면에서 OCR 을 돌린 횟수. 기기와 상관없는 속도 지표다. */
+        val ocrCalls: Int = 0,
+        /** 획득 장면에서 맞힌 기프트를 한 번 읽기로 확정했는지(null 이면 해당 없음) */
+        val oneRead: Boolean? = null
     )
 
     @Test
@@ -152,13 +156,25 @@ class RecognitionReportTest {
                 }
             }
             analyzer.ocrTrace = null
+            // 한 번 읽기로 확정했는지. 예전 코드에는 이 값이 없어 리플렉션으로 읽는다
+            // (바꾸기 전 코드에서도 같은 성적표를 돌려 비교하려고).
+            val acquiredWant = c.optString("acquire", "").let { giftIdByName[it] }
+            val oneRead: Boolean? = if (acquiredWant != null && acquiredWant in r.newlyAcquiredGiftIds) {
+                val exact = runCatching {
+                    r.javaClass.getMethod("getExactGiftIds").invoke(r) as? Set<*>
+                }.getOrNull()
+                exact?.contains(acquiredWant) ?: false
+            } else null
             // 틀린 장면만 OCR 원문을 붙인다. 어디서 무엇을 잘못 읽었는지 보려고.
             val ocr = if (checks.values.any { !it }) " · OCR: " + trace.joinToString(" | ").take(700) else ""
             val detail = (notes + listOf("[${r.debugSummary.take(300)}]")).joinToString(" · ") + ocr
-            results += CaseResult(file, c.getString("kind"), c.getString("device"), checks, detail, ms)
+            results += CaseResult(file, c.getString("kind"), c.getString("device"), checks, detail, ms, trace.size, oneRead)
         }
 
-        val md = buildReport(results)
+        val baseline = runCatching {
+            JSONObject(testAssets.open("testdata/speed_baseline.json").bufferedReader(Charsets.UTF_8).use { it.readText() })
+        }.getOrNull()
+        val md = buildReport(results, baseline)
         val json = JSONObject().apply {
             put("cases", JSONArray().apply {
                 results.forEach { r ->
@@ -177,7 +193,7 @@ class RecognitionReportTest {
         Log.i(TAG, "saved to ${outDir.absolutePath}")
     }
 
-    private fun buildReport(results: List<CaseResult>): String {
+    private fun buildReport(results: List<CaseResult>, baseline: JSONObject?): String {
         fun pct(ok: Int, n: Int) = if (n == 0) "-" else "${ok * 100 / n}% ($ok/$n)"
         val sb = StringBuilder()
         sb.appendLine("# 인식 성적표")
@@ -207,12 +223,55 @@ class RecognitionReportTest {
             sb.appendLine("| $k | ${pct(v.count { r -> r.checks.values.all { it } }, v.size)} |")
         }
         sb.appendLine()
+        appendSpeed(sb, results, baseline)
         sb.appendLine("## 틀린 장면")
         sb.appendLine()
         val fails = results.filter { r -> r.checks.values.any { !it } }
         if (fails.isEmpty()) sb.appendLine("없음")
         fails.forEach { sb.appendLine("- `${it.file}` ${it.detail}") }
         return sb.toString()
+    }
+
+    /**
+     * 속도. 에뮬레이터(소프트웨어 렌더링, x86)의 시간은 휴대폰과 수십 배 달라 참고만 한다.
+     * 기기와 상관없는 지표 두 가지를 본다.
+     *  - 장면당 OCR 횟수: 휴대폰에서 시간의 대부분이 OCR 이다
+     *  - 획득을 한 번 읽기로 확정한 비율: 아니면 다음 프레임(0.2초+분석 시간)을 더 기다린다
+     * testdata/speed_baseline.json 이 있으면 그 값과 나란히 보인다.
+     */
+    private fun appendSpeed(sb: StringBuilder, results: List<CaseResult>, baseline: JSONObject?) {
+        val byKind = results.groupBy { it.kind }.toSortedMap()
+        val acq = results.filter { it.kind == "acquire" }
+        val acqOcr = if (acq.isEmpty()) 0.0 else acq.map { it.ocrCalls }.average()
+        val reads = acq.mapNotNull { it.oneRead }
+        val oneReadPct = if (reads.isEmpty()) 0 else reads.count { it } * 100 / reads.size
+        val base = baseline?.optJSONObject("kinds")
+        fun fmt(v: Double) = "%.1f".format(v)
+        fun vs(now: Double, key: String): String {
+            val b = base?.optJSONObject(key)?.optDouble("ocr", Double.NaN) ?: Double.NaN
+            return if (b.isNaN()) "" else " (기준 ${fmt(b)})"
+        }
+        sb.appendLine("## 속도")
+        sb.appendLine()
+        sb.appendLine("- 획득 팝업 장면당 OCR: 평균 ${fmt(acqOcr)}번${vs(acqOcr, "acquire")}, 최대 ${acq.maxOfOrNull { it.ocrCalls } ?: 0}번")
+        val baseOne = baseline?.optInt("one_read_pct", -1) ?: -1
+        sb.appendLine("- 획득을 한 번 읽기로 확정: ${reads.count { it }}/${reads.size} ($oneReadPct%)" +
+            if (baseOne >= 0) " (기준 $baseOne%)" else "")
+        sb.appendLine("- 에뮬레이터 시간(참고, 휴대폰 아님): 획득 장면 평균 ${acq.map { it.millis }.average().toLong()}ms")
+        sb.appendLine()
+        sb.appendLine("| 종류 | 장면 | OCR 평균 | 기준 |")
+        sb.appendLine("|---|---|---|---|")
+        val kindsJson = JSONObject()
+        byKind.forEach { (k, v) ->
+            val avg = v.map { it.ocrCalls }.average()
+            val b = base?.optJSONObject(k)?.optDouble("ocr", Double.NaN) ?: Double.NaN
+            sb.appendLine("| $k | ${v.size} | ${fmt(avg)} | ${if (b.isNaN()) "-" else fmt(b)} |")
+            kindsJson.put(k, JSONObject().put("ocr", (avg * 10).toLong() / 10.0).put("n", v.size))
+        }
+        sb.appendLine()
+        // 기준을 새로 잡을 때 이 줄을 testdata/speed_baseline.json 으로 옮긴다
+        sb.appendLine("SPEED_JSON " + JSONObject().put("kinds", kindsJson).put("one_read_pct", oneReadPct).toString())
+        sb.appendLine()
     }
 
     companion object {
