@@ -71,7 +71,7 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: gradle assembleDebug --no-daemon
 
-      - name: Unit tests (공유 코드)
+      - name: Unit tests
         run: gradle testDebugUnitTest --no-daemon
 
       - name: Remove temporary keystore

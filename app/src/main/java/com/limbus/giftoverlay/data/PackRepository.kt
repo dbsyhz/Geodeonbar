@@ -631,14 +631,23 @@ class PackRepository(private val context: Context) {
      * 그 기프트를 주는 팩. 테마팩 한정 기프트는 자기 팩에서만 나오므로,
      * 어느 층에 적어야 하는지를 이걸로 되짚을 수 있다.
      */
-    fun getPackIdOfGift(giftId: String): String? = giftOwner[giftId]
+    /**
+     * 이 기프트가 들어 있는 팩들. 원본과 복각처럼 여러 팩이 같은 기프트를 갖는다.
+     * 데이터를 다시 읽으면(config 교체) 새로 만든다.
+     */
+    fun getPackIdsOfGift(giftId: String): Set<String> = giftOwners()[giftId].orEmpty()
 
-    private val giftOwner: Map<String, String> by lazy {
-        buildMap {
-            for (pack in config.packs) {
-                for (gift in pack.gifts) putIfAbsent(gift.id, pack.packId)
-            }
+    @Volatile private var giftOwnersCache: Pair<PackConfig, Map<String, Set<String>>>? = null
+
+    private fun giftOwners(): Map<String, Set<String>> {
+        val cfg = config
+        giftOwnersCache?.let { (c, m) -> if (c === cfg) return m }
+        val m = HashMap<String, MutableSet<String>>()
+        for (pack in cfg.packs) {
+            for (gift in pack.gifts) m.getOrPut(gift.id) { linkedSetOf() }.add(pack.packId)
         }
+        giftOwnersCache = cfg to m
+        return m
     }
 
     fun loadGiftIcon(gift: GiftData): Bitmap? {

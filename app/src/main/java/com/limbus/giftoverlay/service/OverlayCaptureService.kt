@@ -37,6 +37,7 @@ import com.limbus.giftoverlay.BuildConfig
 import com.limbus.giftoverlay.R
 import com.limbus.giftoverlay.util.DiagnosticLog
 import com.limbus.giftoverlay.MainActivity
+import com.limbus.giftoverlay.data.GiftPlacement
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.data.RoutePresetRepository
 import com.limbus.giftoverlay.model.Difficulty
@@ -1485,27 +1486,15 @@ class OverlayCaptureService : Service() {
             val pack = repository.getPackById(id)
             pack == null || repository.canAppearOn(pack, floor, runDifficulty)
         }
-        // 테마팩 한정 기프트는 자기 팩 층에서만 나온다. 그러니 적힐 자리는
-        // '지금 층'이 아니라 '그 기프트의 팩을 쓴 층'이다. 보유 목록 동기화가
-        // 이전 층 것을 함께 돌려줘도 제 층으로 가고, 어느 층 팩에도 속하지
-        // 않는 것은 오독이므로 아무 데도 적지 않는다.
+        // 어느 층에 적을지는 GiftPlacement 가 정한다(여러 팩에 든 기프트, 이전 층 것).
         var updated = record
-        val hereGiftIds = mutableListOf<String>()
-        for (giftId in newGiftIds) {
-            val owner = repository.getPackIdOfGift(giftId)
-            if (owner == null || owner == packIdForFloor) {
-                hereGiftIds += giftId
-                continue
-            }
-            val homeFloor = updated.floors.firstOrNull { it.packId == owner }?.floor
-            when {
-                homeFloor != null ->
-                    updated = recordRepository.mergeFloor(updated, homeFloor, owner, listOf(giftId))
-                // 이 층의 팩을 아직 못 읽었으면 가릴 근거가 없다. 지금 층에 둔다.
-                packIdForFloor == null -> hereGiftIds += giftId
-                else -> Unit
-            }
+        val placed = GiftPlacement.place(
+            record.floors, floor, packIdForFloor, newGiftIds, repository::getPackIdsOfGift
+        )
+        for ((f, ids) in placed) {
+            if (f != floor) updated = recordRepository.mergeFloor(updated, f, null, ids)
         }
+        val hereGiftIds = placed[floor].orEmpty()
         updated = recordRepository
             .mergeFloor(updated, floor, packIdForFloor, hereGiftIds, elapsed)
             .copy(elapsedMs = elapsed)
