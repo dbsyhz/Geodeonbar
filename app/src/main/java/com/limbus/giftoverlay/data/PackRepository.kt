@@ -988,6 +988,16 @@ class PackRepository(private val context: Context) {
                 for (cand in candidates) {
                     if (cand.isEmpty()) continue
                     if (normFull.contains(cand)) return gift
+                    // 긴 이름은 이름판에서 두 줄로 나뉜다('강제 얽힘 시권스 / 장치').
+                    // 줄마다 비교하면 오독 한 글자에 남은 줄 길이까지 더해져 놓치므로
+                    // 이어 붙인 글자와도 비교한다.
+                    if (lines.size > 1 && cand.length >= 6) {
+                        val dist = levenshtein(normFull, cand)
+                        if (dist <= 2 && dist < bestScore) {
+                            bestScore = dist
+                            bestGift = gift
+                        }
+                    }
                     for (line in lines) {
                         val dist = levenshtein(line, cand)
                         val maxAllowed = if (cand.length <= 4) 1 else 2

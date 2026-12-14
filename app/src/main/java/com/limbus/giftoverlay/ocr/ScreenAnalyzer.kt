@@ -107,6 +107,9 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     /** 전투 화면 좌상단에만 나오는 표기. 던전 맵 HUD 와 같은 ROI 에서 읽힌다. */
     private val COMBAT_KEYWORDS = listOf("TURN", "IDENTITY", "SYNERGY")
 
+    /** 별 배경 위의 '탐사 중' 은 '람사 중'·'팀사 중' 으로 읽히곤 한다(인식 성적표). */
+    private val EXPLORE_MISREAD = Regex("[람팀탑]\\s*사\\s*중")
+
     // 재사용 Paint: 그레이스케일 + 대비 강조를 단일 ColorMatrix 패스로 합성 (매 프레임 객체 할당 제거)
     private val grayscalePaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
         val cm = ColorMatrix().apply { setSaturation(0f) }
@@ -495,7 +498,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val parsedFloor = floorRegex.find(mapText)?.groupValues?.getOrNull(1)?.toIntOrNull()?.takeIf { it in 1..15 }
         // 층을 함께 넘겨 그 층에 나올 수 없는 팩은 후보에서 뺀다.
         val parsedPack = repository.matchPackFromOcr(mapText, parsedFloor, difficulty)
-        if (mapText.contains("탐사") || (parsedFloor != null && parsedPack != null)) {
+        if (mapText.contains("탐사") || EXPLORE_MISREAD.containsMatchIn(mapText) || (parsedFloor != null && parsedPack != null)) {
             // 보유 판정은 '보유' 탭이 선택된 E.G.O 기프트 목록에서만 한다.
             // 좌상단 기프트 바를 아이콘 대조하던 방식은 오탐이 있어 제거했다.
             return DetectionResult(
