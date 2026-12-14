@@ -44,152 +44,30 @@ class RouteWizardActivity : AppCompatActivity() {
         const val EXTRA_SLOT_INDEX = "slot_index"
         const val EXTRA_ROUTE_NAME = "route_name"
         const val EXTRA_DIFFICULTY = "difficulty"
-        private const val MIN_GRID_COLUMNS = 4
-        private const val TARGET_CARD_WIDTH_DP = 64
-        private const val PACK_CARD_ASPECT_RATIO = 1.32f
-        private const val STEP_OBSERVE = -1      // 판 시작 관측 기프트 (최대 3개)
-        private const val STEP_SKILLS = 0        // 수감자별 1·2·3스킬 목표 갯수
+        internal const val MIN_GRID_COLUMNS = 4
+        internal const val TARGET_CARD_WIDTH_DP = 64
+        internal const val PACK_CARD_ASPECT_RATIO = 1.32f
+        internal const val STEP_OBSERVE = -1      // 판 시작 관측 기프트 (최대 3개)
+        internal const val STEP_SKILLS = 0        // 수감자별 1·2·3스킬 목표 갯수
 
         /** 수감자 번호 순서의 기본 인격 그림(영문 위키 LCB Sinner 카드, 0.8 비율로 자름) */
-        private val SINNER_IMAGES = intArrayOf(
+        internal val SINNER_IMAGES = intArrayOf(
             R.drawable.sinner_01, R.drawable.sinner_02, R.drawable.sinner_03,
             R.drawable.sinner_04, R.drawable.sinner_05, R.drawable.sinner_06,
             R.drawable.sinner_07, R.drawable.sinner_08, R.drawable.sinner_09,
             R.drawable.sinner_10, R.drawable.sinner_11, R.drawable.sinner_12
         )
 
-        private val OFF_PORTRAIT_FILTER =
+        internal val OFF_PORTRAIT_FILTER =
             android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) })
-        private const val STEP_MID_POOL = 5      // 5~10층 (최대 6개, 챕터 구분 O)
-        private const val STEP_EXTREME_POOL = 6  // 11~15층 (최대 5개, 구분 없이 한 목록)
-        private const val MAX_MID_PACKS = 6
-        private const val MAX_EXTREME_PACKS = 5
+        internal const val STEP_MID_POOL = 5      // 5~10층 (최대 6개, 챕터 구분 O)
+        internal const val STEP_EXTREME_POOL = 6  // 11~15층 (최대 5개, 구분 없이 한 목록)
+        internal const val MAX_MID_PACKS = 6
+        internal const val MAX_EXTREME_PACKS = 5
 
-        private val CHAPTER_ORDER = listOf(
-            "1장 관련 팩",
-            "2장 관련 팩",
-            "3장 관련 팩",
-            "3.5장 관련 팩",
-            "4장 관련 팩",
-            "4.5장 관련 팩",
-            "5장 관련 팩",
-            "5.5장 관련 팩",
-            "6장 관련 팩",
-            "6.5장 관련 팩",
-            "7장 관련 팩",
-            "7.5장 관련 팩",
-            "8장 관련 팩",
-            "8.5장 관련 팩",
-            "9장 관련 팩",
-            "9.5장 관련 팩",
-            "10장 관련 팩",
-            "발푸르기스의 밤",
-            "거울굴절철도",
-            "기타"
-        )
-
-        private val PACK_CHAPTER_MAP: Map<String, String> = mapOf(
-            // 1장
-            "속하지 못하는" to "1장 관련 팩",
-            "잊혀진 자들" to "1장 관련 팩",
-            // 2장
-            "공장 자동화" to "2장 관련 팩",
-            "사랑할 수 없는" to "2장 관련 팩",
-            "카지노 푸어" to "2장 관련 팩",
-            // 3장
-            "신앙과 침식" to "3장 관련 팩",
-            "마주하지 않는" to "3장 관련 팩",
-            "못과 망치" to "3장 관련 팩",
-            // 3.5장
-            "헬스치킨" to "3.5장 관련 팩",
-            // 4장
-            "낙화" to "4장 관련 팩",
-            "변하지 않는" to "4장 관련 팩",
-            "둥지, 공방, 기술" to "4장 관련 팩",
-            "흘리는 것들" to "4장 관련 팩",
-            "개화하는 녹림" to "4장 관련 팩",
-            // 4.5장
-            "우.미.다" to "4.5장 관련 팩",
-            "우.미.다 게.판" to "4.5장 관련 팩",
-            // 5장
-            "기어오는 심연" to "5장 관련 팩",
-            "악으로 규정되는" to "5장 관련 팩",
-            "레이크 월드" to "5장 관련 팩",
-            "핏물진 비린내" to "5장 관련 팩",
-            // 5.5장
-            "20번구의 기적" to "5.5장 관련 팩",
-            "20번구의 기적 BokGak" to "5.5장 관련 팩",
-            "육참골단" to "5.5장 관련 팩",
-            "육참골단 BokGak" to "5.5장 관련 팩",
-            // 6장
-            "저택의 부산물" to "6장 관련 팩",
-            "어느 세계" to "6장 관련 팩",
-            "마음이 어긋나는" to "6장 관련 팩",
-            // 6.5장
-            "시간살인시간" to "6.5장 관련 팩",
-            "시간살인시간 BokGak" to "6.5장 관련 팩",
-            "워프특급 살인사건" to "6.5장 관련 팩",
-            "워프특급 살인사건 BokGak" to "6.5장 관련 팩",
-            // 7장
-            "다시 열린 라만차랜드" to "7장 관련 팩",
-            "끝나지 않는 행렬" to "7장 관련 팩",
-            "꿈이 끝나는" to "7장 관련 팩",
-            "축복의 카니발" to "7장 관련 팩",
-            "라만차랜드의 주인" to "7장 관련 팩",
-            "혈귀가 되지 못한 자들" to "7장 관련 팩",
-            // 7.5장
-            "LCB 정기검진" to "7.5장 관련 팩",
-            "LCB 정기검진 BokGak" to "7.5장 관련 팩",
-            "심야청소" to "7.5장 관련 팩",
-            "심야청소 BokGak" to "7.5장 관련 팩",
-            // 8장
-            "사대 가문과 욕망" to "8장 관련 팩",
-            "바라볼 수밖에 없는" to "8장 관련 팩",
-            "삽시호" to "8장 관련 팩",
-            "N사 신 구인회" to "8장 관련 팩",
-            // 8.5장
-            "절차탁춘" to "8.5장 관련 팩",
-            "절차탁춘 BokGak" to "8.5장 관련 팩",
-            // 9장
-            "현혹, 방황, 불신" to "9장 관련 팩",
-            "교본" to "9장 관련 팩",
-            "검과 작품" to "9장 관련 팩",
-            "끊어지지 않는" to "9장 관련 팩",
-            // 10장
-            "오픈런" to "10장 관련 팩",
-            "번잡한 색채" to "10장 관련 팩",
-            "보존의 신념" to "10장 관련 팩",
-            "탐식의 재림" to "10장 관련 팩",
-            // 9.5장
-            "타래 엮기" to "9.5장 관련 팩",
-            "경험기억" to "9.5장 관련 팩",
-            // 발푸르기스의 밤
-            "자색 정오의 시련" to "발푸르기스의 밤",
-            "탄환이 찍은 마침표" to "발푸르기스의 밤",
-            "증오와 절망" to "발푸르기스의 밤",
-            "호박색 어스름의 시련" to "발푸르기스의 밤",
-            "새벽 뒤 꿰뚫어 오는 쐐기" to "발푸르기스의 밤",
-            "녹빛 여명의 시련" to "발푸르기스의 밤",
-            "어느 도서관의 어떤 책 속으로" to "발푸르기스의 밤",
-            "코드 퍼플" to "발푸르기스의 밤",
-            // 거울굴절철도
-            "1호선" to "거울굴절철도",
-            "1호선 : 광기" to "거울굴절철도",
-            "2호선" to "거울굴절철도",
-            "영겁의 굴레" to "거울굴절철도",
-            "3호선" to "거울굴절철도",
-            "3호선 - 종착역" to "거울굴절철도",
-            "2호선 - 종착역" to "거울굴절철도",
-            "6호선 - 염오" to "거울굴절철도",
-            "6호선 - 회상" to "거울굴절철도",
-            "6호선 - 애증" to "거울굴절철도",
-            "4호선 - 제 3 구간" to "거울굴절철도",
-            "4호선 - 제 4 구간" to "거울굴절철도",
-            "5호선" to "거울굴절철도"
-        )
     }
 
-    private data class PackCardRefs(
+    internal data class PackCardRefs(
         val packId: String,
         val cardView: LinearLayout,
         val labelView: TextView,
@@ -197,10 +75,10 @@ class RouteWizardActivity : AppCompatActivity() {
         val badgeView: TextView
     )
 
-    private class PortraitCardFrame(
+    internal class PortraitCardFrame(
         context: Context,
-        private val heightRatio: Float,
-        private val widthScale: Float = 1.0f
+        internal val heightRatio: Float,
+        internal val widthScale: Float = 1.0f
     ) : FrameLayout(context) {
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             val availW = MeasureSpec.getSize(widthMeasureSpec)
@@ -212,40 +90,40 @@ class RouteWizardActivity : AppCompatActivity() {
         }
     }
 
-    private lateinit var binding: ActivityRouteWizardBinding
-    private lateinit var packRepository: PackRepository
-    private lateinit var routeRepository: RoutePresetRepository
-    private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    internal lateinit var binding: ActivityRouteWizardBinding
+    internal lateinit var packRepository: PackRepository
+    internal lateinit var routeRepository: RoutePresetRepository
+    internal val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-    private var slotIndex: Int = 0
-    private var routeName: String = ""
-    private var maxFloor: Int = 15
+    internal var slotIndex: Int = 0
+    internal var routeName: String = ""
+    internal var maxFloor: Int = 15
     /** 노말은 5층에서 끝나고 층마다 하나씩 고른다. 하드는 5~10층과 11~15층을 묶어 고른다. */
-    private var difficulty: Difficulty = Difficulty.HARD
-    private var currentStep: Int = STEP_OBSERVE // -1 = 관측, 0 = 스킬 갯수, 1..4 = 개별 층, 5 = 5~10층(6개), 6 = 11~15층(5개)
-    private var renderGeneration: Int = 0
+    internal var difficulty: Difficulty = Difficulty.HARD
+    internal var currentStep: Int = STEP_OBSERVE // -1 = 관측, 0 = 스킬 갯수, 1..4 = 개별 층, 5 = 5~10층(6개), 6 = 11~15층(5개)
+    internal var renderGeneration: Int = 0
 
     // 1~4층 개별 선택
-    private val earlyPlans = mutableMapOf<Int, FloorPlan>()
-    private var selectedEarlyPackId: String? = null
-    private val selectedEarlyGiftIds = linkedSetOf<String>()
+    internal val earlyPlans = mutableMapOf<Int, FloorPlan>()
+    internal var selectedEarlyPackId: String? = null
+    internal val selectedEarlyGiftIds = linkedSetOf<String>()
 
     // 5~10층 최대 6개 일괄 선택
-    private val midSelections = linkedMapOf<String, MutableSet<String>>()
-    private var focusedMidPackId: String? = null
+    internal val midSelections = linkedMapOf<String, MutableSet<String>>()
+    internal var focusedMidPackId: String? = null
 
     // 11~15층 최대 5개 일괄 선택
-    private val extremeSelections = linkedMapOf<String, MutableSet<String>>()
-    private var focusedExtremePackId: String? = null
+    internal val extremeSelections = linkedMapOf<String, MutableSet<String>>()
+    internal var focusedExtremePackId: String? = null
 
-    private val currentPackCards = mutableListOf<PackCardRefs>()
+    internal val currentPackCards = mutableListOf<PackCardRefs>()
 
     // 수감자별 1·2·3스킬 목표 갯수. null 이면 정하지 않은 수감자.
-    private val skillTargets = arrayOfNulls<IntArray>(Sinners.COUNT)
+    internal val skillTargets = arrayOfNulls<IntArray>(Sinners.COUNT)
 
     // 관측 기프트. 고른 순서를 지킨다.
-    private val observedIds = linkedSetOf<String>()
-    private var observeKeyword: String? = null
+    internal val observedIds = linkedSetOf<String>()
+    internal var observeKeyword: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -300,23 +178,23 @@ class RouteWizardActivity : AppCompatActivity() {
         uiScope.cancel()
     }
 
-    private val isNormal get() = difficulty == Difficulty.NORMAL
+    internal val isNormal get() = difficulty == Difficulty.NORMAL
 
     /** 층마다 하나씩 고르는 구간의 마지막 층. 노말은 5층까지가 전부다. */
-    private fun earlyLast(): Int = if (isNormal) 5 else 4
+    internal fun earlyLast(): Int = if (isNormal) 5 else 4
 
-    private fun lastStep(): Int = if (isNormal) 5 else STEP_EXTREME_POOL
+    internal fun lastStep(): Int = if (isNormal) 5 else STEP_EXTREME_POOL
 
-    private fun floorsOf(pack: PackData): List<Int> = when (difficulty) {
+    internal fun floorsOf(pack: PackData): List<Int> = when (difficulty) {
         Difficulty.NORMAL -> pack.floorsNormal.ifEmpty { pack.floors }
         else -> pack.floorsHard.ifEmpty { pack.floors }
     }
 
 
 
-    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+    internal fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
-    private fun setupButtons() {
+    internal fun setupButtons() {
         binding.btnWizardCancel.setOnClickListener {
             finish()
         }
@@ -348,10 +226,10 @@ class RouteWizardActivity : AppCompatActivity() {
     }
 
     /** 관측 목록을 못 불러왔으면 관측 단계를 건너뛴다. */
-    private fun firstStep(): Int =
+    internal fun firstStep(): Int =
         if (packRepository.getObservation().gifts.isEmpty()) STEP_SKILLS else STEP_OBSERVE
 
-    private fun saveCurrentStep() {
+    internal fun saveCurrentStep() {
         // 관측과 스킬 갯수는 고를 때마다 바로 담긴다
         if (currentStep < 1) return
         if (currentStep <= earlyLast()) {
@@ -382,7 +260,7 @@ class RouteWizardActivity : AppCompatActivity() {
         }
     }
 
-    private fun saveFinalPresetAndFinish() {
+    internal fun saveFinalPresetAndFinish() {
         val usedIds = mutableSetOf<String>()
         val finalPlans = mutableListOf<FloorPlan>()
 
@@ -427,7 +305,7 @@ class RouteWizardActivity : AppCompatActivity() {
         finish()
     }
 
-    private fun updateStepHeader() {
+    internal fun updateStepHeader() {
         binding.tvWizardFloor.text = when {
             currentStep == STEP_OBSERVE ->
                 "관측 (${observedIds.size} / ${packRepository.getObservation().maxSelect})"
@@ -438,7 +316,7 @@ class RouteWizardActivity : AppCompatActivity() {
         }
     }
 
-    private fun loadStep(step: Int) {
+    internal fun loadStep(step: Int) {
         currentStep = step
         updateStepHeader()
 
@@ -490,7 +368,7 @@ class RouteWizardActivity : AppCompatActivity() {
         binding.scrollPackList.post { binding.scrollPackList.scrollTo(0, 0) }
     }
 
-    private fun getAvailablePacksForCurrentStep(): List<PackData> {
+    internal fun getAvailablePacksForCurrentStep(): List<PackData> {
         val all = packRepository.getAllPacks()
         return when {
             currentStep <= earlyLast() -> {
@@ -508,17 +386,17 @@ class RouteWizardActivity : AppCompatActivity() {
         }
     }
 
-    private fun computeGridColumns(gapPx: Int): Int {
+    internal fun computeGridColumns(gapPx: Int): Int {
         val containerW = binding.layoutPackList.width.takeIf { it > 0 }
             ?: (resources.displayMetrics.widthPixels - dp(56))
         val targetCellPx = dp(TARGET_CARD_WIDTH_DP)
         return ((containerW + gapPx) / (targetCellPx + gapPx)).coerceAtLeast(MIN_GRID_COLUMNS)
     }
 
-    private fun resolveChapterSection(pack: PackData): String =
-        PACK_CHAPTER_MAP[pack.packName] ?: "기타"
+    internal fun resolveChapterSection(pack: PackData): String =
+        PackChapters.chapterOf(pack.packName)
 
-    private fun appendPackRows(container: LinearLayout, packs: List<PackData>, gen: Int, gap: Int, cols: Int) {
+    internal fun appendPackRows(container: LinearLayout, packs: List<PackData>, gen: Int, gap: Int, cols: Int) {
         var idx = 0
         while (idx < packs.size) {
             val row = LinearLayout(this).apply {
@@ -556,7 +434,7 @@ class RouteWizardActivity : AppCompatActivity() {
         }
     }
 
-    private fun renderPackGrid() {
+    internal fun renderPackGrid() {
         renderGeneration++
         val gen = renderGeneration
         val container = binding.layoutPackList
@@ -569,11 +447,11 @@ class RouteWizardActivity : AppCompatActivity() {
 
         val sections: List<Pair<String, List<PackData>>> = if (!isNormal && currentStep == STEP_EXTREME_POOL) {
             // 11~15층은 제목 없이 한 줄로 늘어놓는다. 순서는 다른 층과 같은 장 순서.
-            val order = CHAPTER_ORDER.withIndex().associate { (i, t) -> t to i }
+            val order = PackChapters.ORDER.withIndex().associate { (i, t) -> t to i }
             listOf("" to floorPacks.sortedBy { order[resolveChapterSection(it)] ?: Int.MAX_VALUE })
         } else {
             val grouped = floorPacks.groupBy { resolveChapterSection(it) }
-            CHAPTER_ORDER.map { title -> title to grouped[title].orEmpty() }
+            PackChapters.ORDER.map { title -> title to grouped[title].orEmpty() }
         }
 
         var renderedSections = 0
@@ -590,7 +468,7 @@ class RouteWizardActivity : AppCompatActivity() {
     }
 
     /** 팩 목록의 챕터 제목 줄. 관측 기프트의 등급 제목에도 쓴다. */
-    private fun addSectionHeader(container: LinearLayout, title: String, first: Boolean) {
+    internal fun addSectionHeader(container: LinearLayout, title: String, first: Boolean) {
         container.addView(TextView(this).apply {
             text = title
             textSize = 18f
@@ -615,7 +493,7 @@ class RouteWizardActivity : AppCompatActivity() {
         })
     }
 
-    private fun createPackCard(pack: PackData, gen: Int): LinearLayout {
+    internal fun createPackCard(pack: PackData, gen: Int): LinearLayout {
         val cornerPx = dp(6).toFloat()
 
         val card = LinearLayout(this).apply {
@@ -734,7 +612,7 @@ class RouteWizardActivity : AppCompatActivity() {
     /**
      * 현재 프리셋의 다른 선택된 팩들에서 이미 체크해 둔 에고기프트 ID 전체를 모읍니다.
      */
-    private fun collectAllSelectedGiftIds(excludePackId: String? = null): Set<String> {
+    internal fun collectAllSelectedGiftIds(excludePackId: String? = null): Set<String> {
         val result = mutableSetOf<String>()
         for (fl in 1..earlyLast()) {
             if (currentStep == fl) {
@@ -761,7 +639,7 @@ class RouteWizardActivity : AppCompatActivity() {
     /**
      * 동일한 에고기프트를 공유하는 다른 선택된 팩(예: 원본/복각)이 있으면 선택/해제 상태를 함께 동기화합니다.
      */
-    private fun syncSharedGiftAcrossSelectedPacks(giftId: String, isSelected: Boolean, sourcePackId: String?) {
+    internal fun syncSharedGiftAcrossSelectedPacks(giftId: String, isSelected: Boolean, sourcePackId: String?) {
         fun packHasGift(packId: String?): Boolean {
             if (packId.isNullOrBlank() || packId == sourcePackId) return false
             return packRepository.getPackById(packId)?.gifts?.any { it.id == giftId } == true
@@ -793,7 +671,7 @@ class RouteWizardActivity : AppCompatActivity() {
         }
     }
 
-    private fun onPackCardClicked(pack: PackData) {
+    internal fun onPackCardClicked(pack: PackData) {
         when {
             currentStep <= earlyLast() -> {
                 if (selectedEarlyPackId == pack.packId) {
@@ -835,7 +713,7 @@ class RouteWizardActivity : AppCompatActivity() {
         }
     }
 
-    private fun ensurePackCardVisible(packId: String) {
+    internal fun ensurePackCardVisible(packId: String) {
         val cardView = currentPackCards.firstOrNull { it.packId == packId }?.cardView ?: return
         ensureViewVisible(cardView)
     }
@@ -844,7 +722,7 @@ class RouteWizardActivity : AppCompatActivity() {
      * 고른 칸이 목록 안에서 다 보이도록 스크롤한다. 아래 띠가 새로 나타나 목록이
      * 줄어드는 경우도 있으므로 레이아웃이 끝난 뒤에 잰다.
      */
-    private fun ensureViewVisible(cardView: View) {
+    internal fun ensureViewVisible(cardView: View) {
         binding.scrollPackList.post {
             if (isFinishing || isDestroyed) return@post
             if (!cardView.isAttachedToWindow) return@post
@@ -867,7 +745,7 @@ class RouteWizardActivity : AppCompatActivity() {
         }
     }
 
-    private fun handleMultiPoolClick(
+    internal fun handleMultiPoolClick(
         pack: PackData,
         poolMap: LinkedHashMap<String, MutableSet<String>>,
         maxCount: Int,
@@ -894,7 +772,7 @@ class RouteWizardActivity : AppCompatActivity() {
         updateStepHeader()
     }
 
-    private fun buildPackFallbackArt(pack: PackData): View {
+    internal fun buildPackFallbackArt(pack: PackData): View {
         val root = FrameLayout(this).apply {
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -937,13 +815,13 @@ class RouteWizardActivity : AppCompatActivity() {
         return root
     }
 
-    private fun refreshPackSelectionVisuals() {
+    internal fun refreshPackSelectionVisuals() {
         for (refs in currentPackCards) {
             updateCardSelectionVisual(refs)
         }
     }
 
-    private fun updateCardSelectionVisual(refs: PackCardRefs) {
+    internal fun updateCardSelectionVisual(refs: PackCardRefs) {
         val cornerPx = dp(6).toFloat()
         val isSelected: Boolean
         val isFocused: Boolean
@@ -1002,13 +880,13 @@ class RouteWizardActivity : AppCompatActivity() {
         }
     }
 
-    private fun currentFocusedPackId(): String? = when {
+    internal fun currentFocusedPackId(): String? = when {
         currentStep <= earlyLast() -> selectedEarlyPackId
         currentStep == STEP_MID_POOL -> focusedMidPackId
         else -> focusedExtremePackId
     }
 
-    private fun renderGiftIcons() {
+    internal fun renderGiftIcons() {
         val activePackId = currentFocusedPackId()
         val activeGiftSet: MutableSet<String>? = when {
             currentStep <= earlyLast() -> if (selectedEarlyPackId != null) selectedEarlyGiftIds else null
@@ -1143,466 +1021,16 @@ class RouteWizardActivity : AppCompatActivity() {
 
     // ───────────────────────── 관측 기프트 ─────────────────────────
 
-    private class ObserveCellRefs(
+    internal class ObserveCellRefs(
         val giftId: String,
         val cell: View,
         val bg: ChamferFillDrawable,
         val star: ImageView
     )
 
-    private val observeCells = mutableListOf<ObserveCellRefs>()
-    private val observeTabs = mutableListOf<Pair<String, TextView>>()
+    internal val observeCells = mutableListOf<ObserveCellRefs>()
+    internal val observeTabs = mutableListOf<Pair<String, TextView>>()
 
-    /**
-     * 게임 관측창과 같은 키워드 묶음을 탭으로 두고, 고른 묶음의 기프트를 격자로 깐다.
-     * 고른 기프트는 아래 띠에 모인다. 띠의 기프트를 누르면 뺀다.
-     */
-    private fun renderObservation() {
-        renderGeneration++
-        val gen = renderGeneration
-        val container = binding.layoutPackList
-        container.removeAllViews()
-        currentPackCards.clear()
-        observeCells.clear()
-        observeTabs.clear()
-
-        val obs = packRepository.getObservation()
-        val groups = obs.groups.filter { it.giftIds.isNotEmpty() }
-        if (groups.isEmpty()) return
-        val keyword = observeKeyword?.takeIf { k -> groups.any { it.keyword == k } }
-            ?: groups.firstOrNull { g -> g.giftIds.any { it in observedIds } }?.keyword
-            ?: groups.first().keyword
-        observeKeyword = keyword
-
-        // 탭은 틀 폭에 맞춰 두 줄로 고르게 나눈다(11개면 6 + 5). 칸 폭은 두 줄 모두 같다.
-        val tabGap = dp(6)
-        val tabCols = (groups.size + 1) / 2
-        val tabBlock = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(10) }
-        }
-        for (start in groups.indices step tabCols) {
-            val tabRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { if (start > 0) topMargin = tabGap }
-            }
-            for (col in 0 until tabCols) {
-                val lp = LinearLayout.LayoutParams(0, dp(36), 1f).apply {
-                    if (col < tabCols - 1) marginEnd = tabGap
-                }
-                val group = groups.getOrNull(start + col)
-                if (group == null) {
-                    tabRow.addView(View(this).also { it.layoutParams = lp })
-                    continue
-                }
-                val tab = TextView(this).apply {
-                    gravity = Gravity.CENTER
-                    textSize = 14f
-                    maxLines = 1
-                    setPadding(0, 0, 0, 0)
-                    layoutParams = lp
-                    LimbusButtonEffects.attachFlameEffectToView(this, dp(6).toFloat())
-                    setOnClickListener {
-                        if (observeKeyword != group.keyword) {
-                            observeKeyword = group.keyword
-                            renderObservation()
-                            binding.scrollPackList.scrollTo(0, 0)
-                        }
-                    }
-                }
-                observeTabs += group.keyword to tab
-                tabRow.addView(tab)
-            }
-            tabBlock.addView(tabRow)
-        }
-        container.addView(tabBlock)
-        paintObserveTabs()
-
-        val gifts = groups.first { it.keyword == keyword }.giftIds
-            .mapNotNull { packRepository.getObservationGift(it) }
-        // 팩 카드 격자의 두 배 열. 칸이 가로세로 절반쯤 된다.
-        val gap = dp(5)
-        val cols = computeGridColumns(dp(7)) * 2
-        // 등급별로 나눠 3등급부터 깐다. 등급을 모르는 기프트는 맨 뒤에 둔다.
-        val byTier = gifts.groupBy { it.tier }
-        val tierOrder = byTier.keys.sortedWith(compareByDescending<Int?> { it ?: Int.MIN_VALUE })
-        tierOrder.forEachIndexed { i, tier ->
-            addSectionHeader(container, if (tier != null) "${tier}등급" else "기타", first = i == 0)
-            val tierGifts = byTier[tier].orEmpty()
-            var idx = 0
-            while (idx < tierGifts.size) {
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { bottomMargin = gap }
-                }
-                for (col in 0 until cols) {
-                    val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                        if (col < cols - 1) marginEnd = gap
-                    }
-                    val gift = tierGifts.getOrNull(idx + col)
-                    row.addView(
-                        if (gift != null) createObserveCell(gift, gen).also { it.layoutParams = lp }
-                        else View(this).also { it.layoutParams = lp }
-                    )
-                }
-                container.addView(row)
-                idx += cols
-            }
-        }
-        renderObservedStrip()
-    }
-
-    private fun paintObserveTabs() {
-        val obs = packRepository.getObservation()
-        for ((keyword, tab) in observeTabs) {
-            val on = keyword == observeKeyword
-            val group = obs.groups.firstOrNull { it.keyword == keyword }
-            val picked = group?.giftIds?.count { it in observedIds } ?: 0
-            tab.text = if (picked > 0) "${group?.label} $picked" else group?.label.orEmpty()
-            // 루트 이름 창의 노말/하드 탭과 같은 모양
-            tab.background = GradientDrawable().apply {
-                cornerRadius = dp(6).toFloat()
-                setColor(Color.parseColor(if (on) "#CC8A1C21" else "#33000000"))
-                setStroke(dp(if (on) 2 else 1), Color.parseColor(if (on) "#FFD97D" else "#558C6B3B"))
-            }
-            tab.setTextColor(Color.parseColor(if (on) "#F4DAA2" else if (picked > 0) "#E6C07B" else "#8E7A55"))
-            tab.typeface = if (on || picked > 0) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-        }
-    }
-
-    private fun createObserveCell(gift: ObservationGift, gen: Int): View {
-        val picked = gift.id in observedIds
-        // 테두리는 기록 화면의 인격 그림과 같은 모따기 금테. 고른 칸만 바닥을 칠한다.
-        val bg = ChamferFillDrawable(resources.displayMetrics.density)
-        val frame = PortraitCardFrame(this, 1f).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            background = bg
-        }
-        val fallback = TextView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-            gravity = Gravity.CENTER
-            text = gift.name.take(2)
-            textSize = 10f
-            setTextColor(Color.parseColor("#F0E6D2"))
-        }
-        val iv = ImageView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            ).apply { val m = dp(2); setMargins(m, m, m, m) }
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            visibility = View.GONE
-        }
-        val star = ImageView(this).apply {
-            setImageResource(R.drawable.ic_gift_target_star)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            layoutParams = FrameLayout.LayoutParams(dp(12), dp(12), Gravity.TOP or Gravity.END).apply {
-                topMargin = dp(2)
-                marginEnd = dp(2)
-            }
-        }
-        frame.addView(fallback)
-        frame.addView(iv)
-        frame.addView(star)
-
-        frame.contentDescription = gift.name
-        val refs = ObserveCellRefs(gift.id, frame, bg, star)
-        observeCells += refs
-        paintObserveCell(refs, picked)
-
-        attachFlameWithIdentityFrame(frame)
-        frame.setOnClickListener { toggleObserved(gift.id, refs) }
-
-        loadObserveIcon(gift) { bmp ->
-            if (gen == renderGeneration) {
-                iv.setImageBitmap(bmp)
-                iv.visibility = View.VISIBLE
-                fallback.visibility = View.GONE
-            }
-        }
-        return frame
-    }
-
-    private fun paintObserveCell(refs: ObserveCellRefs, picked: Boolean) {
-        refs.bg.setColor(giftCellFill(picked))
-        refs.star.visibility = if (picked) View.VISIBLE else View.GONE
-    }
-
-    private fun toggleObserved(giftId: String, refs: ObserveCellRefs?) {
-        val max = packRepository.getObservation().maxSelect
-        val nowPicked = if (giftId in observedIds) {
-            observedIds.remove(giftId)
-            false
-        } else {
-            if (observedIds.size >= max) {
-                Toast.makeText(this, "최대 ${max}개", Toast.LENGTH_SHORT).show()
-                return
-            }
-            observedIds.add(giftId)
-            true
-        }
-        (refs ?: observeCells.firstOrNull { it.giftId == giftId })?.let { r ->
-            paintObserveCell(r, nowPicked)
-            if (nowPicked) {
-                r.star.scaleX = 0.2f
-                r.star.scaleY = 0.2f
-                r.star.animate().cancel()
-                r.star.animate().scaleX(1f).scaleY(1f).setDuration(240L)
-                    .setInterpolator(OvershootInterpolator(2.8f)).start()
-            }
-            val peak = if (nowPicked) 1.13f else 0.90f
-            r.cell.animate().cancel()
-            r.cell.animate().scaleX(peak).scaleY(peak).setDuration(90L).withEndAction {
-                r.cell.animate().scaleX(1f).scaleY(1f).setDuration(220L)
-                    .setInterpolator(OvershootInterpolator(2.6f)).start()
-            }.start()
-        }
-        updateStepHeader()
-        paintObserveTabs()
-        renderObservedStrip()
-        // 아래 띠가 나타나 목록이 줄어도 방금 누른 칸이 가려지지 않게
-        (refs ?: observeCells.firstOrNull { it.giftId == giftId })?.let { ensureViewVisible(it.cell) }
-    }
-
-    /** 고른 관측 기프트를 아래 띠에 모은다. 앞에 별빛 비용을 붙인다. */
-    private fun renderObservedStrip() {
-        val strip = binding.layoutGiftIcons
-        strip.removeAllViews()
-        if (observedIds.isEmpty()) {
-            binding.scrollGiftIcons.visibility = View.GONE
-            return
-        }
-        binding.scrollGiftIcons.visibility = View.VISIBLE
-        packRepository.getObservation().starlightCosts.getOrNull(observedIds.size - 1)?.let { cost ->
-            strip.addView(TextView(this).apply {
-                text = "별빛 $cost"
-                textSize = 14f
-                typeface = runCatching { ResourcesCompat.getFont(this@RouteWizardActivity, R.font.limbus_title) }
-                    .getOrNull() ?: Typeface.DEFAULT
-                setTextColor(Color.parseColor("#E6C07B"))
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginEnd = dp(10) }
-            })
-        }
-        val size = dp(54)
-        val gen = renderGeneration
-        for (id in observedIds.toList()) {
-            val gift = packRepository.getObservationGift(id) ?: continue
-            val cell = FrameLayout(this).apply {
-                layoutParams = LinearLayout.LayoutParams(size, size).apply { marginEnd = dp(8) }
-                background = ChamferFillDrawable(resources.displayMetrics.density, giftCellFill(true))
-                contentDescription = gift.name
-            }
-            val tv = TextView(this).apply {
-                layoutParams = FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                    FrameLayout.LayoutParams.MATCH_PARENT
-                )
-                gravity = Gravity.CENTER
-                text = gift.name.take(3)
-                textSize = 14.5f
-                setTextColor(Color.parseColor("#FFF4CC"))
-            }
-            val iv = ImageView(this).apply {
-                layoutParams = FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                    FrameLayout.LayoutParams.MATCH_PARENT
-                ).apply { val m = dp(2); setMargins(m, m, m, m) }
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                visibility = View.GONE
-            }
-            cell.addView(tv)
-            cell.addView(iv)
-            attachFlameWithIdentityFrame(cell)
-            cell.setOnClickListener { toggleObserved(id, null) }
-            loadObserveIcon(gift) { bmp ->
-                if (gen == renderGeneration && currentStep == STEP_OBSERVE) {
-                    iv.setImageBitmap(bmp)
-                    iv.visibility = View.VISIBLE
-                    tv.visibility = View.GONE
-                }
-            }
-            strip.addView(cell)
-        }
-    }
-
-    /** 기프트 칸 바닥. 고른 칸만 따뜻한 색을 깔고, 아니면 칠하지 않아 뒤 판 색이 비친다. */
-    private fun giftCellFill(picked: Boolean): Int =
-        if (picked) Color.parseColor("#66523912") else Color.TRANSPARENT
-
-    /**
-     * 누르는 불꽃과 인격 그림 금테를 함께 씌운다. 불꽃 효과가 foreground 를
-     * 차지하므로 그 위에 금테를 겹친다. 불꽃이 테두리 안쪽에서 번지고 금테는 위에 남는다.
-     */
-    private fun attachFlameWithIdentityFrame(view: View, fillCorners: Boolean = false) {
-        LimbusButtonEffects.attachFlameEffectToView(view, dp(4).toFloat())
-        val frame = IdentityFrameDrawable(resources.displayMetrics.density, fillCorners = fillCorners)
-        view.foreground = view.foreground?.let { LayerDrawable(arrayOf(it, frame)) } ?: frame
-    }
-
-    /** 기기에 없으면 저장소에서 받아 온다. 새 시즌 기프트도 앱 업데이트 없이 보인다. */
-    private fun loadObserveIcon(gift: ObservationGift, onLoaded: (android.graphics.Bitmap) -> Unit) {
-        val data = gift.asGiftData()
-        // 한 묶음에 80개 넘게 깔리므로 풀기는 모두 IO 에서 한다.
-        uiScope.launch {
-            val bmp = withContext(Dispatchers.IO) { packRepository.loadGiftIconRemoteOrCache(data) }
-            if (bmp != null) onLoaded(bmp)
-        }
-    }
-
-    // ───────────────────────── 수감자별 스킬 갯수 ─────────────────────────
-
-    /**
-     * 수감자를 번호 순서로 한 줄에 4명씩 세 줄로 깔고,
-     * 수감자 칸 아래에 1·2·3스킬 다이얼을 나란히 둔다.
-     * 수감자 칸을 누르면 켜고 끈다. 켜면 게임 기본값 3·2·1 로 시작한다.
-     * 다이얼은 합이 6 이면 더 올라가지 않는다. 6 보다 작은 칸은 숫자가 붉어지고,
-     * 그대로는 다음으로 넘어가지 않는다.
-     */
-    private fun renderSkillCounts() {
-        renderGeneration++
-        val container = binding.layoutPackList
-        container.removeAllViews()
-        currentPackCards.clear()
-        binding.layoutGiftIcons.removeAllViews()
-        binding.scrollGiftIcons.visibility = View.GONE
-
-        // 한 줄에 4명씩 세 줄. 칸이 넓어 그림과 다이얼이 크게 보인다.
-        val cols = 4
-        val gap = dp(8)
-        for (rowStart in 0 until Sinners.COUNT step cols) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(22) }
-            }
-            for (col in 0 until cols) {
-                val cell = createSkillCell(rowStart + col)
-                cell.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    if (col < cols - 1) marginEnd = gap
-                }
-                row.addView(cell)
-            }
-            container.addView(row)
-        }
-    }
-
-    private fun createSkillCell(sinner: Int): View {
-        val density = resources.displayMetrics.density
-        val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-
-        // 수감자 칸. 기본 인격(LCB 수감자) 그림에 기록 화면 인격 그림과 같은 금테를 두른다.
-        // 그림이 네모라 잘라낸 모서리는 패널 바닥색으로 메운다.
-        val card = PortraitCardFrame(this, 1.25f).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            contentDescription = Sinners.NAMES[sinner]
-        }
-        val portrait = ImageView(this).apply {
-            setImageResource(SINNER_IMAGES[sinner])
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-        }
-        card.addView(portrait)
-        attachFlameWithIdentityFrame(card, fillCorners = true)
-        cell.addView(card)
-
-        // 1·2·3 열 표시
-        val labels = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(4) }
-        }
-        val dials = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(58)
-            ).apply { topMargin = dp(1) }
-        }
-        val views = mutableListOf<SkillDialView>()
-
-        fun paint() {
-            val t = skillTargets[sinner]
-            val on = t != null
-            // 정하지 않은 수감자는 그림을 흑백으로 어둡게 둔다
-            portrait.colorFilter = if (on) null else OFF_PORTRAIT_FILTER
-            portrait.alpha = if (on) 1f else 0.55f
-            val ok = t != null && t.sum() == Sinners.SKILL_TOTAL
-            views.forEachIndexed { k, d ->
-                d.active = on
-                // 굴리는 중에는 다이얼이 이미 그 값이다. 다시 넣으면 밀린 거리가 풀린다.
-                if (t != null && d.value != t[k]) d.setValue(t[k])
-                d.valueColor = Color.parseColor(if (ok) "#FFF4CC" else "#FF6B5A")
-            }
-        }
-
-        for (k in 0..2) {
-            val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
-                if (k < 2) marginEnd = dp(1)
-            }
-            labels.addView(TextView(this).apply {
-                text = "${k + 1}"
-                textSize = 9f
-                gravity = Gravity.CENTER
-                setTextColor(Color.parseColor("#C9A96E"))
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    if (k < 2) marginEnd = dp(1)
-                }
-            })
-            val dial = SkillDialView(this).apply {
-                layoutParams = lp
-                typeface = titleTypeface()
-                maxValue = Sinners.SKILL_TOTAL
-                // 합이 6 이면 더 올라가지 않는다
-                canChange = { from, to ->
-                    val t = skillTargets[sinner]
-                    t != null && (to < from || t.sum() < Sinners.SKILL_TOTAL)
-                }
-                onValueChanged = { v ->
-                    skillTargets[sinner]?.let { it[k] = v }
-                    paint()
-                }
-            }
-            views += dial
-            dials.addView(dial)
-        }
-        cell.addView(labels)
-        cell.addView(dials)
-
-        card.setOnClickListener {
-            skillTargets[sinner] = if (skillTargets[sinner] == null) Sinners.DEFAULT_SKILLS.toIntArray() else null
-            paint()
-        }
-        paint()
-        return cell
-    }
-
-    private fun titleTypeface(): Typeface =
+    internal fun titleTypeface(): Typeface =
         runCatching { ResourcesCompat.getFont(this, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT
 }
