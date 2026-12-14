@@ -19,6 +19,21 @@
 **고칠 때마다 빌드를 돌리지 않는다.** 커밋과 푸시는 그때그때 하되,
 Actions 는 사용자가 빌드해 달라고 할 때만 돌린다.
 
+## 브랜치와 검사
+
+**main 에서 바로 작업한다.** main 에 올리면 빌드가 돌면서 데이터 검사
+(`scripts/validate_assets.py`)와 단위 테스트(`app/src/test`)가 같이 돈다. 하나라도
+실패하면 바로 고친다.
+
+**인식을 바꿀 때만 짧은 브랜치를 쓴다.** `ocr/`, `NameMatcher`, `IconMatcher`,
+`ScreenLayoutCalculator` 를 고치면 `fix/<무엇>` 브랜치에 올리고 인식 성적표
+(`Recognition Test`, 30분쯤)를 돌린다. 숫자가 같거나 나아지고 틀린 장면이 새로
+생기지 않았을 때만 main 에 합친다. 사진 한 장 단위라 순서·시간 문제는 못 잡는다.
+
+**상태 판단은 테스트로 고정한다.** 층·팩·보유·오버레이 표시·난이도 규칙은
+`service/RunTracker.kt`, 기록 층 배치는 `data/GiftPlacement.kt` 에 있다. 고치면
+`RunTrackerTest` / `GiftPlacementTest` 에 화면 순서를 하나 더 넣는다.
+
 ## 커밋 작성자
 
 작업을 시작하면 이 저장소의 git 작성자를 먼저 맞춘다. 기본값으로 두면
