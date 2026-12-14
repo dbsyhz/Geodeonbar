@@ -9,9 +9,11 @@
 - 팩, 기프트 수가 지난 커밋보다 크게 줄지 않았는지
 - version 이 줄지 않았는지
 - asset_hashes.json 이 실제 이미지 파일과 맞는지
+- 팩 순서가 지난 커밋 순서를 앞에 그대로 두는지(공유 코드 번호), pack_registry.json 과 같은지
 """
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -26,9 +28,13 @@ def fail(msg: str):
     print(f"::error::{msg}")
 
 
+# 비교할 지난 커밋. 로컬에서는 HEAD(올리기 전 확인), CI 에서는 VALIDATE_BASE=HEAD~1.
+BASE_REF = os.environ.get("VALIDATE_BASE", "HEAD")
+
+
 def previous(path: Path):
     try:
-        raw = subprocess.run(["git", "show", f"HEAD:{path.as_posix()}"],
+        raw = subprocess.run(["git", "show", f"{BASE_REF}:{path.as_posix()}"],
                              check=True, capture_output=True).stdout
         return json.loads(raw.decode("utf-8-sig"))
     except Exception:
@@ -141,8 +147,34 @@ def check_asset_hashes():
              "python scripts/build_asset_hashes.py 를 돌리세요")
 
 
+def check_pack_order():
+    """공유 코드는 팩을 packs.json 순서 번호로 적는다. 순서가 바뀌면 퍼진 코드가 엉뚱한 팩이 된다."""
+    path = ASSET_DIR / "packs.json"
+    doc = current(path)
+    if doc is None:
+        return
+    ids = [p.get("pack_id") for p in doc.get("packs", [])]
+    old = previous(path)
+    if old:
+        old_ids = [p.get("pack_id") for p in old.get("packs", [])]
+        if ids[:len(old_ids)] != old_ids:
+            at = next(i for i, (a, b) in enumerate(zip(old_ids, ids + [None] * len(old_ids))) if a != b)
+            fail(f"packs.json: 팩 순서가 {at}번째부터 바뀌었습니다. 새 팩은 맨 뒤에만 붙이고 "
+                 "기존 팩을 지우거나 옮기지 마세요(공유 코드 번호가 어긋납니다)")
+    reg_path = ASSET_DIR / "pack_registry.json"
+    if not reg_path.exists():
+        fail("pack_registry.json 이 없습니다. python scripts/build_pack_registry.py 를 돌리세요")
+        return
+    reg = current(reg_path)
+    if reg is None:
+        return
+    if reg.get("order") != ids:
+        fail("pack_registry.json 이 packs.json 순서와 다릅니다. python scripts/build_pack_registry.py 를 돌리세요")
+
+
 def main():
     check_packs()
+    check_pack_order()
     check_observation()
     check_asset_hashes()
     if errors:
