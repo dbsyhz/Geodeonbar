@@ -162,4 +162,47 @@ class RunTrackerTest {
         assertEquals(4, see(ScreenKind.PACK_SELECT).packSelectFloor)
         assertEquals(3, tracker.state.currentFloor)   // 1층이 아니면 층을 지우지 않는다
     }
+
+    private fun playUntilFloor3() {
+        startRun()
+        see(ScreenKind.DUNGEON_MAP, floor = 3, pack = "pack_c")
+        see(ScreenKind.OWNED_LIST, gifts = listOf("gift_old"))
+    }
+
+    @Test fun abandonedRunClosesOnDeckThenObserve() {
+        playUntilFloor3()
+        see(ScreenKind.DECK_SELECT)
+        assertTrue(tracker.pendingNewRun)
+        val u = see(ScreenKind.START_OBSERVE, gifts = listOf("gift_new_obs"))
+        assertTrue(u.runAbandoned)
+        // 앞 판 기프트는 사라지고, 새 판 관측 기프트만 남는다
+        assertEquals(setOf("gift_new_obs"), tracker.state.acquiredGiftIds)
+        assertTrue(startRun().runStarted)
+    }
+
+    @Test fun abandonedRunClosesOnDeckThenFirstPackSelect() {
+        playUntilFloor3()
+        see(ScreenKind.DECK_SELECT)
+        val u = startRun()
+        assertTrue(u.runAbandoned)
+        assertTrue(u.runStarted)
+        assertTrue(tracker.state.acquiredGiftIds.isEmpty())
+    }
+
+    @Test fun firstPackSelectMisreadAloneDoesNotCloseRun() {
+        playUntilFloor3()
+        val u = startRun()   // '11층' 을 '1층' 으로 잘못 읽은 경우
+        assertFalse(u.runAbandoned)
+        assertFalse(u.runStarted)
+        assertEquals(setOf("gift_old"), tracker.state.acquiredGiftIds)
+    }
+
+    @Test fun deckMisreadIsForgottenOnMap() {
+        playUntilFloor3()
+        see(ScreenKind.DECK_SELECT)
+        see(ScreenKind.DUNGEON_MAP, floor = 3)
+        assertFalse(tracker.pendingNewRun)
+        assertFalse(startRun().runAbandoned)
+        assertEquals(setOf("gift_old"), tracker.state.acquiredGiftIds)
+    }
 }

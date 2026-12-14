@@ -718,7 +718,8 @@ class OverlayCaptureService : Service() {
         lastDHash = hash
         hasLastDHash = true
 
-        val alreadyInDungeon = tracker.inDungeon
+        // 앞 판을 그만둔 것 같으면 판 밖 화면(시작 관측)도 다시 본다
+        val alreadyInDungeon = tracker.inDungeon && !tracker.pendingNewRun
         val result = analyzer.analyzeFrame(
             bitmap, scaledSafeLeft, scaledSafeRight,
             skipObsCheck = alreadyInDungeon,
@@ -833,6 +834,18 @@ class OverlayCaptureService : Service() {
                 updateNotification("탐사 종료")
             }
             return
+        }
+
+        if (update.runAbandoned) {
+            // 앞 판 기록은 마지막으로 잰 시간까지 '중도 포기한 판' 으로 남는다.
+            activeRecord = null
+            runStartedAtMs = 0L
+            runFinishedElapsedMs = null
+            lastRecordTouchAtMs = 0L
+            packHighlightActive = false
+            prefetchedPackId = null
+            withContext(Dispatchers.Main) { overlayManager.hideAll() }
+            updateNotification("새 판 대기 중")
         }
 
         updateObservedIcons(result.screen)

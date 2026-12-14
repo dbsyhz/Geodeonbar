@@ -40,6 +40,8 @@ class RunTracker(
         val hadRunData: Boolean = false,
         /** 1층 테마팩 선택에서 새 판을 열었다. */
         val runStarted: Boolean = false,
+        /** 클리어 없이 그만둔 판을 닫았다(덱 편성 뒤 시작 관측·1층 팩 선택을 봤다). */
+        val runAbandoned: Boolean = false,
         /** 던전 맵에서 층이나 팩이 바뀌었다. */
         val floorOrPackChanged: Boolean = false,
         /** 이번에 처음 받은 기프트 */
@@ -66,6 +68,14 @@ class RunTracker(
 
     /** 판을 열고 아직 클리어·초기화 전인지. 1층 팩 선택이 매 프레임 잡혀도 한 번만 연다. */
     var runOpen = false
+        private set
+
+    /**
+     * 판이 열린 채 덱 편성 화면을 봤다. 덱 편성은 던전 밖에서만 나오므로 앞 판을 그만뒀다는
+     * 첫 신호다. 시작 관측이나 '1층 테마팩 선택' 을 이어서 보면 앞 판을 닫는다. 신호 하나만
+     * 잘못 읽어서는 판이 닫히지 않게 둘을 함께 본다. 던전 맵을 보면 거둔다.
+     */
+    var pendingNewRun = false
         private set
 
     private var unknownStreak = 0
@@ -96,6 +106,7 @@ class RunTracker(
 
     private fun clearRun() {
         state = RunState()
+        pendingNewRun = false
         overlayAllowed = false
         unknownStreak = 0
         acquireVotes.clear()
@@ -122,6 +133,19 @@ class RunTracker(
             runOpen = false
             return Update(runCleared = true, hadRunData = hadData)
         }
+
+        // 클리어 화면 없이 그만두고 새 판을 시작한 경우. 예전에는 '새 판' 버튼을 누르지
+        // 않으면 앞 판의 보유 기프트와 기록이 새 판으로 이어졌다.
+        if (screen == ScreenKind.DECK_SELECT && runOpen && inDungeon) pendingNewRun = true
+        var abandoned = false
+        if (pendingNewRun && (screen == ScreenKind.START_OBSERVE ||
+                (screen == ScreenKind.PACK_SELECT && detectedFloor == 1))
+        ) {
+            clearRun()
+            runOpen = false
+            abandoned = true
+        }
+        if (screen == ScreenKind.DUNGEON_MAP) pendingNewRun = false
 
         // 획득 팝업에서 나온 후보는 바로 받지 않고 표를 센다. 보유 목록
         // 동기화처럼 다른 화면에서 온 것은 바로 받는다.
@@ -215,6 +239,7 @@ class RunTracker(
 
         return Update(
             runStarted = runStarted,
+            runAbandoned = abandoned,
             floorOrPackChanged = floorOrPackChanged,
             newGiftIds = fresh,
             giftFloor = giftFloor,
