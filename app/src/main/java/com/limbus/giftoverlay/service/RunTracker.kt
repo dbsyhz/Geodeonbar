@@ -125,7 +125,9 @@ class RunTracker(
         newlyAcquired: Collection<String>,
         detectedFloor: Int?,
         detectedPackId: String?,
-        plan: Plan
+        plan: Plan,
+        /** newlyAcquired 중 이름판 글자가 이름과 그대로 같은 것. 한 번만 읽어도 받는다. */
+        exactAcquired: Collection<String> = emptyList()
     ): Update {
         if (screen == ScreenKind.RUN_CLEAR) {
             val hadData = inDungeon
@@ -158,7 +160,9 @@ class RunTracker(
             for (id in newlyAcquired) {
                 val votes = (acquireVotes[id] ?: 0) + 1
                 acquireVotes[id] = votes
-                if (votes >= ACQUIRE_VOTES_NEEDED) {
+                // 글자가 이름과 그대로 같으면 두 번째 읽기를 기다리지 않는다. 기다리면
+                // 한 바퀴(0.3~1초)가 통째로 늦고, 확인을 빨리 누르면 팝업이 닫힐 때에야 받았다.
+                if (votes >= ACQUIRE_VOTES_NEEDED || id in exactAcquired) {
                     accepted = accepted + id
                     acquireCommitted = true
                 }

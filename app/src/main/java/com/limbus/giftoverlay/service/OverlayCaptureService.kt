@@ -702,6 +702,8 @@ class OverlayCaptureService : Service() {
         // 날아 들어오는 중에는 이 값이 false 라서, 강조 테두리를 아직 띄우지 않는다.
         val hashDistance = if (hasLastDHash) hammingDistance(hash, lastDHash) else 64
         val frameStill = hasLastDHash && hashDistance <= DHASH_TOLERANCE
+        if (!frameStill && lastFrameWasStill) changeStartedAtMs = now
+        lastFrameWasStill = frameStill
 
         // 테두리가 떠 있는데 화면이 확 바뀌었으면 팩을 고르고 떠난 것이다.
         // 글자를 읽어 확인할 때까지 기다리면 한 박자 늦게 사라지므로 먼저 거둔다.
@@ -725,7 +727,8 @@ class OverlayCaptureService : Service() {
             skipObsCheck = alreadyInDungeon,
             currentPackId = runState.currentPackId,
             currentFloor = runState.currentFloor,
-            difficulty = runDifficulty
+            difficulty = runDifficulty,
+            frameMoving = !frameStill
         )
 
         if (result.screen == ScreenKind.GIFT_ACQUIRE && result.newlyAcquiredGiftIds.isEmpty()) {
@@ -776,6 +779,7 @@ class OverlayCaptureService : Service() {
             DiagnosticLog.write(
                 this,
                 "${result.screen} 멈춤=${if (frameStill) "y" else "n"} 차이=$hashDistance" +
+                    " ${result.analyzeMs}ms(OCR ${result.ocrCalls}번 ${result.ocrMs}ms)" +
                     " | 읽음: ${result.debugSummary}" +
                     " | 상태: ${runState.currentFloor ?: "?"}층 ${pack?.packName ?: "팩없음"}" +
                 " ${when (runDifficulty) {
@@ -810,8 +814,10 @@ class OverlayCaptureService : Service() {
         frameStill: Boolean = true
     ) {
         val update = tracker.apply(
-            result.screen, result.newlyAcquiredGiftIds, result.detectedFloor, result.detectedPackId, currentPlan()
+            result.screen, result.newlyAcquiredGiftIds, result.detectedFloor, result.detectedPackId, currentPlan(),
+            exactAcquired = result.exactGiftIds
         )
+        noteAcquireTiming(result, update)
 
         if (update.runCleared) {
             packHighlightActive = false
@@ -1236,6 +1242,31 @@ class OverlayCaptureService : Service() {
      * 층을 아직 모르면 적을 자리가 없으므로 건너뛴다.
      */
     /** 고른 루트가 난이도를 들고 있으면 그것을 쓴다. 없으면 추론에 맡긴다. */
+    /** 화면이 확 바뀌기 시작한 때(직전 프레임은 멈춰 있었다). 팝업이 열리기 시작한 때로 본다. */
+    private var changeStartedAtMs = 0L
+    private var lastFrameWasStill = true
+    /** 이번 획득 팝업을 처음 팝업으로 알아본 때 */
+    private var acquireSeenAtMs = 0L
+
+    /**
+     * 획득까지 걸린 시간을 진단 로그에 남긴다(디버그 빌드).
+     * '화면 변화 → 확정' 이 사용자가 느끼는 지연, '팝업 판정 → 확정' 은 이름을 읽는 데 든 시간이다.
+     */
+    private fun noteAcquireTiming(result: ScreenAnalyzer.DetectionResult, update: RunTracker.Update) {
+        val now = SystemClock.elapsedRealtime()
+        if (result.screen == ScreenKind.GIFT_ACQUIRE && acquireSeenAtMs == 0L) acquireSeenAtMs = now
+        if (update.newGiftIds.isNotEmpty() && BuildConfig.DEBUG) {
+            val fromChange = if (changeStartedAtMs > 0L) "${now - changeStartedAtMs}ms" else "?"
+            val fromSeen = if (acquireSeenAtMs > 0L) "${now - acquireSeenAtMs}ms" else "?"
+            DiagnosticLog.write(
+                this,
+                "획득 확정 시간: 화면 변화→확정 $fromChange, 팝업 판정→확정 $fromSeen" +
+                    (if (update.newGiftIds.any { it in result.exactGiftIds }) " (한 번에 확정)" else " (두 번 읽기·닫힐 때)")
+            )
+        }
+        if (result.screen != ScreenKind.GIFT_ACQUIRE) acquireSeenAtMs = 0L
+    }
+
     /** 지금 루트에서 RunTracker 판정에 쓰는 것만 */
     private fun currentPlan(): RunTracker.Plan = RunTracker.Plan(
         floorPacks = activePreset.floors.groupBy { it.floor }.mapValues { (_, v) -> v.first().packId },

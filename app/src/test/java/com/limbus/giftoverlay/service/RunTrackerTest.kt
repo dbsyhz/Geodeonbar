@@ -205,4 +205,20 @@ class RunTrackerTest {
         assertFalse(startRun().runAbandoned)
         assertEquals(setOf("gift_old"), tracker.state.acquiredGiftIds)
     }
+
+    @Test fun exactNameIsAcceptedOnFirstRead() {
+        startRun()
+        see(ScreenKind.DUNGEON_MAP, floor = 1, pack = "pack_a")
+        val u = tracker.apply(ScreenKind.GIFT_ACQUIRE, listOf("gift_1"), null, null, plan, exactAcquired = listOf("gift_1"))
+        assertEquals(listOf("gift_1"), u.newGiftIds)
+        // 팝업이 닫혀도 다시 받지 않는다
+        assertTrue(see(ScreenKind.DUNGEON_MAP, floor = 1).newGiftIds.isEmpty())
+    }
+
+    @Test fun fuzzyNameStillNeedsTwoReads() {
+        startRun()
+        see(ScreenKind.DUNGEON_MAP, floor = 1, pack = "pack_a")
+        val u = tracker.apply(ScreenKind.GIFT_ACQUIRE, listOf("gift_1"), null, null, plan, exactAcquired = emptyList())
+        assertTrue(u.newGiftIds.isEmpty())
+    }
 }

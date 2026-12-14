@@ -10,6 +10,7 @@ import android.graphics.Rect
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
+import com.limbus.giftoverlay.data.NameMatcher
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.model.Difficulty
 import com.limbus.giftoverlay.model.GiftData
@@ -71,7 +72,16 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val detectedPackId: String? = null,
         val visiblePackSlots: List<DetectedPackSlot> = emptyList(),
         val newlyAcquiredGiftIds: Set<String> = emptySet(),
-        val debugSummary: String = ""
+        /**
+         * newlyAcquiredGiftIds 중 이름판 글자가 기프트 이름과 그대로 같은 것.
+         * 두 번 읽기를 기다리지 않고 바로 받는다.
+         */
+        val exactGiftIds: Set<String> = emptySet(),
+        val debugSummary: String = "",
+        /** 이 프레임을 분석하는 데 걸린 시간과 OCR 횟수·시간(진단용) */
+        val analyzeMs: Long = 0,
+        val ocrCalls: Int = 0,
+        val ocrMs: Long = 0
     )
 
     /**
@@ -180,6 +190,9 @@ class ScreenAnalyzer(private val repository: PackRepository) {
      * 작업은 취소되지 않는다. 그래서 우선순위대로 '필요한 것만 순차로' 호출한다.
      * 가장 흔한 던전 맵 프레임은 OCR 6회 -> 4회로 줄고, 전투·상점 ROI 는 아예 돌지 않는다.
      */
+    private var ocrCalls = 0
+    private var ocrNanos = 0L
+
     suspend fun analyzeFrame(
         frame: Bitmap,
         safeLeft: Int,
@@ -190,7 +203,32 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         /** 지금 층. 그 층에 나올 수 있는 기프트로 후보를 좁히는 데 쓴다. */
         currentFloor: Int? = null,
         /** 지금 난이도. 노말과 하드는 층마다 나오는 팩이 다르다. */
-        difficulty: Difficulty = Difficulty.UNKNOWN
+        difficulty: Difficulty = Difficulty.UNKNOWN,
+        /** 직전 프레임과 화면이 달라 아직 움직이는 중인지(팝업이 열리는 중일 수 있다) */
+        frameMoving: Boolean = false
+    ): DetectionResult {
+        ocrCalls = 0
+        ocrNanos = 0L
+        val t0 = System.nanoTime()
+        val r = analyzeFrameInner(
+            frame, safeLeft, safeRight, skipObsCheck, currentPackId, currentFloor, difficulty, frameMoving
+        )
+        return r.copy(
+            analyzeMs = (System.nanoTime() - t0) / 1_000_000,
+            ocrCalls = ocrCalls,
+            ocrMs = ocrNanos / 1_000_000
+        )
+    }
+
+    private suspend fun analyzeFrameInner(
+        frame: Bitmap,
+        safeLeft: Int,
+        safeRight: Int,
+        skipObsCheck: Boolean,
+        currentPackId: String?,
+        currentFloor: Int?,
+        difficulty: Difficulty,
+        frameMoving: Boolean
     ): DetectionResult {
         val rois = ScreenLayoutCalculator.computeOcrRois(
             width = frame.width,
@@ -266,8 +304,26 @@ class ScreenAnalyzer(private val repository: PackRepository) {
 
         // 1) 기프트 획득 팝업 ('E.G.O 기프트를 획득했습니다.')
         //    맵 HUD 가 팝업 뒤로 비쳐 보일 수 있으므로 맵보다 반드시 먼저 확인한다.
-        val acqHeaderText = recognizeRect(frame, rois.acquireHeader, boostContrast = true)
-        val isAcquirePopup = looksLikeAcquireHeader(acqHeaderText)
+        //
+        //    먼저 픽셀로 본다. 팝업은 갈색 제목 띠와 단색 이름판이 늘 같은 자리에 있다.
+        //    인식 성적표 124장 실측: 이름판에서 한 색이 차지하는 비율이 팝업 0.58 이상,
+        //    다른 화면 0.36 이하. 제목 띠 갈색 비율은 팝업 0.58 이상, 다른 화면 0.53 이하.
+        //    둘 다 넘으면 팝업으로 보고 머리글·제목 OCR(두 번)을 건너뛰고 이름판부터 읽는다.
+        //    못 넘으면 예전처럼 글자로 확인한다.
+        val popupPx = acquirePopupPixels(frame, rois)
+        if (frameMoving && popupPx.titleBrown >= POPUP_TITLE_BROWN_MIN &&
+            popupPx.plateFrac >= POPUP_PLATE_PARTIAL_MIN && popupPx.plateFrac < POPUP_PLATE_MIN
+        ) {
+            // 제목 띠는 보이는데 이름판이 아직 다 안 찼다: 팝업이 열리는 중이다.
+            // 이 프레임에서 읽으면 거의 실패하고, 그동안 다 그려진 프레임을 놓친다.
+            return DetectionResult(
+                screen = ScreenKind.UNKNOWN,
+                debugSummary = "획득 팝업 그리는 중 (판 ${"%.2f".format(popupPx.plateFrac)})"
+            )
+        }
+        val pixelPopup = popupPx.titleBrown >= POPUP_TITLE_BROWN_MIN && popupPx.plateFrac >= POPUP_PLATE_MIN
+        val acqHeaderText = if (pixelPopup) "" else recognizeRect(frame, rois.acquireHeader, boostContrast = true)
+        val isAcquirePopup = pixelPopup || looksLikeAcquireHeader(acqHeaderText)
         if (isAcquirePopup) {
             // 팝업은 보상 선택 화면 위에 겹쳐 뜬다. 그래서 넓은 머리글 ROI 에는
             // 뒤에 깔린 카드의 '획득 E.G.O 기프트' 라벨이 같이 들어오고,
@@ -277,8 +333,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             // 그래서 제목 띠만 따로 한 번 더 읽는다. 단색 띠 위 굵은 글씨라
             // 뒷배경이 섞이지 않아 훨씬 잘 읽힌다. 둘 중 하나만 문장을 잡아도
             // 팝업으로 본다.
-            val titleText = recognizeRect(frame, rois.acquireTitle, boostContrast = true)
-            val isPopupSentence = hasAcquireSentence(titleText) || hasAcquireSentence(acqHeaderText)
+            val titleText = if (pixelPopup) "" else recognizeRect(frame, rois.acquireTitle, boostContrast = true)
+            val isPopupSentence = pixelPopup || hasAcquireSentence(titleText) || hasAcquireSentence(acqHeaderText)
 
             // 층 보스 보상 선택 화면은 카드마다 '획득 E.G.O 기프트' 라벨을 달고 있어
             // 같은 ROI 에 그대로 걸린다. 여기서 이름을 읽으면 아직 고르지도 않은
@@ -291,7 +347,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             }
 
             val foundIds = mutableSetOf<String>()
-            var via = ""
+            val exactIds = mutableSetOf<String>()
+            var via = if (pixelPopup) "픽셀 " else ""
 
             // (1) 이름 플레이트. 단색 배경 위 흰 굵은 글씨라 가장 잘 읽히고,
             //     뒤에 깔린 선택 카드의 글자가 섞이지 않아 오등록이 없다.
@@ -299,8 +356,14 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             // 판은 밝기가 글씨와 거의 같아(190~205) 대비 보정으로는 글자가 묻는다.
             // 그래서 못 맞추면 파랑 성분만 뽑아 한 번, 그래도 안 되면 보정 없이 한 번
             // 더 읽는다. 맞춘 시도에서 멈춘다.
+            //
+            // 판 색을 픽셀로 알면 순서를 바꾼다. 노랑(색상 36)·연두(60) 판은 첫 시도가
+            // 거의 늘 실패하므로(달궈진 놋쇠, 굴레, 백자연적 등) 파랑 성분부터 읽는다.
+            val brightPlate = popupPx.plateFrac >= POPUP_PLATE_MIN &&
+                popupPx.plateHue in BRIGHT_PLATE_HUE_MIN..BRIGHT_PLATE_HUE_MAX
+            val order = if (brightPlate) listOf(1, 0, 2) else listOf(0, 1, 2)
             val plateTries = mutableListOf<String>()
-            for (attempt in 0 until 3) {
+            for ((n, attempt) in order.withIndex()) {
                 val text = when (attempt) {
                     0 -> recognizeRect(frame, rois.acquireNamePlate, boostContrast = true)
                     1 -> recognizeRect(frame, rois.acquireNamePlate, customPaint = bluePlatePaint)
@@ -310,7 +373,9 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 val gift = repository.matchGiftFromOcr(text, currentPackId, currentFloor, difficulty)
                 if (gift != null) {
                     foundIds.add(gift.id)
-                    via = if (attempt == 0) "이름" else "이름(${attempt + 1}차)"
+                    if (isExactName(text, gift)) exactIds.add(gift.id)
+                    via += if (n == 0) "이름" else "이름(${n + 1}차)"
+                    if (gift.id in exactIds) via += "·확정"
                     break
                 }
             }
@@ -336,6 +401,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 return DetectionResult(
                     screen = ScreenKind.GIFT_ACQUIRE,
                     newlyAcquiredGiftIds = foundIds,
+                    exactGiftIds = exactIds,
                     debugSummary = "획득 감지: ${foundIds.size}개 ($via)"
                 )
             }
@@ -716,6 +782,108 @@ class ScreenAnalyzer(private val repository: PackRepository) {
 
     private val RUN_CLEAR_REGEX = Regex("전.(승리|패배)")
 
+    // ---------------------------------------------------------------- 획득 팝업 픽셀 검사
+
+    private class PopupPixels(val plateFrac: Float, val plateHue: Int, val titleBrown: Float)
+
+    /**
+     * 이름판에서 가장 많은 한 색이 차지하는 비율과 그 색상, 제목 띠의 갈색 비율.
+     * 색상은 0~255(0 빨강, 36 노랑, 60 연두, 132 하늘, 156 파랑, 196 보라).
+     * 3픽셀마다 하나씩 본다. 2340x1080 에서 이름판 384x173 → 7천 픽셀.
+     */
+    private fun acquirePopupPixels(frame: Bitmap, rois: ScreenLayoutCalculator.OcrRois): PopupPixels {
+        val step = 3
+        // 이름판: 채도·밝기가 충분한 픽셀의 색상 분포
+        val hist = IntArray(32)
+        val plate = rois.acquireNamePlate
+        val pw = plate.width()
+        val ph = plate.height()
+        if (pw < step || ph < step) return PopupPixels(0f, 0, 0f)
+        val row = IntArray(pw)
+        val hues = IntArray(((pw + step - 1) / step) * ((ph + step - 1) / step))
+        var n = 0
+        var total = 0
+        var y = plate.top
+        while (y < plate.bottom) {
+            frame.getPixels(row, 0, pw, plate.left, y, pw, 1)
+            var x = 0
+            while (x < pw) {
+                val c = row[x]
+                total++
+                val hue = saturatedHue(c)
+                if (hue >= 0) {
+                    hist[hue / 8]++
+                    hues[n++] = hue
+                }
+                x += step
+            }
+            y += step
+        }
+        var best = 0
+        for (i in 1 until 32) if (hist[i] > hist[best]) best = i
+        val center = best * 8 + 4
+        var near = 0
+        for (i in 0 until n) {
+            val d = Math.floorMod(hues[i] - center + 128, 256) - 128
+            if (d in -12..12) near++
+        }
+        val plateFrac = if (total == 0) 0f else near.toFloat() / total
+
+        // 제목 띠: 붉은 기가 도는 중간 밝기 갈색 픽셀 비율
+        val title = rois.acquireTitle
+        val tw = title.width()
+        var brown = 0
+        var tTotal = 0
+        if (tw >= step) {
+            val trow = IntArray(tw)
+            var ty = title.top
+            while (ty < title.bottom) {
+                frame.getPixels(trow, 0, tw, title.left, ty, tw, 1)
+                var x = 0
+                while (x < tw) {
+                    val c = trow[x]
+                    val r = Color.red(c)
+                    val g = Color.green(c)
+                    val b = Color.blue(c)
+                    val mx = maxOf(r, g, b)
+                    val chroma = mx - minOf(r, g, b)
+                    if (r >= g && g >= b && mx in 51..199 && chroma in 16..109) brown++
+                    tTotal++
+                    x += step
+                }
+                ty += step
+            }
+        }
+        val titleBrown = if (tTotal == 0) 0f else brown.toFloat() / tTotal
+        return PopupPixels(plateFrac, center, titleBrown)
+    }
+
+    /** 채도(>115/255)와 밝기(>90/255)가 충분하면 색상(0~255), 아니면 -1 */
+    private fun saturatedHue(c: Int): Int {
+        val r = Color.red(c)
+        val g = Color.green(c)
+        val b = Color.blue(c)
+        val mx = maxOf(r, g, b)
+        val mn = minOf(r, g, b)
+        if (mx <= 90) return -1
+        val chroma = mx - mn
+        if (chroma * 255 <= 115 * mx) return -1
+        val h = when (mx) {
+            r -> 60f * (((g - b).toFloat() / chroma) % 6f)
+            g -> 60f * ((b - r).toFloat() / chroma + 2f)
+            else -> 60f * ((r - g).toFloat() / chroma + 4f)
+        }
+        val deg = if (h < 0) h + 360f else h
+        return (deg * 255f / 360f).toInt().coerceIn(0, 255)
+    }
+
+    /** 읽은 글자에서 기호·공백을 빼면 기프트 이름(또는 별칭)과 그대로 같은지 */
+    private fun isExactName(text: String, gift: GiftData): Boolean {
+        val read = NameMatcher.normalize(text.replace("\n", ""))
+        if (read.length < 2) return false
+        return (listOf(gift.name) + gift.aliases).any { NameMatcher.normalize(it) == read }
+    }
+
     private suspend fun recognizeRect(
         source: Bitmap,
         rect: Rect,
@@ -723,6 +891,16 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         customPaint: Paint? = null
     ): String {
         val prepared = prepareRoiForOcr(source, rect, boostContrast, customPaint) ?: return ""
+        ocrCalls++
+        val ocrStart = System.nanoTime()
+        try {
+            return recognizePrepared(prepared, rect)
+        } finally {
+            ocrNanos += System.nanoTime() - ocrStart
+        }
+    }
+
+    private suspend fun recognizePrepared(prepared: PreparedRoi, rect: Rect): String {
         val image = InputImage.fromBitmap(prepared.bitmap, 0)
         return suspendCancellableCoroutine { cont ->
             recognizer.process(image)
@@ -985,6 +1163,14 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     }
 
     private companion object {
+        /** 획득 팝업 픽셀 판정(인식 성적표 124장 실측, acquirePopupPixels 참고) */
+        const val POPUP_PLATE_MIN = 0.50f
+        const val POPUP_PLATE_PARTIAL_MIN = 0.15f
+        const val POPUP_TITLE_BROWN_MIN = 0.45f
+        /** 이 색상 범위(노랑 36 ~ 연두 60)의 이름판은 파랑 성분부터 읽는다 */
+        const val BRIGHT_PLATE_HUE_MIN = 28
+        const val BRIGHT_PLATE_HUE_MAX = 80
+
         /** 오토레벨 히스토그램 해상도와 표본 격자 */
         const val AUTO_LEVEL_BINS = 32
         const val AUTO_LEVEL_ROWS = 24
