@@ -1,0 +1,195 @@
+package com.limbus.giftoverlay.data
+
+import com.limbus.giftoverlay.model.Difficulty
+import com.limbus.giftoverlay.model.GiftData
+import com.limbus.giftoverlay.model.PackData
+import kotlin.math.min
+
+/**
+ * OCR 글자를 팩·기프트 이름에 맞춘다. 팩 목록을 받아 쓰고 안드로이드에 기대지 않아
+ * 단위 테스트(NameMatcherTest)로 검사한다.
+ */
+object NameMatcher {
+
+    /** 이름 비교에서 빼는 글자: 한글·영문·숫자 말고 전부 */
+    private val NON_NAME_CHARS = Regex("[^가-힣A-Za-z0-9]")
+
+    /**
+     * OCR 문자열에서 테마팩을 찾는다.
+     *
+     * [floor] 를 주면 그 층에 나올 수 있는 팩만 후보로 본다. 예를 들어 '한 봄 밤의 꿈 2' 는
+     * 11~15 층 전용이라 1 층에서는 나올 수 없는데, 층을 안 보고 글자만 맞추다 보니
+     * 1 층 기록에 그 팩이 박히는 일이 있었다. 그 층에 가능한 팩이 하나도 없으면 전체에서 찾는다.
+     */
+    fun matchPack(packs: List<PackData>, ocrText: String, floor: Int? = null): PackData? {
+        val pool = if (floor != null) packs.filter { it.floors.isEmpty() || floor in it.floors } else packs
+        return matchPackIn(if (pool.isEmpty()) packs else pool, ocrText)
+    }
+
+    fun matchPackIn(packs: List<PackData>, ocrText: String): PackData? {
+        val cleaned = ocrText.replace(Regex("""\d{1,2}\s*층\s*탐사\s*중?"""), "")
+        val lines = (ocrText.lines() + cleaned.lines())
+            .map { normalize(it) }
+            .filter { it.length >= 2 }
+            .distinct()
+        if (lines.isEmpty()) return null
+
+        var bestExactPack: PackData? = null
+        var bestExactLen = 0
+        var bestFuzzyPack: PackData? = null
+        var bestScore = Int.MAX_VALUE
+
+        for (pack in packs) {
+            val candidates = (listOf(pack.packName) + pack.aliases).map { normalize(it) }
+            for (cand in candidates) {
+                if (cand.isEmpty()) continue
+                for (line in lines) {
+                    if (line.contains(cand) || (cand.contains(line) && line.length >= cand.length - 1)) {
+                        if (cand.length > bestExactLen) {
+                            bestExactLen = cand.length
+                            bestExactPack = pack
+                        }
+                    }
+                    val dist = levenshtein(line, cand)
+                    val maxAllowed = if (cand.length <= 4) 1 else 2
+                    if (dist <= maxAllowed && dist < bestScore) {
+                        bestScore = dist
+                        bestFuzzyPack = pack
+                    }
+                }
+            }
+        }
+        return bestExactPack ?: bestFuzzyPack
+    }
+
+    /**
+     * OCR 문자열에서 가장 유사한 에고기프트를 찾는다.
+     *
+     * [preferPackId] 를 주면 그 팩의 기프트부터 본다. 획득 팝업은 지금 층의 팩에서 나오므로
+     * 후보가 200개에서 대여섯 개로 준다. 층을 알면 그 층에 나올 수 있는 팩의 기프트만 본다.
+     * 층을 아는데도 거기서 못 나오는 것이 걸렸다면 오독이므로 전체는 보지 않는다.
+     */
+    fun matchGift(
+        packs: List<PackData>,
+        ocrText: String,
+        preferPackId: String? = null,
+        floor: Int? = null,
+        difficulty: Difficulty = Difficulty.UNKNOWN
+    ): GiftData? {
+        if (preferPackId != null) {
+            packs.firstOrNull { it.packId == preferPackId }?.let { pack ->
+                matchGiftIn(listOf(pack), ocrText)?.let { return it }
+            }
+        }
+        val pool = giftPoolForFloor(packs, floor, difficulty = difficulty)
+        return matchGiftIn(pool ?: packs, ocrText)
+    }
+
+    /** 보유 목록 전용. 지나온 층 전체에서 나올 수 있는 것만 본다. */
+    fun matchGiftFromOwnedList(
+        packs: List<PackData>,
+        ocrText: String,
+        preferPackId: String?,
+        floor: Int?,
+        difficulty: Difficulty = Difficulty.UNKNOWN
+    ): GiftData? {
+        if (preferPackId != null) {
+            packs.firstOrNull { it.packId == preferPackId }?.let { pack ->
+                matchGiftIn(listOf(pack), ocrText)?.let { return it }
+            }
+        }
+        val pool = giftPoolForFloor(packs, floor, upTo = true, difficulty = difficulty) ?: packs
+        matchGiftIn(pool, ocrText)?.let { return it }
+        // 관측으로 가져갔거나 앞 층에서 얻은 다른 팩 기프트는 위 후보에 없을 수 있다
+        // (인식 성적표: 2층에서 '붉게 얽힌 거미집' 을 또렷이 읽고도 못 맞춤).
+        // 이름판에는 고른 기프트 이름만 크게 쓰여 있으므로, 전체 팩에서 글자가
+        // 그대로 같을 때만 받는다. 비슷한 이름으로 잘못 맞추는 일은 없게 한다.
+        val flat = ocrText.replace(NON_NAME_CHARS, "")
+        if (flat.length < 2) return null
+        return packs.asSequence().flatMap { it.gifts.asSequence() }
+            .firstOrNull { it.name.replace(NON_NAME_CHARS, "") == flat }
+    }
+
+    /**
+     * 그 층에 나올 수 있는 팩들. 층을 모르거나 걸러지지 않으면 null.
+     *
+     * upTo 를 주면 '1 층부터 그 층까지' 중 어디서든 나올 수 있는 팩을 모은다.
+     * 보유 목록에는 지나온 층의 기프트가 함께 들어 있어 지금 층만으로는
+     * 좁힐 수 없기 때문이다. 3 층이면 265 개가 60 개로 줄어든다.
+     */
+    fun giftPoolForFloor(
+        packs: List<PackData>,
+        floor: Int?,
+        upTo: Boolean = false,
+        difficulty: Difficulty = Difficulty.UNKNOWN
+    ): List<PackData>? {
+        if (floor == null) return null
+        val pool = packs.filter { pack ->
+            val fl = PackRules.floorsOf(pack, difficulty)
+            when {
+                fl.isEmpty() -> true
+                upTo -> fl.any { it <= floor }
+                else -> floor in fl
+            }
+        }
+        return pool.takeIf { it.isNotEmpty() && it.size < packs.size }
+    }
+
+    fun matchGiftIn(packs: List<PackData>, ocrText: String): GiftData? {
+        val normFull = normalize(ocrText)
+        val lines = ocrText.lines().map { normalize(it) }.filter { it.length >= 2 }
+        if (normFull.length < 2) return null
+
+        var bestGift: GiftData? = null
+        var bestScore = Int.MAX_VALUE
+
+        for (pack in packs) {
+            for (gift in pack.gifts) {
+                val candidates = (listOf(gift.name) + gift.aliases).map { normalize(it) }
+                for (cand in candidates) {
+                    if (cand.isEmpty()) continue
+                    if (normFull.contains(cand)) return gift
+                    // 긴 이름은 이름판에서 두 줄로 나뉜다('강제 얽힘 시권스 / 장치').
+                    // 줄마다 비교하면 오독 한 글자에 남은 줄 길이까지 더해져 놓치므로
+                    // 이어 붙인 글자와도 비교한다.
+                    if (lines.size > 1 && cand.length >= 6) {
+                        val dist = levenshtein(normFull, cand)
+                        if (dist <= 2 && dist < bestScore) {
+                            bestScore = dist
+                            bestGift = gift
+                        }
+                    }
+                    for (line in lines) {
+                        val dist = levenshtein(line, cand)
+                        val maxAllowed = if (cand.length <= 4) 1 else 2
+                        if (dist <= maxAllowed && dist < bestScore) {
+                            bestScore = dist
+                            bestGift = gift
+                        }
+                    }
+                }
+            }
+        }
+        return bestGift
+    }
+
+    fun normalize(text: String): String =
+        text.replace(Regex("""[\s·•.,:;'"!?()\[\]-]"""), "").lowercase()
+
+    fun levenshtein(a: String, b: String): Int {
+        if (a == b) return 0
+        if (a.isEmpty()) return b.length
+        if (b.isEmpty()) return a.length
+        val prev = IntArray(b.length + 1) { it }
+        val curr = IntArray(b.length + 1)
+        for (i in 1..a.length) {
+            curr[0] = i
+            for (j in 1..b.length) {
+                val cost = if (a[i - 1] == b[j - 1]) 0 else 1
+                curr[j] = min(min(curr[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost)
+            }
+            System.arraycopy(curr, 0, prev, 0, prev.size)
+        }
+        return prev[b.length]
+    }
+}

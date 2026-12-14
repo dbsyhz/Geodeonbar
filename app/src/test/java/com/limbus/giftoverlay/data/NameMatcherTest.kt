@@ -1,0 +1,75 @@
+package com.limbus.giftoverlay.data
+
+import com.google.gson.Gson
+import com.limbus.giftoverlay.model.PackConfig
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/** 실제 packs.json 으로 인식 성적표에 나온 오독을 다시 맞춰 본다. */
+class NameMatcherTest {
+
+    private val packs = Gson().fromJson(
+        File("src/main/assets/LimbusOverlay/packs.json").readText(),
+        PackConfig::class.java
+    ).packs
+
+    private fun packName(id: String?) = packs.firstOrNull { it.packId == id }?.packName
+
+    @Test fun giftNameSplitOverTwoLines() {
+        // 합성 결과 이름판: '시퀀스' 가 '시권스' 로 읽히고 두 줄로 나뉜다
+        val g = NameMatcher.matchGift(packs, "강제 얽힘 시권스\n장치")
+        assertEquals("강제 얽힘 시퀀스 장치", g?.name)
+    }
+
+    @Test fun exactGiftName() {
+        assertEquals("빛바랜 시계 케이스", NameMatcher.matchGift(packs, "빛바랜 시계 케이스")?.name)
+    }
+
+    @Test fun mapHudPackWithOneWrongChar() {
+        val p = NameMatcher.matchPack(packs, "층람사 중\n경험기렇\n딱42", floor = null)
+        assertEquals("경험기억", p?.packName)
+    }
+
+    @Test fun mapHudPackWithFloorPrefix() {
+        val p = NameMatcher.matchPack(packs, "2층 탐사 중\n헬스치킨", floor = 2)
+        assertEquals("헬스치킨", p?.packName)
+    }
+
+    @Test fun bokgakPackNameIsNotConfusedWithOriginal() {
+        val p = NameMatcher.matchPack(packs, "7층 탐사 중\n시간살인시간 BokGak", floor = 7)
+        assertEquals("시간살인시간 BokGak", p?.packName)
+    }
+
+    @Test fun nonsenseMatchesNothing() {
+        assertNull(NameMatcher.matchGift(packs, "가나다라마바사아자차카타파하"))
+        assertNull(NameMatcher.matchGift(packs, "a"))
+    }
+
+    @Test fun floorPoolNarrowsCandidates() {
+        val pool = NameMatcher.giftPoolForFloor(packs, 1)
+        assertNotNull(pool)
+        assertTrue(pool!!.size < packs.size)
+        assertTrue(pool.all { it.floors.isEmpty() || 1 in it.floors })
+    }
+
+    @Test fun ownedListFallsBackToExactNameAcrossPacks() {
+        // 1층 후보 밖 기프트라도 글자가 그대로 같으면 받는다
+        val g = NameMatcher.matchGiftFromOwnedList(packs, "강제 얽힘 시퀀스 장치", null, 1)
+        assertEquals("강제 얽힘 시퀀스 장치", g?.name)
+    }
+
+    @Test fun difficultyHintFromFloors() {
+        for (p in packs) {
+            for (f in 1..15) {
+                val hint = PackRules.difficultyHint(p, f)
+                if (hint == com.limbus.giftoverlay.model.Difficulty.NORMAL) assertTrue(f in p.floorsNormal)
+                if (hint == com.limbus.giftoverlay.model.Difficulty.HARD) assertTrue(f in p.floorsHard)
+            }
+        }
+        assertNull(packName("none"))
+    }
+}
