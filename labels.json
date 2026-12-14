@@ -1429,6 +1429,253 @@
     "4호선 - 제 4 구간",
     "아름다운 목소리"
    ]
+  },
+  {
+   "file": "105_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "빛바랜 시계 케이스",
+   "ctx_floor": 7,
+   "ctx_pack": "시간살인시간 BokGak"
+  },
+  {
+   "file": "106_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "에칭 시계침",
+   "ctx_floor": 7,
+   "ctx_pack": "시간살인시간 BokGak"
+  },
+  {
+   "file": "107_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "핏빛 갈기"
+  },
+  {
+   "file": "108_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "핏빛 갈기"
+  },
+  {
+   "file": "109_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "못과 망치의 책"
+  },
+  {
+   "file": "110_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "묵시적 계약 갱신"
+  },
+  {
+   "file": "111_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "오염된 실과 바늘"
+  },
+  {
+   "file": "112_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "날개 모양 양초"
+  },
+  {
+   "file": "113_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "굴레"
+  },
+  {
+   "file": "114_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "백자연적",
+   "ctx_floor": 6,
+   "ctx_pack": "경험기억"
+  },
+  {
+   "file": "115_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "인연 얽힘"
+  },
+  {
+   "file": "116_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "인연 얽힘"
+  },
+  {
+   "file": "117_map_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "map",
+   "screen": [
+    "DUNGEON_MAP"
+   ],
+   "floor": 6,
+   "pack": "경험기억"
+  },
+  {
+   "file": "118_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_include": "오랏줄"
+  },
+  {
+   "file": "119_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "녹슨 시계침",
+   "ctx_floor": 7,
+   "ctx_pack": "시간살인시간 BokGak"
+  },
+  {
+   "file": "120_map_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "map",
+   "screen": [
+    "DUNGEON_MAP"
+   ],
+   "floor": 7,
+   "pack": "시간살인시간 BokGak"
+  },
+  {
+   "file": "121_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "강제 얽힘 시퀀스 장치",
+   "ctx_floor": 7,
+   "ctx_pack": "시간살인시간 BokGak"
+  },
+  {
+   "file": "122_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "경고장",
+   "ctx_pack": "시간살인시간 BokGak"
   }
  ]
 }
