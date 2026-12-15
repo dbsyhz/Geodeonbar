@@ -90,6 +90,13 @@ class ScreenAnalyzer(private val repository: PackRepository) {
      */
     var ocrTrace: MutableList<String>? = null
 
+    /**
+     * 시험용. null 이 아니면 OCR 한 번마다 실제로 넣은 그림(잘라내고 흑백·대비 처리한 것)과
+     * 읽은 글자를 넘긴다. 비트맵은 호출이 끝나면 해제되므로 필요하면 안에서 복사한다.
+     * 인식 성적표가 'OCR 이 왜 빈칸을 돌려주는지' 보려고 쓴다. 앱은 쓰지 않는다.
+     */
+    var ocrInputHook: ((rect: Rect, input: Bitmap, text: String) -> Unit)? = null
+
     private fun trace(rect: Rect, text: String) {
         ocrTrace?.add("${rect.left},${rect.top} ${rect.width()}x${rect.height()}: '${text.replace("\n", "/").take(80)}'")
     }
@@ -916,9 +923,10 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         return suspendCancellableCoroutine { cont ->
             recognizer.process(image)
                 .addOnCompleteListener { task ->
+                    val text = if (task.isSuccessful) task.result?.text.orEmpty() else ""
+                    ocrInputHook?.let { hook -> runCatching { hook(rect, prepared.bitmap, text) } }
                     // ML Kit 가 비트맵을 다 쓴 뒤에만 해제한다. 코루틴이 취소된 경우도 여기서 정리된다.
                     prepared.bitmap.recycle()
-                    val text = if (task.isSuccessful) task.result?.text.orEmpty() else ""
                     trace(rect, text)
                     if (cont.isActive) {
                         cont.resume(text)
@@ -938,7 +946,10 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         return suspendCancellableCoroutine { cont ->
             recognizer.process(image)
                 .addOnCompleteListener { task ->
-                    val result = task.result
+                    val result = if (task.isSuccessful) task.result else null
+                    ocrInputHook?.let { hook ->
+                        runCatching { hook(rect, prepared.bitmap, result?.text.orEmpty()) }
+                    }
                     prepared.bitmap.recycle()
                     if (!cont.isActive) return@addOnCompleteListener
                     if (!task.isSuccessful || result == null) {

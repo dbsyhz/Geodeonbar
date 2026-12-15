@@ -26,6 +26,11 @@ import java.io.File
  *
  * 결과는 앱 외부 파일 폴더의 recognition-report/ 에 report.md, report.json 으로 남기고,
  * logcat 태그 GDB_REPORT 로도 찍는다.
+ *
+ * 실행 인자(-e 이름 값):
+ *  - cases: 돌릴 장면의 파일 이름 앞부분을 쉼표로. 예) "048,067,101". 비우면 전부.
+ *  - dump: OCR 에 넣은 그림을 recognition-report/ocr/ 에 남길 범위. fail(기본, 틀린 장면만)
+ *    / all / none. 장면마다 폴더 하나, 그림마다 'NN_x_y_wxh.png', 읽은 글자는 trace.txt.
  */
 @RunWith(AndroidJUnit4::class)
 class RecognitionReportTest {
@@ -52,8 +57,21 @@ class RecognitionReportTest {
         val labels = JSONObject(
             testAssets.open("testdata/labels.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
         )
-        val cases = labels.getJSONArray("cases")
-        assertTrue("테스트 자료가 없습니다", cases.length() > 0)
+        val args = InstrumentationRegistry.getArguments()
+        val only = args.getString("cases").orEmpty()
+            .split(',', ' ').map { it.trim() }.filter { it.isNotEmpty() }
+        val dumpMode = args.getString("dump")?.trim()?.lowercase().takeUnless { it.isNullOrEmpty() } ?: "fail"
+        val allCases = labels.getJSONArray("cases")
+        val cases = JSONArray()
+        for (i in 0 until allCases.length()) {
+            val c = allCases.getJSONObject(i)
+            if (only.isEmpty() || only.any { c.getString("file").startsWith(it) }) cases.put(c)
+        }
+        assertTrue("테스트 자료가 없습니다 (cases=${only.joinToString(",")})", cases.length() > 0)
+        val outDir = File(target.getExternalFilesDir(null), "recognition-report").apply {
+            deleteRecursively(); mkdirs()
+        }
+        val dumpDir = File(outDir, "ocr")
 
         val repo = PackRepository(target).also { it.ensureDefaultFilesAndLoad() }
         val analyzer = ScreenAnalyzer(repo)
@@ -79,6 +97,16 @@ class RecognitionReportTest {
             val ctxFloor = c.optInt("ctx_floor", -1).takeIf { it > 0 }
             val trace = mutableListOf<String>()
             analyzer.ocrTrace = trace
+            // OCR 에 넣은 그림. 원본은 곧 해제되니 복사해 두고, PNG 저장은 시간을 잰 뒤에 한다.
+            val inputs = mutableListOf<Pair<String, Bitmap>>()
+            analyzer.ocrInputHook = null
+            if (dumpMode != "none") analyzer.ocrInputHook = { rect, input, text ->
+                val n = inputs.size + 1
+                input.copy(Bitmap.Config.ARGB_8888, false)?.let { copy ->
+                    inputs += "%02d_%d_%d_%dx%d|%s".format(n, rect.left, rect.top, rect.width(), rect.height(),
+                        text.replace("\n", "/")) to copy
+                }
+            }
             val t0 = SystemClock.elapsedRealtime()
             val r = runBlocking {
                 analyzer.analyzeFrame(
@@ -158,6 +186,21 @@ class RecognitionReportTest {
                 }
             }
             analyzer.ocrTrace = null
+            analyzer.ocrInputHook = null
+            val failed = checks.values.any { !it }
+            if (inputs.isNotEmpty() && (dumpMode == "all" || (dumpMode == "fail" && failed))) {
+                val dir = File(dumpDir, file.substringBeforeLast('.') + "-" + c.getString("kind")).apply { mkdirs() }
+                val lines = inputs.map { (key, bmp) ->
+                    val name = key.substringBefore('|')
+                    File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    "$name: '${key.substringAfter('|')}'"
+                }
+                File(dir, "trace.txt").writeText(
+                    (listOf("# ${file} (${c.getString("kind")}) ${if (failed) "틀림" else "통과"}") + lines)
+                        .joinToString("\n", postfix = "\n"), Charsets.UTF_8
+                )
+            }
+            inputs.forEach { it.second.recycle() }
             // 한 번 읽기로 확정했는지. 예전 코드에는 이 값이 없어 리플렉션으로 읽는다
             // (바꾸기 전 코드에서도 같은 성적표를 돌려 비교하려고).
             val acquiredWant = c.optString("acquire", "").let { giftIdByName[it] }
@@ -176,7 +219,7 @@ class RecognitionReportTest {
         val baseline = runCatching {
             JSONObject(testAssets.open("testdata/speed_baseline.json").bufferedReader(Charsets.UTF_8).use { it.readText() })
         }.getOrNull()
-        val md = buildReport(results, baseline)
+        val md = buildReport(results, baseline, only)
         val json = JSONObject().apply {
             put("cases", JSONArray().apply {
                 results.forEach { r ->
@@ -188,18 +231,21 @@ class RecognitionReportTest {
                 }
             })
         }
-        val outDir = File(target.getExternalFilesDir(null), "recognition-report").apply { mkdirs() }
         File(outDir, "report.md").writeText(md, Charsets.UTF_8)
         File(outDir, "report.json").writeText(json.toString(1), Charsets.UTF_8)
         md.lines().forEach { Log.i(TAG, it) }
         Log.i(TAG, "saved to ${outDir.absolutePath}")
     }
 
-    private fun buildReport(results: List<CaseResult>, baseline: JSONObject?): String {
+    private fun buildReport(results: List<CaseResult>, baseline: JSONObject?, subset: List<String>): String {
         fun pct(ok: Int, n: Int) = if (n == 0) "-" else "${ok * 100 / n}% ($ok/$n)"
         val sb = StringBuilder()
         sb.appendLine("# 인식 성적표")
         sb.appendLine()
+        if (subset.isNotEmpty()) {
+            sb.appendLine("> 일부 장면만 돌림: ${subset.joinToString(", ")}. 전체 정답률과 비교하지 말 것.")
+            sb.appendLine()
+        }
         val allChecks = results.flatMap { it.checks.values }
         sb.appendLine("- 장면 ${results.size}장, 검사 ${allChecks.size}개, 통과 ${pct(allChecks.count { it }, allChecks.size)}")
         sb.appendLine("- 한 장 분석 시간: 평균 ${results.map { it.millis }.average().toLong()}ms, 최대 ${results.maxOf { it.millis }}ms")
