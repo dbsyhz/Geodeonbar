@@ -192,6 +192,23 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     }
 
     /**
+     * 한 색 성분만 늘려 흑백으로 만드는 필터. [채널 * 2] 는 판이 어둡고 글자가 밝게,
+     * [채널 * 2 + 1] 은 뒤집어 글자가 검게. 채널은 0 빨강, 1 초록, 2 파랑.
+     * 이득·오프셋은 bluePlatePaint 와 같다.
+     */
+    private val channelPaints: List<Paint> = (0..2).flatMap { ch ->
+        listOf(false, true).map { invert ->
+            val row = FloatArray(5).also {
+                it[ch] = if (invert) -1.8f else 1.8f
+                it[4] = if (invert) 255f + 50f else -50f
+            }
+            Paint(Paint.FILTER_BITMAP_FLAG).apply {
+                colorFilter = ColorMatrixColorFilter(ColorMatrix(row + row + row + floatArrayOf(0f, 0f, 0f, 1f, 0f)))
+            }
+        }
+    }
+
+    /**
      * OCR 은 ML Kit 클라이언트 하나를 공유하므로 process() 호출이 내부에서 직렬 처리된다.
      * 따라서 async 로 띄워도 병렬이 되지 않으며, 조기 판정 시 cancel 해도 이미 큐에 들어간
      * 작업은 취소되지 않는다. 그래서 우선순위대로 '필요한 것만 순차로' 호출한다.
@@ -282,13 +299,23 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     if (iconMatched != null) foundIds.add(iconMatched.id)
                 }
 
-                // 왼쪽 위에 크게 뜬 '고른 기프트' 이름판. 획득 팝업 이름판과 같은 판이라
-                // 노랑·연두 판은 파랑 성분으로 다시 읽는다. 맞춘 시도에서 멈춘다.
+                // 왼쪽 위에 크게 뜬 '고른 기프트' 이름판. 크림색 글씨에 굵은 검은 테두리라,
+                // 흑백으로 바꾸면 글자 속이 밝은 판과 같은 밝기가 되어 테두리만 남는다
+                // (평등·낡은 도포·달궈진 놋쇠가 세 번 다 빈칸). 판 색에서 가장 약한 성분
+                // (노랑·주황·빨강·연두는 파랑, 하늘색은 빨강)만 보면 판은 어둡고 글자는 밝다.
+                // OCR 전처리 실험(보유 창 10장): 흑백 5장, 그 성분 반전 9장, 테두리를 뺀
+                // 안쪽 10장. 이 순서로 읽고 맞춘 시도에서 멈춘다.
+                val plateCh = plateWeakestChannel(frame, rois.giftListBody)
                 for (attempt in 0 until 3) {
-                    val bodyText = when (attempt) {
-                        0 -> recognizeRect(frame, rois.giftListBody, boostContrast = false)
-                        1 -> recognizeRect(frame, rois.giftListBody, customPaint = bluePlatePaint)
-                        else -> recognizeRect(frame, rois.giftListBody, boostContrast = true)
+                    val bodyText = when {
+                        plateCh < 0 -> when (attempt) {
+                            0 -> recognizeRect(frame, rois.giftListBody, boostContrast = false)
+                            1 -> recognizeRect(frame, rois.giftListBody, customPaint = bluePlatePaint)
+                            else -> recognizeRect(frame, rois.giftListBody, boostContrast = true)
+                        }
+                        attempt == 0 -> recognizeRect(frame, rois.giftListBody, customPaint = channelPaints[plateCh * 2 + 1])
+                        attempt == 1 -> recognizeRect(frame, innerPlate(rois.giftListBody), customPaint = channelPaints[plateCh * 2])
+                        else -> recognizeRect(frame, rois.giftListBody, boostContrast = false)
                     }
                     val gift = repository.matchGiftFromOwnedList(bodyText, currentPackId, currentFloor, difficulty)
                     if (gift != null) {
@@ -874,6 +901,48 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         }
         val titleBrown = if (tTotal == 0) 0f else brown.toFloat() / tTotal
         return PopupPixels(plateFrac, center, titleBrown)
+    }
+
+    /**
+     * 이름판 바탕(채도 높은 픽셀) 평균 색에서 가장 약한 성분. 0 빨강, 1 초록, 2 파랑.
+     * 색 있는 판이 거의 없으면 -1. 4픽셀마다 하나씩 본다.
+     */
+    private fun plateWeakestChannel(frame: Bitmap, rect: Rect): Int {
+        val left = rect.left.coerceIn(0, frame.width)
+        val right = rect.right.coerceIn(left, frame.width)
+        val top = rect.top.coerceIn(0, frame.height)
+        val bottom = rect.bottom.coerceIn(top, frame.height)
+        val w = right - left
+        if (w < 4 || bottom - top < 4) return -1
+        val row = IntArray(w)
+        val sum = LongArray(3)
+        var n = 0
+        var total = 0
+        var y = top
+        while (y < bottom) {
+            frame.getPixels(row, 0, w, left, y, w, 1)
+            var x = 0
+            while (x < w) {
+                val c = row[x]
+                val r = Color.red(c); val g = Color.green(c); val b = Color.blue(c)
+                val mx = maxOf(r, g, b)
+                if (mx > 120 && mx - minOf(r, g, b) > 120) {
+                    sum[0] += r.toLong(); sum[1] += g.toLong(); sum[2] += b.toLong(); n++
+                }
+                total++
+                x += 4
+            }
+            y += 4
+        }
+        if (n * 5 < total) return -1
+        return (0..2).minByOrNull { sum[it] } ?: -1
+    }
+
+    /** 이름판 테두리를 뺀 안쪽. 좌우 6%, 위아래 16% 를 깎는다. */
+    private fun innerPlate(rect: Rect): Rect {
+        val dx = rect.width() * 6 / 100
+        val dy = rect.height() * 16 / 100
+        return Rect(rect.left + dx, rect.top + dy, rect.right - dx, rect.bottom - dy)
     }
 
     /** 채도(>115/255)와 밝기(>90/255)가 충분하면 색상(0~255), 아니면 -1 */
