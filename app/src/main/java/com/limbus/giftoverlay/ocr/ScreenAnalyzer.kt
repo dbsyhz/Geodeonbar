@@ -1179,7 +1179,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             return storyGiftResult(frame, rois, currentPackId, currentFloor, difficulty, frameMoving)
         }
         val cardText = recognizeRect(frame, rois.eventRewardCard, boostContrast = true)
-        if (!cardText.contains("획득")) {
+        if (!cardText.contains("득")) {   // '획득' 이 '확득'·'득' 으로 읽히기도 한다
             return storyGiftResult(frame, rois, currentPackId, currentFloor, difficulty, frameMoving)
         }
         repository.matchGiftFromOcr(cardText, currentPackId, currentFloor, difficulty)?.let { gift ->
@@ -1356,7 +1356,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         /** 이벤트 보상 카드 이름판(아무 색)의 한 색 비율 하한 */
         const val EVENT_PLATE_MIN = 0.30f
         /** 'E.G.O 기프트 <이름> 획득!' 에서 이름. '기프드' 처럼 끝 글자가 틀리게 읽히곤 한다. */
-        val EVENT_GIFT_NAME = Regex("기프[트드르]\\s*(.+?)\\s*획득")
+        // '획득' 이 '확득', '득' 으로 읽히기도 한다(048, 126). 기프트 이름에 '득' 은 없다.
+        val EVENT_GIFT_NAME = Regex("기프[트드르]\\s*(.+?)\\s*[획확휙홱]?득")
         /** 이 색상 범위(노랑 36 ~ 연두 60)의 이름판은 파랑 성분부터 읽는다 */
         const val BRIGHT_PLATE_HUE_MIN = 28
         const val BRIGHT_PLATE_HUE_MAX = 80
