@@ -1110,7 +1110,7 @@ class OverlayCaptureService : Service() {
             finished != null -> {
                 builder.setShowWhen(false)
                     .setUsesChronometer(false)
-                    .setContentText("기록 ${formatElapsed(finished)} · $statusText")
+                    .setContentText("기록 ${RunRecord.formatTotal(finished)} · $statusText")
             }
             else -> {
                 builder.setShowWhen(false)
@@ -1389,19 +1389,6 @@ class OverlayCaptureService : Service() {
         val updated = record.copy(elapsedMs = now - runStartedAtMs)
         activeRecord = updated
         runCatching { recordRepository.save(updated) }
-    }
-
-    /** 한 시간을 넘으면 H:MM:SS, 아니면 MM:SS. */
-    private fun formatElapsed(elapsedMs: Long): String {
-        val total = (elapsedMs / 1000L).coerceAtLeast(0L)
-        val hours = total / 3600L
-        val minutes = (total % 3600L) / 60L
-        val seconds = total % 60L
-        return if (hours > 0L) {
-            "%d:%02d:%02d".format(hours, minutes, seconds)
-        } else {
-            "%02d:%02d".format(minutes, seconds)
-        }
     }
 
     private fun stopForegroundCompat() {

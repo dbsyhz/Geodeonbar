@@ -95,36 +95,13 @@ data class RunRecord(
         /** 여기서 끝나면 클리어인 층. 노말은 5층까지, 하드는 5·10·15층이 구간 끝이다. */
         val CLEAR_FLOORS = setOf(5, 10, 15)
 
-        /** 층별 랩. 'LAP : MM:SS', 한 시간을 넘으면 'LAP : HH:MM:SS'. */
-        fun formatLap(lapMs: Long): String {
-            val total = (lapMs / 1000L).coerceAtLeast(0L)
-            val hours = total / 3600L
-            val minutes = (total % 3600L) / 60L
-            val seconds = total % 60L
-            return if (hours > 0L) {
-                "LAP : %02d:%02d:%02d".format(hours, minutes, seconds)
-            } else {
-                "LAP : %02d:%02d".format(minutes, seconds)
-            }
-        }
+        /** 층별 랩. 'LAP : HH:MM:SS'. 앱의 시간은 모두 시:분:초로 쓴다. */
+        fun formatLap(lapMs: Long): String = "LAP : " + formatTotal(lapMs)
 
-        /** 총 소요시간. 언제나 HH:MM:SS. */
+        /** 걸린 시간. 언제나 HH:MM:SS. */
         fun formatTotal(elapsedMs: Long): String {
             val total = (elapsedMs / 1000L).coerceAtLeast(0L)
             return "%02d:%02d:%02d".format(total / 3600L, (total % 3600L) / 60L, total % 60L)
-        }
-
-        /** 한 시간을 넘으면 H:MM:SS, 아니면 MM:SS. */
-        fun formatElapsed(elapsedMs: Long): String {
-            val total = (elapsedMs / 1000L).coerceAtLeast(0L)
-            val hours = total / 3600L
-            val minutes = (total % 3600L) / 60L
-            val seconds = total % 60L
-            return if (hours > 0L) {
-                "%d:%02d:%02d".format(hours, minutes, seconds)
-            } else {
-                "%02d:%02d".format(minutes, seconds)
-            }
         }
     }
 }

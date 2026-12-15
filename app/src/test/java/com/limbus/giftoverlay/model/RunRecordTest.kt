@@ -37,10 +37,8 @@ class RunRecordTest {
     }
 
     @Test
-    fun `랩은 한 시간 안이면 분초, 넘으면 시분초`() {
-        assertEquals("LAP : 03:27", RunRecord.formatLap(207_000L))
-        assertEquals("LAP : 59:59", RunRecord.formatLap(3_599_000L))
-        assertEquals("LAP : 01:00:00", RunRecord.formatLap(3_600_000L))
+    fun `랩도 시분초`() {
+        assertEquals("LAP : 00:03:27", RunRecord.formatLap(207_000L))
         assertEquals("LAP : 01:02:03", RunRecord.formatLap(3_723_000L))
     }
 
