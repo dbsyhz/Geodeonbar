@@ -60,8 +60,10 @@ class RecognitionReportTest {
         val packs = repo.getAllPacks()
         val packIdByName = packs.associate { it.packName to it.packId }
         val packNameById = packs.associate { it.packId to it.packName }
-        val giftIdByName = packs.flatMap { it.gifts }.associate { it.name to it.id }
-        val giftNameById = packs.flatMap { it.gifts }.associate { it.id to it.name }
+        // 테마팩 고유가 아닌 기프트('g<게임 id>')까지. 앱이 기록하는 범위와 같다.
+        val allGifts = repo.allGiftsForNameMatch()
+        val giftIdByName = allGifts.associate { it.name to it.id }
+        val giftNameById = allGifts.associate { it.id to it.name }
 
         val results = mutableListOf<CaseResult>()
         for (i in 0 until cases.length()) {
