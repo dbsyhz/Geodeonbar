@@ -60,9 +60,9 @@ class RouteWizardActivity : AppCompatActivity() {
 
         internal val OFF_PORTRAIT_FILTER =
             android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) })
-        internal const val STEP_MID_POOL = 5      // 5~10층 (최대 6개, 챕터 구분 O)
-        internal const val STEP_EXTREME_POOL = 6  // 11~15층 (최대 5개, 구분 없이 한 목록)
-        internal const val MAX_MID_PACKS = 6
+        internal const val STEP_MID_POOL = 6      // 6~10층 (최대 5개, 챕터 구분 O)
+        internal const val STEP_EXTREME_POOL = 7  // 11~15층 (최대 5개, 구분 없이 한 목록)
+        internal const val MAX_MID_PACKS = 5
         internal const val MAX_EXTREME_PACKS = 5
 
     }
@@ -98,17 +98,17 @@ class RouteWizardActivity : AppCompatActivity() {
     internal var slotIndex: Int = 0
     internal var routeName: String = ""
     internal var maxFloor: Int = 15
-    /** 노말은 5층에서 끝나고 층마다 하나씩 고른다. 하드는 5~10층과 11~15층을 묶어 고른다. */
+    /** 노말은 5층에서 끝나고 층마다 하나씩 고른다. 하드도 5층까지는 하나씩, 6~10층과 11~15층은 묶어 고른다. */
     internal var difficulty: Difficulty = Difficulty.HARD
-    internal var currentStep: Int = STEP_OBSERVE // -1 = 관측, 0 = 스킬 갯수, 1..4 = 개별 층, 5 = 5~10층(6개), 6 = 11~15층(5개)
+    internal var currentStep: Int = STEP_OBSERVE // -1 = 관측, 0 = 스킬 갯수, 1..5 = 개별 층, 6 = 6~10층(5개), 7 = 11~15층(5개)
     internal var renderGeneration: Int = 0
 
-    // 1~4층 개별 선택
+    // 1~5층 개별 선택
     internal val earlyPlans = mutableMapOf<Int, FloorPlan>()
     internal var selectedEarlyPackId: String? = null
     internal val selectedEarlyGiftIds = linkedSetOf<String>()
 
-    // 5~10층 최대 6개 일괄 선택
+    // 6~10층 최대 5개 일괄 선택. 고른 순서가 층이다.
     internal val midSelections = linkedMapOf<String, MutableSet<String>>()
     internal var focusedMidPackId: String? = null
 
@@ -150,7 +150,7 @@ class RouteWizardActivity : AppCompatActivity() {
         for (fp in existing.floors.sortedBy { it.floor }) {
             when {
                 fp.floor <= earlyLast() -> earlyPlans[fp.floor] = fp
-                fp.floor in 5..10 -> if (midSelections.size < MAX_MID_PACKS && fp.packId.isNotBlank() && !midSelections.containsKey(fp.packId)) {
+                fp.floor in 6..10 -> if (midSelections.size < MAX_MID_PACKS && fp.packId.isNotBlank() && !midSelections.containsKey(fp.packId)) {
                     midSelections[fp.packId] = fp.giftIds.toMutableSet()
                 }
                 fp.floor in 11..15 -> if (extremeSelections.size < MAX_EXTREME_PACKS && fp.packId.isNotBlank() && !extremeSelections.containsKey(fp.packId)) {
@@ -187,7 +187,12 @@ class RouteWizardActivity : AppCompatActivity() {
     internal val isNormal get() = difficulty == Difficulty.NORMAL
 
     /** 층마다 하나씩 고르는 구간의 마지막 층. 노말은 5층까지가 전부다. */
-    internal fun earlyLast(): Int = if (isNormal) 5 else 4
+    /**
+     * 하나씩 고르는 마지막 층. 예전 하드는 4층까지였고 5층은 5~10층 묶음의 첫 번째였다.
+     * 묶음은 고른 순서대로 5층, 6층… 으로 저장됐으므로, 예전 루트를 열면 묶음에서
+     * 처음 고른 팩이 그대로 5층 팩이 된다.
+     */
+    internal fun earlyLast(): Int = 5
 
     internal fun lastStep(): Int = if (isNormal) 5 else STEP_EXTREME_POOL
 
@@ -277,7 +282,7 @@ class RouteWizardActivity : AppCompatActivity() {
             }
         }
 
-        var midFloor = 5
+        var midFloor = 6
         if (!isNormal) for ((packId, giftIds) in midSelections) {
             if (midFloor > 10) break
             if (!usedIds.add(packId)) continue
@@ -317,7 +322,7 @@ class RouteWizardActivity : AppCompatActivity() {
                 "관측 (${observedIds.size} / ${packRepository.getObservation().maxSelect})"
             currentStep == STEP_SKILLS -> "스킬 갯수"
             currentStep <= earlyLast() -> "${currentStep}층"
-            currentStep == STEP_MID_POOL -> "5~10층 (${midSelections.size} / $MAX_MID_PACKS)"
+            currentStep == STEP_MID_POOL -> "6~10층 (${midSelections.size} / $MAX_MID_PACKS)"
             else -> "11~15층 (${extremeSelections.size} / $MAX_EXTREME_PACKS)"
         }
     }
@@ -383,7 +388,7 @@ class RouteWizardActivity : AppCompatActivity() {
             }
             currentStep == STEP_MID_POOL -> {
                 val excluded = (1..earlyLast()).mapNotNull { earlyPlans[it]?.packId }.toSet()
-                all.filter { pack -> floorsOf(pack).any { it in 5..10 } && pack.packId !in excluded }
+                all.filter { pack -> floorsOf(pack).any { it in 6..10 } && pack.packId !in excluded }
             }
             else -> {
                 val excluded = (1..earlyLast()).mapNotNull { earlyPlans[it]?.packId }.toSet() + midSelections.keys
@@ -696,7 +701,7 @@ class RouteWizardActivity : AppCompatActivity() {
                     pack = pack,
                     poolMap = midSelections,
                     maxCount = MAX_MID_PACKS,
-                    label = "5~10층",
+                    label = "6~10층",
                     getFocused = { focusedMidPackId },
                     setFocused = { focusedMidPackId = it }
                 )
@@ -883,7 +888,7 @@ class RouteWizardActivity : AppCompatActivity() {
             // 고른 순서가 곧 층이다(저장할 때 이 순서로 5층, 6층… 을 붙인다).
             // 그 층에 나올 수 없는 팩이면 회색으로 표시한다.
             val pool = if (currentStep == STEP_MID_POOL) midSelections else extremeSelections
-            val floor = (if (currentStep == STEP_MID_POOL) 5 else 11) + pool.keys.indexOf(refs.packId)
+            val floor = (if (currentStep == STEP_MID_POOL) 6 else 11) + pool.keys.indexOf(refs.packId)
             val packFloors = packRepository.getPackById(refs.packId)?.let { floorsOf(it) }.orEmpty()
             val fits = packFloors.isEmpty() || floor in packFloors
             refs.badgeView.visibility = View.VISIBLE
