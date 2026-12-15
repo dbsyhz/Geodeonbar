@@ -1,7 +1,7 @@
 # OCR 입력 그림
 
-- 실행: https://github.com/dbsyhz/Geodeonbar/actions/runs/49449168061
-- 코드: fix/owned-plate-channel @ 99910f6
+- 실행: https://github.com/dbsyhz/Geodeonbar/actions/runs/49497422799
+- 코드: main @ bad8e08
 - 장면: 전부 · 범위: fail
 
 장면마다 폴더 하나. 그림은 OCR 에 실제로 넣은 것(잘라내고 흑백·대비 처리한 뒤).
