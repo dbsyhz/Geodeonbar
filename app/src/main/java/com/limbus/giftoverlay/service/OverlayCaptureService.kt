@@ -908,10 +908,8 @@ class OverlayCaptureService : Service() {
             val matchedSlots = result.visiblePackSlots.filter { it.packId in plannedPackIds }
             val matchedCenters = matchedSlots.map { it.centerXRatio }
 
-            // 왼쪽 위 빈자리에 루트에서 고른 팩 이름. 화면에 그 팩이 없어도 띄운다.
-            val labelIds = focusPackId?.let { listOf(it) }
-                ?: PackSelectPlan.labelPackIds(activePreset.floors, displayFloor, visitedPackIds)
-            val labelText = labelIds
+            // 왼쪽 위 빈자리에 그 층에 둔 팩 이름 하나. 화면에 그 팩이 없어도 띄운다.
+            val labelText = PackSelectPlan.labelPackIds(activePreset.floors, displayFloor, visitedPackIds)
                 .mapNotNull { repository.getPackById(it)?.packName }
                 .joinToString(" · ")
                 .ifBlank { null }

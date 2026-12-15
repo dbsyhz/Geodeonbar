@@ -32,9 +32,16 @@ class PackSelectPlanTest {
     }
 
     @Test
-    fun `이름은 이번 판에 이미 들어간 묶음 팩을 뺀다`() {
-        assertEquals(listOf("m1", "m3"), PackSelectPlan.labelPackIds(route, 7, setOf("a", "m2")))
-        assertEquals(emptyList<String>(), PackSelectPlan.labelPackIds(route, 8, setOf("m1", "m2", "m3")))
+    fun `이름은 그 층에 둔 팩 하나만`() {
+        assertEquals(listOf("m3"), PackSelectPlan.labelPackIds(route, 7, setOf("a", "m2")))
+        assertEquals(listOf("x2"), PackSelectPlan.labelPackIds(route, 12, emptySet()))
+        // 8층에는 둔 팩이 없다(묶음이 3개)
+        assertEquals(emptyList<String>(), PackSelectPlan.labelPackIds(route, 8, emptySet()))
+    }
+
+    @Test
+    fun `5층 이상에서 그 층 팩을 이미 골랐으면 띄우지 않는다`() {
+        assertEquals(emptyList<String>(), PackSelectPlan.labelPackIds(route, 6, setOf("m2")))
     }
 
     @Test

@@ -242,7 +242,7 @@ class GiftOverlayManager(
 
     /**
      * 테마팩 선택 화면 왼쪽 위 빈자리('테마팩 관측' 버튼과 제목 사이)에 루트에서 고른
-     * 팩 이름을 띄운다. 여럿이면 '·' 로 잇고 두 줄까지 글씨를 줄여 넣는다.
+     * 팩 이름을 띄운다. 이름이 길면 두 줄까지 글씨를 줄여 넣는다.
      * 색과 글꼴은 상점 스킬 띠와 같다. null 이나 빈 글자면 거둔다. 터치는 게임으로 넘긴다.
      */
     fun showPackLabel(text: String?) {
@@ -273,7 +273,7 @@ class GiftOverlayManager(
             setPadding(padH, padV, padH, padV)
             typeface = font ?: Typeface.DEFAULT_BOLD
             setTextColor(Color.parseColor("#FFF4CC"))
-            // 한 팩이면 띠 높이의 절반 크기, 여럿이면 두 줄까지 들어가게 줄인다
+            // 띠 높이의 절반 크기. 긴 이름은 두 줄까지 들어가게 줄인다
             val maxPx = (rect.height() * 0.50f).toInt().coerceAtLeast(2)
             val minPx = (rect.height() * 0.22f).toInt().coerceIn(1, maxPx - 1)
             setAutoSizeTextTypeUniformWithConfiguration(minPx, maxPx, 1, TypedValue.COMPLEX_UNIT_PX)

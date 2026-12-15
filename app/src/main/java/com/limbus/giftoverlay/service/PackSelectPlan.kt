@@ -43,12 +43,15 @@ object PackSelectPlan {
     }
 
     /**
-     * 왼쪽 위에 이름으로 띄울 팩. [plannedPackIds] 에서 이번 판 앞 층에 이미 들어간
-     * 팩([visited])을 뺀다. 1~4층은 층마다 정해져 있어 빼지 않는다.
+     * 왼쪽 위에 이름으로 띄울 팩. 그 층에 둔 팩 하나만이다(5~15층은 묶음에서 고른 순서가
+     * 층). 묶음 전체를 이으면 이름이 너무 길어진다. 5~15층에서 그 팩을 이번 판 앞 층에서
+     * 이미 골랐으면([visited]) 다시 나오지 않으므로 띄우지 않는다.
      */
     fun labelPackIds(floors: List<FloorPlan>, floor: Int?, visited: Collection<String>): List<String> {
-        val planned = plannedPackIds(floors, floor)
-        if (floor == null || floor <= 4) return planned
-        return planned.filter { it !in visited }
+        if (floor == null || floor !in 1..15) return emptyList()
+        val id = floors.firstOrNull { it.floor == floor && it.packId.isNotBlank() }?.packId
+            ?: return emptyList()
+        if (floor >= 5 && id in visited) return emptyList()
+        return listOf(id)
     }
 }
