@@ -172,9 +172,29 @@ def check_pack_order():
         fail("pack_registry.json 이 packs.json 순서와 다릅니다. python scripts/build_pack_registry.py 를 돌리세요")
 
 
+def check_gift_names():
+    """gift_names.json 이 build_gift_names.py 결과와 같아야 한다."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("bgn", Path(__file__).with_name("build_gift_names.py"))
+    bgn = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bgn)
+    path = ASSET_DIR / "gift_names.json"
+    doc = current(path) if path.exists() else None
+    if doc is None:
+        fail("gift_names.json 이 없습니다. python scripts/build_gift_names.py 를 돌리세요")
+        return
+    if doc.get("names") != bgn.build_names():
+        fail("gift_names.json 이 data/gift_names_ko.json·observation.json 과 다릅니다. "
+             "python scripts/build_gift_names.py 를 돌리세요")
+    old = previous(path)
+    if old and old.get("names") != doc.get("names") and doc.get("version", 0) <= old.get("version", 0):
+        fail("gift_names.json: 내용이 바뀌었는데 version 이 그대로입니다")
+
+
 def main():
     check_packs()
     check_pack_order()
+    check_gift_names()
     check_observation()
     check_asset_hashes()
     if errors:

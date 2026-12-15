@@ -378,6 +378,17 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     if (gift.id in exactIds) via += "·확정"
                     break
                 }
+                // 테마팩 고유 기프트가 아니면(공용·키워드 기프트) 기프트 전체에서 엄격하게 찾는다.
+                // 기록에 먹은 기프트를 전부 남기기 위해서다. 후보가 많아 그대로 같거나
+                // 한 글자만 다른 것이 하나뿐일 때만 받는다.
+                val any = repository.matchAnyGiftByName(text)
+                if (any != null) {
+                    foundIds.add(any.first.id)
+                    if (any.second) exactIds.add(any.first.id)
+                    via += (if (n == 0) "이름" else "이름(${n + 1}차)") + "(전체)"
+                    if (any.second) via += "·확정"
+                    break
+                }
             }
             val plateText = plateTries.joinToString(" / ") { it.replace("\n", " ").trim() }
 

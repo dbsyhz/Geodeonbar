@@ -135,6 +135,31 @@ object NameMatcher {
         return pool.takeIf { it.isNotEmpty() && it.size < packs.size }
     }
 
+    /**
+     * 엄격한 대조. 기호·공백을 뺀 글자가 이름(별칭)과 그대로 같으면 (기프트, true).
+     * 아니면 다섯 글자 이상인 이름 중 한 글자만 다른 것이 딱 하나일 때 (기프트, false).
+     * 여러 줄로 읽혔으면 줄을 이어 붙인 글자로 본다(이름판은 이름 하나뿐이다).
+     */
+    fun matchStrict(gifts: List<GiftData>, ocrText: String): Pair<GiftData, Boolean>? {
+        val read = normalize(ocrText.replace("\n", ""))
+        if (read.length < 2) return null
+        var near: GiftData? = null
+        var nearCount = 0
+        for (g in gifts) {
+            for (cand in (listOf(g.name) + g.aliases).map { normalize(it) }) {
+                if (cand.isEmpty()) continue
+                if (cand == read) return g to true
+                if (cand.length >= 5 && kotlin.math.abs(cand.length - read.length) <= 1 &&
+                    levenshtein(cand, read) <= 1
+                ) {
+                    if (near?.id != g.id) nearCount++
+                    near = g
+                }
+            }
+        }
+        return if (nearCount == 1 && near != null) near to false else null
+    }
+
     fun matchGiftIn(packs: List<PackData>, ocrText: String): GiftData? {
         val normFull = normalize(ocrText)
         val lines = ocrText.lines().map { normalize(it) }.filter { it.length >= 2 }

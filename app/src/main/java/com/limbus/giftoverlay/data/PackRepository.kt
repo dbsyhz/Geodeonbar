@@ -26,6 +26,10 @@ class PackRepository(private val context: Context) {
 
     companion object {
         private const val OBSERVATION_JSON = "observation.json"
+        /** 기프트 이름 전체 목록(게임 id → 이름). 테마팩 고유가 아닌 기프트도 기록하려고 쓴다. */
+        private const val GIFT_NAMES_JSON = "gift_names.json"
+        /** 테마팩 고유가 아닌 기프트의 기록용 id 앞머리. 'g9002' 처럼 게임 id 를 붙인다. */
+        const val COMMON_GIFT_PREFIX = "g"
         /** 표시용 기프트 아이콘 캐시 예산 (KB) */
         private const val ICON_CACHE_KB = 6 * 1024
         /** 팩 커버 캐시 예산 (KB). 위저드 그리드가 120장을 훑으므로 상한이 필요하다. */
@@ -94,6 +98,16 @@ class PackRepository(private val context: Context) {
     private val observationFile: File
         get() = File(dataDir, OBSERVATION_JSON)
 
+    private val giftNamesFile: File
+        get() = File(dataDir, GIFT_NAMES_JSON)
+
+    private data class GiftNames(val version: Int = 0, val names: Map<String, String> = emptyMap())
+
+    @Volatile private var giftNames: GiftNames = GiftNames()
+
+    /** 이름 대조 후보: 테마팩 기프트 전부 + 테마팩에 없는 기프트(g<게임 id>) */
+    @Volatile private var anyGiftCache: Triple<PackConfig, GiftNames, List<GiftData>>? = null
+
     private var observation: ObservationConfig = ObservationConfig()
     private var observationById: Map<String, ObservationGift> = emptyMap()
 
@@ -127,6 +141,7 @@ class PackRepository(private val context: Context) {
             jsonFile.writeText(assetRaw, Charsets.UTF_8)
         }
         copyAssetIfNewer(OBSERVATION_JSON, observationFile)
+        copyAssetIfNewer(GIFT_NAMES_JSON, giftNamesFile)
         return reload()
     }
 
@@ -166,8 +181,49 @@ class PackRepository(private val context: Context) {
         config = runCatching { gson.fromJson(raw, PackConfig::class.java) }
             .getOrNull() ?: PackConfig()
         loadObservation()
+        giftNames = runCatching {
+            gson.fromJson(giftNamesFile.readText(Charsets.UTF_8), GiftNames::class.java)
+        }.getOrNull() ?: GiftNames()
+        anyGiftCache = null
         return config
     }
+
+    /**
+     * 기록·대조용 기프트 전체. 같은 이름이 테마팩에 있으면 테마팩 id 를 쓴다(보유 표시와
+     * 어긋나지 않게). 없으면 'g<게임 id>' 이고 아이콘은 관측 아이콘 자리(egogift_<id>)다.
+     */
+    fun allGiftsForNameMatch(): List<GiftData> {
+        val cfg = config
+        val names = giftNames
+        // 데이터를 다시 읽으면 객체가 바뀐다. 내용 비교는 비싸므로 같은 객체인지만 본다.
+        anyGiftCache?.let { (c, n, v) -> if (c === cfg && n === names) return v }
+        val packGifts = cfg.packs.flatMap { it.gifts }.distinctBy { it.id }
+        val byName = packGifts.associateBy { NameMatcher.normalize(it.name) }
+        val common = names.names.mapNotNull { (gameId, name) ->
+            if (NameMatcher.normalize(name) in byName) null
+            else GiftData("$COMMON_GIFT_PREFIX$gameId", name, emptyList(), "icons/egogift_$gameId.png")
+        }
+        val list = packGifts + common
+        anyGiftCache = Triple(cfg, names, list)
+        return list
+    }
+
+    /** 기록에 적힌 id 로 기프트를 찾는다. 테마팩 기프트, 아니면 'g<게임 id>'. */
+    fun resolveGift(id: String): GiftData? {
+        config.packs.firstNotNullOfOrNull { p -> p.gifts.firstOrNull { it.id == id } }?.let { return it }
+        if (!id.startsWith(COMMON_GIFT_PREFIX)) return null
+        val gameId = id.removePrefix(COMMON_GIFT_PREFIX)
+        val name = giftNames.names[gameId] ?: observationById[gameId]?.name ?: return null
+        return GiftData(id, name, emptyList(), "icons/egogift_$gameId.png")
+    }
+
+    /**
+     * 테마팩 고유 기프트에서 못 찾은 이름판 글자를 기프트 전체에서 찾는다.
+     * 후보가 480개라 느슨하게 맞추면 엉뚱한 것이 걸린다. 그대로 같거나, 다섯 글자 이상에서
+     * 한 글자만 다르고 그런 후보가 하나뿐일 때만 받는다. 두 번째 값은 그대로 같은지.
+     */
+    fun matchAnyGiftByName(ocrText: String): Pair<GiftData, Boolean>? =
+        NameMatcher.matchStrict(allGiftsForNameMatch(), ocrText)
 
     fun getAllPacks(): List<PackData> = config.packs
 
@@ -250,7 +306,16 @@ class PackRepository(private val context: Context) {
             } else false
         } ?: false
 
-        if (isNewer || downloadedIcons > 0 || observationUpdated) {
+        // 기프트 이름 전체 목록. 새 기프트가 나오면 늘어난다.
+        val namesUpdated = GitHubClient.fetchRemoteText(baseUrl, GIFT_NAMES_JSON)?.let { raw ->
+            val remote = runCatching { gson.fromJson(raw, GiftNames::class.java) }.getOrNull()
+            if (remote != null && remote.names.isNotEmpty() && remote.version > giftNames.version) {
+                SafeFile.writeText(giftNamesFile, raw)
+                true
+            } else false
+        } ?: false
+
+        if (isNewer || downloadedIcons > 0 || observationUpdated || namesUpdated) {
             reload()
             return SyncResult(true, config.version, config.packs.size, downloadedIcons)
         }

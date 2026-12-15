@@ -331,18 +331,20 @@ class RecordDetailActivity : AppCompatActivity() {
 
             val gift = resolve?.invoke(giftId)
                 ?: pack?.gifts?.firstOrNull { it.id == giftId }
-                ?: packRepository.getAllPacks()
-                    .firstNotNullOfOrNull { p -> p.gifts.firstOrNull { it.id == giftId } }
+                ?: packRepository.resolveGift(giftId)
             if (gift != null) {
                 iv.contentDescription = gift.name
+                // 테마팩 고유가 아닌 기프트('g<게임 id>')는 아이콘이 저장소에 없을 수 있다.
+                val common = giftId.startsWith(PackRepository.COMMON_GIFT_PREFIX)
                 scope.launch {
                     // 관측 기프트 아이콘은 앱에 들어 있지 않고, 고르는 화면에서 본 것만
                     // 기기에 있다. 없으면 저장소에서 받는다.
                     val bmp = withContext(Dispatchers.IO) {
-                        if (resolve != null) packRepository.loadGiftIconRemoteOrCache(gift)
+                        if (resolve != null || common) packRepository.loadGiftIconRemoteOrCache(gift)
                         else packRepository.loadGiftIcon(gift)
                     }
                     if (bmp != null) iv.setImageBitmap(bmp)
+                    else iv.setImageDrawable(GiftNameDrawable(gift.name, density))
                 }
             }
         }
