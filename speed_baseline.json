@@ -1,0 +1,90 @@
+{
+ "kinds": {
+  "acquire": {
+   "ocr": 1.2,
+   "n": 32
+  },
+  "battle_setup": {
+   "ocr": 3,
+   "n": 1
+  },
+  "blessing": {
+   "ocr": 5,
+   "n": 4
+  },
+  "combat": {
+   "ocr": 6,
+   "n": 2
+  },
+  "deck": {
+   "ocr": 7,
+   "n": 5
+  },
+  "deck_in_run": {
+   "ocr": 8,
+   "n": 3
+  },
+  "event": {
+   "ocr": 3.6,
+   "n": 5
+  },
+  "event_reward": {
+   "ocr": 4,
+   "n": 1
+  },
+  "loading": {
+   "ocr": 3,
+   "n": 1
+  },
+  "map": {
+   "ocr": 4,
+   "n": 7
+  },
+  "node": {
+   "ocr": 3,
+   "n": 2
+  },
+  "observe": {
+   "ocr": 5,
+   "n": 2
+  },
+  "other": {
+   "ocr": 7,
+   "n": 2
+  },
+  "owned": {
+   "ocr": 2.7,
+   "n": 22
+  },
+  "owned_popup": {
+   "ocr": 7,
+   "n": 2
+  },
+  "pack_select": {
+   "ocr": 2.5,
+   "n": 8
+  },
+  "pack_tab": {
+   "ocr": 8,
+   "n": 3
+  },
+  "reward": {
+   "ocr": 2.2,
+   "n": 8
+  },
+  "run_clear": {
+   "ocr": 5,
+   "n": 3
+  },
+  "shop": {
+   "ocr": 6,
+   "n": 9
+  },
+  "shop_buy": {
+   "ocr": 6,
+   "n": 2
+  }
+ },
+ "one_read_pct": 82,
+ "note": "인식 성적표 속도 기준. 2026-12-15 main 511b91b. 바꾸기 전(0b4b21c^): 획득 OCR 3.5번, 한 번에 확정 0%"
+}
