@@ -31,8 +31,10 @@ Actions 는 사용자가 빌드해 달라고 할 때만 돌린다.
 생기지 않았을 때만 main 에 합친다. 사진 한 장 단위라 순서·시간 문제는 못 잡는다.
 
 고치는 동안은 `cases` 입력으로 그 장면만 돌린다(5장에 6분쯤). 합치기 전에는 전체를
-한 번 돌린다(1시간쯤). OCR 에 실제로 넣은 그림은 `ocr-dump` 브랜치에 실행마다 덮어
+한 번 돌린다(30분쯤). OCR 에 실제로 넣은 그림은 `ocr-dump` 브랜치에 실행마다 덮어
 올라간다(`dump`: fail 기본 / all / none). OCR 이 빈칸을 돌려주면 그 그림부터 본다.
+전처리를 바꿀 때는 `test=OcrExperimentTest` 로 같은 영역을 여러 방식으로 처리해 한
+번에 비교한다(`OcrExperimentTest.variants()`).
 
 ```
 gh workflow run recognition-test.yml --ref fix/<무엇> -f cases=048,067,101
