@@ -69,7 +69,7 @@ class RunRecordAdapter(
         holder.title.text = record.title
         holder.time.text = RunRecord.formatElapsed(record.elapsedMs)
 
-        val state = if (record.cleared) "클리어" else "중단됨"
+        val state = if (record.clearedByFloor()) "클리어" else "중단됨"
         holder.sub.text = "$state · 기프트 ${record.totalGiftCount()}개 · " +
             dateFormat.format(Date(record.startedAtEpochMs))
 

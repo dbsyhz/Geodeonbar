@@ -78,7 +78,7 @@ internal fun RouteWizardActivity.renderObservation() {
             }
             val tab = TextView(this).apply {
                 gravity = Gravity.CENTER
-                textSize = 14f
+                textSize = 12f
                 maxLines = 1
                 setPadding(0, 0, 0, 0)
                 layoutParams = lp
@@ -266,7 +266,7 @@ internal fun RouteWizardActivity.renderObservedStrip() {
     packRepository.getObservation().starlightCosts.getOrNull(observedIds.size - 1)?.let { cost ->
         strip.addView(TextView(this).apply {
             text = "별빛 $cost"
-            textSize = 14f
+            textSize = 12f
             typeface = runCatching { ResourcesCompat.getFont(this@renderObservedStrip, R.font.limbus_title) }
                 .getOrNull() ?: Typeface.DEFAULT
             setTextColor(Color.parseColor("#E6C07B"))

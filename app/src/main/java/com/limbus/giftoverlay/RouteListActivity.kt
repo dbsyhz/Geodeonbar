@@ -266,7 +266,7 @@ class RouteListActivity : AppCompatActivity() {
                 )
                 gravity = Gravity.CENTER
                 text = "하단 '루트 설정' 또는 가져오기로 프리셋을 구성해 보세요"
-                textSize = 16f
+                textSize = 14f
                 setTextColor(Color.parseColor("#8F7B5E"))
             }
             thumbsContainer.addView(emptyTv)
@@ -282,7 +282,7 @@ class RouteListActivity : AppCompatActivity() {
         val thumbW = ((available - gap * (colCount - 1)) / colCount).coerceAtMost(dp(54))
         val thumbH = thumbW * 4 / 3
         val withSuffix = thumbW >= dp(46)
-        val badgeSize = (13f * thumbW / dp(54).toFloat()).coerceAtLeast(9f)
+        val badgeSize = (11f * thumbW / dp(54).toFloat()).coerceAtLeast(8f)
 
         var row: LinearLayout? = null
         for ((idx, fp) in previewPlans.withIndex()) {
@@ -401,7 +401,7 @@ class RouteListActivity : AppCompatActivity() {
                 ellipsize = TextUtils.TruncateAt.END
             }
             val tvMeta = TextView(parent.context).apply {
-                textSize = 15.5f
+                textSize = 13.5f
                 setTextColor(Color.parseColor("#A68E68"))
             }
             middle.addView(tvTitle)
@@ -535,7 +535,7 @@ class RouteListActivity : AppCompatActivity() {
         val titleFont = runCatching { ResourcesCompat.getFont(this, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT
         return MaterialButton(this).apply {
             text = label
-            textSize = 18f
+            textSize = 16f
             typeface = titleFont
             setTextColor(Color.parseColor(if (isCrimson) "#FFF6E5" else "#E6D2AE"))
             insetTop = 0
@@ -561,7 +561,7 @@ class RouteListActivity : AppCompatActivity() {
 
         val msgTv = TextView(this).apply {
             text = "'$displayName' 루트를 초기화할까요?\n저장된 층별 테마팩과 에고기프트 설정이 모두 지워집니다."
-            textSize = 17f
+            textSize = 15f
             setTextColor(Color.parseColor("#D8C6A8"))
             setLineSpacing(dp(3).toFloat(), 1f)
             layoutParams = LinearLayout.LayoutParams(
@@ -615,7 +615,7 @@ class RouteListActivity : AppCompatActivity() {
             setHintTextColor(Color.parseColor("#7D6B52"))
             setText(slot.name.ifBlank { "루트 ${slot.slotIndex + 1}" })
             setTextColor(Color.parseColor("#F4E3C2"))
-            textSize = 20f
+            textSize = 18f
             setPadding(dp(14), dp(12), dp(14), dp(12))
             background = GradientDrawable().apply {
                 setColor(Color.parseColor("#0E0B0A"))
@@ -686,7 +686,7 @@ class RouteListActivity : AppCompatActivity() {
     private fun makeDifficultyTab(label: String): TextView = TextView(this).apply {
         text = label
         gravity = Gravity.CENTER
-        textSize = 16f
+        textSize = 14f
         LimbusButtonEffects.attachFlameEffectToView(this, dp(6).toFloat())
     }
 
@@ -778,7 +778,7 @@ class RouteListActivity : AppCompatActivity() {
             hint = "GDB3: · GDB2: · GDB1:"
             setHintTextColor(Color.parseColor("#7D6B52"))
             setTextColor(Color.parseColor("#F4E3C2"))
-            textSize = 15f
+            textSize = 13f
             // 긴 코드(GDB1 은 1,000자 가까이)를 붙여넣으면 칸이 한없이 늘어나 적용 버튼이
             // 화면 밖으로 밀려났다. 다섯 줄까지만 보이고 칸 안에서 스크롤한다.
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or

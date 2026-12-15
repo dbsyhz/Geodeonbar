@@ -94,8 +94,8 @@ class RecordDetailActivity : AppCompatActivity() {
         }
 
         titleView.text = record.title
-        timeView.text = RunRecord.formatElapsed(record.elapsedMs)
-        val state = if (record.cleared) "클리어" else "중단됨"
+        timeView.text = RunRecord.formatTotal(record.elapsedMs)
+        val state = if (record.clearedByFloor()) "클리어" else "중단됨"
         subView.text = "$state · " +
             SimpleDateFormat("yyyy년 M월 d일 HH:mm", Locale.KOREA)
                 .format(Date(record.startedAtEpochMs))
@@ -173,9 +173,9 @@ class RecordDetailActivity : AppCompatActivity() {
         if (lapMs != null) {
             header.addView(TextView(this).apply {
                 typeface = titleFont()
-                text = RunRecord.formatElapsed(lapMs)
+                text = RunRecord.formatLap(lapMs)
                 setTextColor(0xFFC9A96E.toInt())
-                textSize = 17f
+                textSize = 15f
             })
         }
         section.addView(header)
@@ -542,7 +542,7 @@ class RecordDetailActivity : AppCompatActivity() {
         typeface = bodyFont()
         this.text = text
         setTextColor(0xFF7A6A52.toInt())
-        textSize = 14.5f
+        textSize = 12.5f
     }
 
     private fun titleFont(): Typeface =

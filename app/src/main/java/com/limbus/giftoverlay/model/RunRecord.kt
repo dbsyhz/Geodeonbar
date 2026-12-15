@@ -55,6 +55,18 @@ data class RunRecord(
 
     fun totalGiftCount(): Int = floors.sumOf { it.giftIds.size }
 
+    /** 이 판이 끝난 층(기록된 가장 높은 층). 층이 하나도 없으면 null. */
+    fun lastFloor(): Int? = floors.maxOfOrNull { it.floor }
+
+    /**
+     * 끝난 층으로 정한 클리어 여부. 5층(노말·하드), 10층·15층(하드)에서 끝났으면 클리어,
+     * 그 밖(1~4, 6~9, 11~14층)에서 끝났으면 중단이다.
+     *
+     * 저장된 [cleared] 는 판이 끝나는 화면을 봤는지라서, 2층에서 나와도 클리어로
+     * 남는 경우가 있었다. 보여 줄 때는 이것을 쓴다. 옛 기록에도 그대로 맞는다.
+     */
+    fun clearedByFloor(): Boolean = lastFloor() in CLEAR_FLOORS
+
     /**
      * 층마다 머문 시간. 바로 다음 층에 들어선 시각과의 차이이고,
      * 마지막 층은 판이 끝난 시각까지다.
@@ -80,6 +92,28 @@ data class RunRecord(
     }
 
     companion object {
+        /** 여기서 끝나면 클리어인 층. 노말은 5층까지, 하드는 5·10·15층이 구간 끝이다. */
+        val CLEAR_FLOORS = setOf(5, 10, 15)
+
+        /** 층별 랩. 'LAP : MM:SS', 한 시간을 넘으면 'LAP : HH:MM:SS'. */
+        fun formatLap(lapMs: Long): String {
+            val total = (lapMs / 1000L).coerceAtLeast(0L)
+            val hours = total / 3600L
+            val minutes = (total % 3600L) / 60L
+            val seconds = total % 60L
+            return if (hours > 0L) {
+                "LAP : %02d:%02d:%02d".format(hours, minutes, seconds)
+            } else {
+                "LAP : %02d:%02d".format(minutes, seconds)
+            }
+        }
+
+        /** 총 소요시간. 언제나 HH:MM:SS. */
+        fun formatTotal(elapsedMs: Long): String {
+            val total = (elapsedMs / 1000L).coerceAtLeast(0L)
+            return "%02d:%02d:%02d".format(total / 3600L, (total % 3600L) / 60L, total % 60L)
+        }
+
         /** 한 시간을 넘으면 H:MM:SS, 아니면 MM:SS. */
         fun formatElapsed(elapsedMs: Long): String {
             val total = (elapsedMs / 1000L).coerceAtLeast(0L)

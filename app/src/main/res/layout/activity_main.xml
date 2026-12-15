@@ -328,7 +328,7 @@
                     app:fontFamily="@font/limbus_title"
                     android:text="기록 없음"
                     android:textColor="#9C8A6E"
-                    android:textSize="19sp"
+                    android:textSize="17sp"
                     android:visibility="gone" />
             </FrameLayout>
         </LinearLayout>

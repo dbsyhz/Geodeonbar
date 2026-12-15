@@ -60,15 +60,31 @@
                         android:textColor="#F4DAA2"
                         android:textSize="22.5sp" />
 
-                    <TextView
-                        android:id="@+id/tvDetailTime"
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/limbus_title"
-                        app:fontFamily="@font/limbus_title"
-                        android:text="00:00"
-                        android:textColor="#F7D070"
-                        android:textSize="27sp" />
+                        android:gravity="end"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/limbus_title"
+                            app:fontFamily="@font/limbus_title"
+                            android:text="총 소요시간"
+                            android:textColor="#9C8A6E"
+                            android:textSize="11.5sp" />
+
+                        <TextView
+                            android:id="@+id/tvDetailTime"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/limbus_title"
+                            app:fontFamily="@font/limbus_title"
+                            android:text="00:00:00"
+                            android:textColor="#F7D070"
+                            android:textSize="27sp" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <TextView
@@ -79,7 +95,7 @@
                     android:fontFamily="@font/limbus_title"
                     app:fontFamily="@font/limbus_title"
                     android:textColor="#9C8A6E"
-                    android:textSize="13.5sp" />
+                    android:textSize="11.5sp" />
             </LinearLayout>
 
             <LinearLayout

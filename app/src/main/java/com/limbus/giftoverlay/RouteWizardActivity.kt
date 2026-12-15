@@ -561,7 +561,7 @@ class RouteWizardActivity : AppCompatActivity() {
                 val m = dp(3)
                 setMargins(m, m, m, m)
             }
-            textSize = 14f
+            textSize = 12f
             typeface = runCatching { ResourcesCompat.getFont(this@RouteWizardActivity, R.font.limbus_title) }.getOrNull() ?: Typeface.DEFAULT
             setTextColor(Color.parseColor("#FFF6E5"))
             setPadding(dp(4), dp(1), dp(4), dp(1))
@@ -585,7 +585,7 @@ class RouteWizardActivity : AppCompatActivity() {
 
         val labelView = TextView(this).apply {
             text = pack.packName
-            textSize = 14f
+            textSize = 12f
             minLines = 2
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
@@ -812,7 +812,7 @@ class RouteWizardActivity : AppCompatActivity() {
             val minF = fl.minOrNull() ?: currentStep
             val maxF = fl.maxOrNull() ?: currentStep
             text = if (minF == maxF) "${minF}F" else "${minF}-${maxF}F"
-            textSize = 17f
+            textSize = 15f
             setTypeface(null, Typeface.NORMAL)
             setTextColor(Color.parseColor("#88D4AF6A"))
             setPadding(dp(7), dp(3), dp(7), dp(3))
