@@ -371,7 +371,12 @@ object ScreenLayoutCalculator {
         /** 이벤트 결과 보상 카드의 빨간 이름판. 픽셀 검사용이라 OCR 하지 않는다. */
         val eventRewardPlate: Rect,
         /** 이벤트 결과 보상 카드의 제목줄과 이름판. '기프트 ○○ 획득!' 이 들어 있다. */
-        val eventRewardCard: Rect
+        val eventRewardCard: Rect,
+        /**
+         * 이벤트 화면 왼쪽 이야기 글. 판정 결과 화면은 보상 카드 없이 여기에만
+         * 'E.G.O 기프트 ○○ 획득!' 을 적는다.
+         */
+        val eventStory: Rect
     )
 
     fun getSafeMetrics(context: Context): SafeMetrics {
@@ -662,7 +667,11 @@ object ScreenLayoutCalculator {
             // 이벤트 결과 화면의 보상 카드. 우측 패널에 'E.G.O 기프트 ○○ 획득!' 과
             // 빨간 이름판이 같이 뜬다. 1080p 실측: 제목줄 y≈465, 이름판 x 1630~1895 y 528~582.
             eventRewardPlate = clampRect(cx + refW * 0.235f, h * 0.485f, cx + refW * 0.382f, h * 0.542f),
-            eventRewardCard = clampRect(cx + refW * 0.065f, h * 0.400f, cx + refW * 0.415f, h * 0.555f)
+            eventRewardCard = clampRect(cx + refW * 0.065f, h * 0.400f, cx + refW * 0.415f, h * 0.555f),
+            // 이벤트 왼쪽 이야기 창의 글. 창은 화면 왼쪽에 붙고 가운데 조금 못 미쳐 끝난다.
+            // 2340x1080 실측: 글 x 140~1150, 판정 결과의 'E.G.O 기프트 ○○ 획득!' 줄 y≈515,
+            // 이야기 글 y 490~800. 맨 아래 줄까지 들어오게 잡는다.
+            eventStory = clampRect(leftAnchor + h * 0.10f, h * 0.42f, cx, h * 0.76f)
         )
     }
 }

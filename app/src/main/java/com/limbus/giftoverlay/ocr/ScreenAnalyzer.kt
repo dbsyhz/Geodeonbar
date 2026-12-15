@@ -557,7 +557,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         //      위 팩 선택 ROI 가 같은 가로 띠를 이미 덮으므로 OCR 을 더 돌리지 않는다.
         //      (victoryHeader 의 붉은/금색 강조 필터로는 브라스 바까지 함께 흰색으로 날아가 읽히지 않는다)
         if (skipObsCheck && packHeaderText.contains("선택지")) {
-            return eventSceneResult(frame, rois, currentPackId, currentFloor, difficulty)
+            return eventSceneResult(frame, rois, currentPackId, currentFloor, difficulty, frameMoving)
         }
 
         // 4) 화면 우하단 버튼 영역 한 번으로 '노드 입장'과 '전투 배치'를 함께 가른다.
@@ -578,9 +578,10 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     debugSummary = "로딩 화면"
                 )
             }
-            // 이벤트·연출 화면: 같은 자리에 'SKIP' 버튼이 크게 뜬다
-            if (enterText.contains("SKIP", ignoreCase = true)) {
-                return eventSceneResult(frame, rois, currentPackId, currentFloor, difficulty)
+            // 이벤트·연출 화면: 같은 자리에 'SKIP' 버튼이 크게 뜬다.
+            // 판정을 굴린 뒤 결과 화면은 SKIP 대신 '돌아가기' 다(048, 124).
+            if (enterText.contains("SKIP", ignoreCase = true) || enterText.contains("돌아가기")) {
+                return eventSceneResult(frame, rois, currentPackId, currentFloor, difficulty, frameMoving)
             }
             if (enterText.contains("입장")) {
                 return DetectionResult(
@@ -1171,14 +1172,15 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         rois: ScreenLayoutCalculator.OcrRois,
         currentPackId: String?,
         currentFloor: Int?,
-        difficulty: Difficulty
+        difficulty: Difficulty,
+        frameMoving: Boolean
     ): DetectionResult {
         if (!hasRewardPlate(frame, rois.eventRewardPlate)) {
-            return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트/연출 화면")
+            return storyGiftResult(frame, rois, currentPackId, currentFloor, difficulty, frameMoving)
         }
         val cardText = recognizeRect(frame, rois.eventRewardCard, boostContrast = true)
         if (!cardText.contains("획득")) {
-            return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트/연출 화면")
+            return storyGiftResult(frame, rois, currentPackId, currentFloor, difficulty, frameMoving)
         }
         repository.matchGiftFromOcr(cardText, currentPackId, currentFloor, difficulty)?.let { gift ->
             return DetectionResult(
@@ -1202,6 +1204,42 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             )
         }
         return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트 보상: 이름 인식 실패 '${cardText.replace("\n", "/").take(80)}'")
+    }
+
+    /**
+     * 보상 카드가 없는 이벤트 화면. 판정을 굴린 뒤에는 오른쪽에 판정 결과만 뜨고, 기프트는
+     * 왼쪽 이야기 글에 'E.G.O 기프트 ○○ 획득!' 한 줄로만 나온다(048, 124, 126).
+     *
+     * 이벤트 화면마다 OCR 이 한 번 늘어나므로 글자가 흘러나오는 중(화면이 움직이는 중)에는
+     * 읽지 않는다. 멈춘 화면에서 읽어도 대사가 넘어갈 때마다 한 번이다. 이름은 테마팩
+     * 기프트에서 먼저, 없으면 전체 기프트에서 찾는다. 이야기 글에서 이 문장 꼴은 획득
+     * 알림에만 나온다.
+     */
+    private suspend fun storyGiftResult(
+        frame: Bitmap,
+        rois: ScreenLayoutCalculator.OcrRois,
+        currentPackId: String?,
+        currentFloor: Int?,
+        difficulty: Difficulty,
+        frameMoving: Boolean
+    ): DetectionResult {
+        if (frameMoving) {
+            return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트/연출 화면")
+        }
+        val story = recognizeRect(frame, rois.eventStory, boostContrast = true)
+        val name = EVENT_GIFT_NAME.find(story.replace("\n", " "))?.groupValues?.get(1)
+            ?: return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트/연출 화면")
+        val gift = repository.matchGiftFromOcr(name, currentPackId, currentFloor, difficulty)
+            ?: repository.matchAnyGiftByName(name)?.first
+            ?: return DetectionResult(
+                screen = ScreenKind.EVENT_SCENE,
+                debugSummary = "이벤트 글 획득: 이름 인식 실패 '${name.take(40)}'"
+            )
+        return DetectionResult(
+            screen = ScreenKind.EVENT_SCENE,
+            newlyAcquiredGiftIds = setOf(gift.id),
+            debugSummary = "이벤트 글 획득: ${gift.name}"
+        )
     }
 
     /**
