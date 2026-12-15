@@ -322,8 +322,8 @@ class RouteWizardActivity : AppCompatActivity() {
                 "관측 (${observedIds.size} / ${packRepository.getObservation().maxSelect})"
             currentStep == STEP_SKILLS -> "스킬 갯수"
             currentStep <= earlyLast() -> "${currentStep}층"
-            currentStep == STEP_MID_POOL -> "6~10층 (${midSelections.size} / $MAX_MID_PACKS)"
-            else -> "11~15층 (${extremeSelections.size} / $MAX_EXTREME_PACKS)"
+            currentStep == STEP_MID_POOL -> "평행중첩"
+            else -> "익스트림"
         }
     }
 
