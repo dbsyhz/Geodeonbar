@@ -27,8 +27,17 @@ Actions 는 사용자가 빌드해 달라고 할 때만 돌린다.
 
 **인식을 바꿀 때만 짧은 브랜치를 쓴다.** `ocr/`, `NameMatcher`, `IconMatcher`,
 `ScreenLayoutCalculator` 를 고치면 `fix/<무엇>` 브랜치에 올리고 인식 성적표
-(`Recognition Test`, 30분쯤)를 돌린다. 숫자가 같거나 나아지고 틀린 장면이 새로
+(`Recognition Test`)를 돌린다. 숫자가 같거나 나아지고 틀린 장면이 새로
 생기지 않았을 때만 main 에 합친다. 사진 한 장 단위라 순서·시간 문제는 못 잡는다.
+
+고치는 동안은 `cases` 입력으로 그 장면만 돌린다(5장에 6분쯤). 합치기 전에는 전체를
+한 번 돌린다(1시간쯤). OCR 에 실제로 넣은 그림은 `ocr-dump` 브랜치에 실행마다 덮어
+올라간다(`dump`: fail 기본 / all / none). OCR 이 빈칸을 돌려주면 그 그림부터 본다.
+
+```
+gh workflow run recognition-test.yml --ref fix/<무엇> -f cases=048,067,101
+git clone --depth 1 -b ocr-dump https://github.com/dbsyhz/Geodeonbar.git ocrdump
+```
 
 **상태 판단은 테스트로 고정한다.** 층·팩·보유·오버레이 표시·난이도 규칙은
 `service/RunTracker.kt`, 기록 층 배치는 `data/GiftPlacement.kt` 에 있다. 고치면
