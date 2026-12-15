@@ -26,6 +26,23 @@ object PackSelectPlan {
     }
 
     /**
+     * 5~15층에서 이 층에 둔 팩. 루트 마법사가 묶음에서 고른 순서대로 5층, 6층… 을 붙여
+     * 저장하므로 그 순서가 곧 추천 층이다. 게임은 팩을 무작위로 띄우니 꼭 지켜지지는
+     * 않는다. 화면에 있고 이번 판에 아직 안 들어갔을 때만 이 팩 하나로 좁힌다.
+     * 1~4층은 원래 층마다 한 팩이라 null.
+     */
+    fun focusPackId(
+        floors: List<FloorPlan>,
+        floor: Int?,
+        visible: Collection<String>,
+        visited: Collection<String>
+    ): String? {
+        if (floor == null || floor !in 5..15) return null
+        val id = floors.firstOrNull { it.floor == floor && it.packId.isNotBlank() }?.packId ?: return null
+        return id.takeIf { it in visible && it !in visited }
+    }
+
+    /**
      * 왼쪽 위에 이름으로 띄울 팩. [plannedPackIds] 에서 이번 판 앞 층에 이미 들어간
      * 팩([visited])을 뺀다. 1~4층은 층마다 정해져 있어 빼지 않는다.
      */

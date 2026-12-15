@@ -38,6 +38,24 @@ class PackSelectPlanTest {
     }
 
     @Test
+    fun `그 층 팩이 화면에 있으면 그 팩 하나로 좁힌다`() {
+        assertEquals("m2", PackSelectPlan.focusPackId(route, 6, listOf("m1", "m2", "q"), setOf("m1")))
+        assertEquals("x1", PackSelectPlan.focusPackId(route, 11, listOf("x1"), emptySet()))
+    }
+
+    @Test
+    fun `그 층 팩이 없거나 이미 들어갔으면 좁히지 않는다`() {
+        // 7층 팩 m3 가 안 떴다
+        assertEquals(null, PackSelectPlan.focusPackId(route, 7, listOf("m1", "m2"), emptySet()))
+        // 6층 팩 m2 를 5층에서 이미 골랐다
+        assertEquals(null, PackSelectPlan.focusPackId(route, 6, listOf("m2"), setOf("m2")))
+        // 8층에는 둔 팩이 없다(묶음이 3개)
+        assertEquals(null, PackSelectPlan.focusPackId(route, 8, listOf("m1"), emptySet()))
+        // 1~4층은 원래 한 팩
+        assertEquals(null, PackSelectPlan.focusPackId(route, 2, listOf("b"), emptySet()))
+    }
+
+    @Test
     fun `1~4층 이름은 들어간 적 있어도 그대로`() {
         assertEquals(listOf("b"), PackSelectPlan.labelPackIds(route, 2, setOf("b")))
     }

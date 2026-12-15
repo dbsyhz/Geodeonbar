@@ -114,6 +114,12 @@ class RouteWizardActivity : AppCompatActivity() {
 
     // 11~15층 최대 5개 일괄 선택
     internal val extremeSelections = linkedMapOf<String, MutableSet<String>>()
+
+    /**
+     * 5~15층 묶음에서 뺀 팩의 기프트 선택. 순서를 바꾸려고 뺐다가 다시 고르면 되살린다.
+     * 마법사를 닫으면 버린다.
+     */
+    internal val removedPoolGifts = mutableMapOf<String, Set<String>>()
     internal var focusedExtremePackId: String? = null
 
     internal val currentPackCards = mutableListOf<PackCardRefs>()
@@ -761,12 +767,13 @@ class RouteWizardActivity : AppCompatActivity() {
             }
             val packGiftIds = pack.gifts.map { it.id }.toSet()
             val inherited = collectAllSelectedGiftIds(excludePackId = pack.packId).intersect(packGiftIds)
-            poolMap[pack.packId] = inherited.toMutableSet()
+            val restored = removedPoolGifts.remove(pack.packId).orEmpty().intersect(packGiftIds)
+            poolMap[pack.packId] = (inherited + restored).toMutableSet()
             setFocused(pack.packId)
         } else if (getFocused() != pack.packId && pack.gifts.isNotEmpty()) {
             setFocused(pack.packId)
         } else {
-            poolMap.remove(pack.packId)
+            poolMap.remove(pack.packId)?.let { removedPoolGifts[pack.packId] = it.toSet() }
             setFocused(poolMap.keys.lastOrNull())
         }
         updateStepHeader()
@@ -873,8 +880,24 @@ class RouteWizardActivity : AppCompatActivity() {
         refs.selectOverlay.visibility = if (isSelected) View.VISIBLE else View.GONE
 
         if (isSelected && !isNormal && currentStep >= STEP_MID_POOL) {
+            // 고른 순서가 곧 층이다(저장할 때 이 순서로 5층, 6층… 을 붙인다).
+            // 그 층에 나올 수 없는 팩이면 회색으로 표시한다.
+            val pool = if (currentStep == STEP_MID_POOL) midSelections else extremeSelections
+            val floor = (if (currentStep == STEP_MID_POOL) 5 else 11) + pool.keys.indexOf(refs.packId)
+            val packFloors = packRepository.getPackById(refs.packId)?.let { floorsOf(it) }.orEmpty()
+            val fits = packFloors.isEmpty() || floor in packFloors
             refs.badgeView.visibility = View.VISIBLE
-            refs.badgeView.text = if (giftCount > 0) "✓ $giftCount" else "✓"
+            refs.badgeView.text = if (giftCount > 0) "${floor}층 · $giftCount" else "${floor}층"
+            refs.badgeView.background = GradientDrawable().apply {
+                setColor(Color.parseColor(if (fits) "#CC8A1C21" else "#CC3A3A3A"))
+                setStroke(dp(1), Color.parseColor(if (fits) "#F0C878" else "#8C8C8C"))
+                cornerRadius = dp(4).toFloat()
+            }
+            refs.badgeView.paintFlags = if (fits) {
+                refs.badgeView.paintFlags and android.graphics.Paint.STRIKE_THRU_TEXT_FLAG.inv()
+            } else {
+                refs.badgeView.paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
+            }
         } else {
             refs.badgeView.visibility = View.GONE
         }

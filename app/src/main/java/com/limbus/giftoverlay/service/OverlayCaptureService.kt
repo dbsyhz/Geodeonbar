@@ -894,16 +894,24 @@ class OverlayCaptureService : Service() {
                 attachPendingDeckGrid()
                 updateNotification("1층 진입")
             }
-            val plannedPackIds = PackSelectPlan.plannedPackIds(activePreset.floors, displayFloor).toSet()
+            // 이번 판 앞 층에서 이미 들어간 팩
+            val visitedPackIds = displayFloor?.let { f ->
+                activeRecord?.floors?.filter { it.floor < f }?.mapNotNull { it.packId }
+            }.orEmpty()
+            // 5~15층은 고른 순서가 추천 층이다. 그 층 팩이 화면에 있으면 그 팩 하나만
+            // 테두리와 이름으로 보이고, 없거나 이미 들어갔으면 묶음 전체로 돌아간다.
+            val focusPackId = PackSelectPlan.focusPackId(
+                activePreset.floors, displayFloor, result.visiblePackSlots.map { it.packId }, visitedPackIds
+            )
+            val plannedPackIds = focusPackId?.let { setOf(it) }
+                ?: PackSelectPlan.plannedPackIds(activePreset.floors, displayFloor).toSet()
             val matchedSlots = result.visiblePackSlots.filter { it.packId in plannedPackIds }
             val matchedCenters = matchedSlots.map { it.centerXRatio }
 
             // 왼쪽 위 빈자리에 루트에서 고른 팩 이름. 화면에 그 팩이 없어도 띄운다.
-            // 5~15층 묶음은 이번 판 앞 층에서 이미 들어간 팩을 뺀다.
-            val visitedPackIds = displayFloor?.let { f ->
-                activeRecord?.floors?.filter { it.floor < f }?.mapNotNull { it.packId }
-            }.orEmpty()
-            val labelText = PackSelectPlan.labelPackIds(activePreset.floors, displayFloor, visitedPackIds)
+            val labelIds = focusPackId?.let { listOf(it) }
+                ?: PackSelectPlan.labelPackIds(activePreset.floors, displayFloor, visitedPackIds)
+            val labelText = labelIds
                 .mapNotNull { repository.getPackById(it)?.packName }
                 .joinToString(" · ")
                 .ifBlank { null }
