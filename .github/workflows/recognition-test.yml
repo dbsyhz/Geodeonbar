@@ -20,6 +20,12 @@ on:
         default: fail
         type: choice
         options: [fail, all, none]
+      test:
+        description: '돌릴 시험 (OcrExperimentTest 는 전처리 비교 실험)'
+        required: false
+        default: RecognitionReportTest
+        type: choice
+        options: [RecognitionReportTest, OcrExperimentTest]
 
 permissions:
   contents: write
@@ -76,10 +82,12 @@ jobs:
         env:
           IN_CASES: ${{ inputs.cases }}
           IN_DUMP: ${{ inputs.dump }}
+          IN_TEST: ${{ inputs.test }}
         run: |
           cases=$(printf '%s' "$IN_CASES" | tr -s ' ,' ',' | sed 's/^,//; s/,$//' | tr -cd '0-9A-Za-z_,.-')
           echo "CASES=$cases" >> "$GITHUB_ENV"
           echo "DUMP=${IN_DUMP:-fail}" >> "$GITHUB_ENV"
+          echo "TEST_CLASS=$(printf '%s' "${IN_TEST:-RecognitionReportTest}" | tr -cd 'A-Za-z')" >> "$GITHUB_ENV"
           echo "장면: ${cases:-전부} · 그림 저장: ${IN_DUMP:-fail}"
 
       - name: Enable KVM
@@ -101,7 +109,7 @@ jobs:
           script: |
             adb logcat -G 8M || true
             adb logcat -c || true
-            gradle connectedDebugAndroidTest --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=com.limbus.giftoverlay.RecognitionReportTest -Pandroid.testInstrumentationRunnerArguments.dump="$DUMP" ${CASES:+-Pandroid.testInstrumentationRunnerArguments.cases="$CASES"} || touch test-failed
+            gradle connectedDebugAndroidTest --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=com.limbus.giftoverlay.$TEST_CLASS -Pandroid.testInstrumentationRunnerArguments.dump="$DUMP" ${CASES:+-Pandroid.testInstrumentationRunnerArguments.cases="$CASES"} || touch test-failed
             adb logcat -d -v raw -s GDB_REPORT:I > recognition-report.md || true
             adb pull /sdcard/Android/data/com.limbus.giftoverlay/files/recognition-report/ocr ocr-dump || echo "OCR 입력 그림 없음" 
 
