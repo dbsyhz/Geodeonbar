@@ -1100,17 +1100,74 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         if (!cardText.contains("획득")) {
             return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트/연출 화면")
         }
-        val gift = repository.matchGiftFromOcr(cardText, currentPackId, currentFloor, difficulty)
-            ?: return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트 보상: 이름 인식 실패")
-        return DetectionResult(
-            screen = ScreenKind.EVENT_SCENE,
-            newlyAcquiredGiftIds = setOf(gift.id),
-            debugSummary = "이벤트 보상 획득: ${gift.name}"
-        )
+        repository.matchGiftFromOcr(cardText, currentPackId, currentFloor, difficulty)?.let { gift ->
+            return DetectionResult(
+                screen = ScreenKind.EVENT_SCENE,
+                newlyAcquiredGiftIds = setOf(gift.id),
+                debugSummary = "이벤트 보상 획득: ${gift.name}"
+            )
+        }
+        // 테마팩 고유가 아닌 기프트. 카드에는 설명 문단까지 있어 통째로는 못 맞추므로
+        // 'E.G.O 기프트 <이름> 획득!' 줄에서 이름만 떼고, 이름판 줄도 한 줄씩 본다.
+        val candidates = buildList {
+            EVENT_GIFT_NAME.find(cardText.replace("\n", " "))?.groupValues?.get(1)?.let { add(it) }
+            addAll(cardText.lines())
+        }
+        for (t in candidates) {
+            val any = repository.matchAnyGiftByName(t) ?: continue
+            return DetectionResult(
+                screen = ScreenKind.EVENT_SCENE,
+                newlyAcquiredGiftIds = setOf(any.first.id),
+                debugSummary = "이벤트 보상 획득: ${any.first.name} (전체)"
+            )
+        }
+        return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트 보상: 이름 인식 실패 '${cardText.replace("\n", "/").take(80)}'")
     }
 
-    /** 보상 카드의 빨간 이름판이 있는지 픽셀로만 본다. */
-    private fun hasRewardPlate(frame: Bitmap, rect: Rect): Boolean {
+    /**
+     * 보상 카드의 이름판이 있는지 픽셀로만 본다.
+     *
+     * 예전에는 빨간 판만 봤다. 그런데 이름판 색은 기프트마다 다르다(획득 팝업 사진:
+     * 하늘·연두·주황·노랑·보라·빨강). 빨강이 아니면 이벤트 보상을 아예 안 읽었다.
+     * 이제 한 색이 차지하는 비율을 본다. 실측: 보상 화면 0.45, 다른 화면 최대 0.37.
+     * 이벤트 화면으로 판정된 뒤에만 부르므로 이 값만으로 거르지 않고 OCR 로 '획득' 을 확인한다.
+     */
+    private fun hasRewardPlate(frame: Bitmap, rect: Rect): Boolean =
+        hasRedRewardPlate(frame, rect) || dominantHueFraction(frame, rect) >= EVENT_PLATE_MIN
+
+    /** 한 색(색상 ±12/255)이 차지하는 비율. 채도·밝기가 낮은 픽셀은 분모에만 든다. */
+    private fun dominantHueFraction(frame: Bitmap, rect: Rect): Float {
+        val step = 3
+        val w = rect.width()
+        if (w < step || rect.height() < step) return 0f
+        val row = IntArray(w)
+        val hist = IntArray(32)
+        val hues = ArrayList<Int>()
+        var total = 0
+        var y = rect.top
+        while (y < rect.bottom) {
+            frame.getPixels(row, 0, w, rect.left, y, w, 1)
+            var x = 0
+            while (x < w) {
+                total++
+                val hue = saturatedHue(row[x])
+                if (hue >= 0) {
+                    hist[hue / 8]++
+                    hues.add(hue)
+                }
+                x += step
+            }
+            y += step
+        }
+        if (total == 0) return 0f
+        var best = 0
+        for (i in 1 until 32) if (hist[i] > hist[best]) best = i
+        val center = best * 8 + 4
+        val near = hues.count { (Math.floorMod(it - center + 128, 256) - 128) in -12..12 }
+        return near.toFloat() / total
+    }
+
+    private fun hasRedRewardPlate(frame: Bitmap, rect: Rect): Boolean {
         val w = rect.width()
         val h = rect.height()
         if (w <= 0 || h <= 0) return false
@@ -1178,6 +1235,10 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         const val POPUP_PLATE_MIN = 0.50f
         const val POPUP_PLATE_PARTIAL_MIN = 0.15f
         const val POPUP_TITLE_BROWN_MIN = 0.45f
+        /** 이벤트 보상 카드 이름판(아무 색)의 한 색 비율 하한 */
+        const val EVENT_PLATE_MIN = 0.30f
+        /** 'E.G.O 기프트 <이름> 획득!' 에서 이름. '기프드' 처럼 끝 글자가 틀리게 읽히곤 한다. */
+        val EVENT_GIFT_NAME = Regex("기프[트드르]\\s*(.+?)\\s*획득")
         /** 이 색상 범위(노랑 36 ~ 연두 60)의 이름판은 파랑 성분부터 읽는다 */
         const val BRIGHT_PLATE_HUE_MIN = 28
         const val BRIGHT_PLATE_HUE_MAX = 80
