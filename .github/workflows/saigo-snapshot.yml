@@ -1,0 +1,55 @@
+name: Saigo Snapshot
+
+# 한국 도감 사이트의 기프트·테마팩 표와 그림을 받아 saigo-snapshot 브랜치에 올린다.
+# 손으로 누를 때만 돈다(예약·푸시 실행 없음). 앱 데이터는 바꾸지 않는다.
+# 받은 것을 보고 앱에 넣을지는 사람이 정한다. summary.md 에 앱과 다른 점이 있다.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Pillow
+        run: pip install pillow
+
+      - name: Fetch
+        run: python scripts/fetch_saigo.py "$RUNNER_TEMP/snap"
+
+      - name: Publish to saigo-snapshot branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          src="$RUNNER_TEMP/snap"
+          dst="$RUNNER_TEMP/snap-branch"
+          rm -rf "$dst" && mkdir -p "$dst" && cd "$dst"
+          git init -q
+          git config user.name "dbsyhz"
+          git config user.email "120664939+dbsyhz@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          if git fetch -q --depth 1 origin saigo-snapshot; then
+            git checkout -q -b saigo-snapshot FETCH_HEAD
+            git rm -rq --ignore-unmatch .
+          else
+            git checkout -q --orphan saigo-snapshot
+          fi
+          cp -r "$src"/. .
+          git add -A
+          if git diff --cached --quiet; then
+            echo "바뀐 것 없음" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git commit -q -m "도감 사이트 받은 것: run ${{ github.run_id }}"
+          git push -q origin saigo-snapshot
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
