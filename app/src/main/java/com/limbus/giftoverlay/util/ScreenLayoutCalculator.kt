@@ -186,6 +186,27 @@ object ScreenLayoutCalculator {
     /** 첫 초상화 칸의 왼쪽 끝(높이 비율). (182 - 70) / 1080 */
     private const val SHOP_SINNER_FIRST_LEFT = 0.1037f
 
+    /**
+     * 테마팩 선택 화면 왼쪽 위, '테마팩 관측' 버튼과 'N층 테마팩 선택' 제목 사이의 빈자리.
+     * 루트에서 고른 팩 이름을 띄운다.
+     *
+     * 2340x1080 실측: 관측 버튼 오른쪽 끝 x≈465, 제목 왼쪽 끝 x≈985(가운데 정렬),
+     * 버튼 줄 y 45~115. 그 사이 x 502~943 을 쓴다. 왼쪽은 상점 수감자 띠처럼 화면
+     * 왼쪽 끝에서 잰다. 폴드(2184x1968) 실측: 버튼 줄은 위에 붙고(+0) 제목만 가운데로
+     * 내려가므로 버튼 줄에 맞춘다. 가로는 UI 높이 배율 그대로 줄어든다.
+     */
+    fun packRouteLabelRect(width: Int, height: Int): Rect {
+        val f = landscapeFrame(width, height)
+        val h = f.h
+        val cx = f.width / 2f
+        return Rect(
+            (h * 0.465f).roundToInt(),
+            (h * 0.042f).roundToInt(),
+            (cx - h * 0.21f).roundToInt(),
+            (h * 0.106f).roundToInt()
+        )
+    }
+
     /** 칸 하나를 덮는 사각형. 가로는 격자 간격 그대로, 세로는 실측 비율. */
     fun packRectAt(centerXRatio: Float, width: Int, height: Int): Rect {
         val f = GameFrame(width, height)

@@ -1,0 +1,44 @@
+package com.limbus.giftoverlay.service
+
+import com.limbus.giftoverlay.model.FloorPlan
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class PackSelectPlanTest {
+
+    private val route = listOf(
+        FloorPlan(2, "b"), FloorPlan(1, "a"), FloorPlan(3, "c"), FloorPlan(4, "d"),
+        FloorPlan(5, "m1"), FloorPlan(6, "m2"), FloorPlan(7, "m3"),
+        FloorPlan(11, "x1"), FloorPlan(12, "x2")
+    )
+
+    @Test
+    fun `1~4층은 그 층 팩 하나`() {
+        assertEquals(listOf("a"), PackSelectPlan.plannedPackIds(route, 1))
+        assertEquals(listOf("d"), PackSelectPlan.plannedPackIds(route, 4))
+    }
+
+    @Test
+    fun `5~10층과 11~15층은 묶음 전체`() {
+        assertEquals(listOf("m1", "m2", "m3"), PackSelectPlan.plannedPackIds(route, 8))
+        assertEquals(listOf("x1", "x2"), PackSelectPlan.plannedPackIds(route, 15))
+    }
+
+    @Test
+    fun `층을 모르거나 루트에 없으면 비운다`() {
+        assertEquals(emptyList<String>(), PackSelectPlan.plannedPackIds(route, null))
+        assertEquals(emptyList<String>(), PackSelectPlan.plannedPackIds(route, 16))
+        assertEquals(emptyList<String>(), PackSelectPlan.plannedPackIds(listOf(FloorPlan(1, "")), 1))
+    }
+
+    @Test
+    fun `이름은 이번 판에 이미 들어간 묶음 팩을 뺀다`() {
+        assertEquals(listOf("m1", "m3"), PackSelectPlan.labelPackIds(route, 7, setOf("a", "m2")))
+        assertEquals(emptyList<String>(), PackSelectPlan.labelPackIds(route, 8, setOf("m1", "m2", "m3")))
+    }
+
+    @Test
+    fun `1~4층 이름은 들어간 적 있어도 그대로`() {
+        assertEquals(listOf("b"), PackSelectPlan.labelPackIds(route, 2, setOf("b")))
+    }
+}

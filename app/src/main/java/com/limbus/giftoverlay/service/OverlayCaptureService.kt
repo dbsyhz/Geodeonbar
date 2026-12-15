@@ -894,29 +894,39 @@ class OverlayCaptureService : Service() {
                 attachPendingDeckGrid()
                 updateNotification("1층 진입")
             }
-            val plannedPackIds: Set<String> = when (displayFloor) {
-                in 1..4 -> activePreset.floors.filter { it.floor == displayFloor }.map { it.packId }.toSet()
-                in 5..10 -> activePreset.floors.filter { it.floor in 5..10 }.map { it.packId }.toSet()
-                in 11..15 -> activePreset.floors.filter { it.floor in 11..15 }.map { it.packId }.toSet()
-                else -> emptySet()
-            }
+            val plannedPackIds = PackSelectPlan.plannedPackIds(activePreset.floors, displayFloor).toSet()
             val matchedSlots = result.visiblePackSlots.filter { it.packId in plannedPackIds }
             val matchedCenters = matchedSlots.map { it.centerXRatio }
+
+            // 왼쪽 위 빈자리에 루트에서 고른 팩 이름. 화면에 그 팩이 없어도 띄운다.
+            // 5~15층 묶음은 이번 판 앞 층에서 이미 들어간 팩을 뺀다.
+            val visitedPackIds = displayFloor?.let { f ->
+                activeRecord?.floors?.filter { it.floor < f }?.mapNotNull { it.packId }
+            }.orEmpty()
+            val labelText = PackSelectPlan.labelPackIds(activePreset.floors, displayFloor, visitedPackIds)
+                .mapNotNull { repository.getPackById(it)?.packName }
+                .joinToString(" · ")
+                .ifBlank { null }
+            withContext(Dispatchers.Main) {
+                overlayManager.showPackLabel(labelText)
+            }
 
             // 카드가 날아 들어오는 중에 띄우면 테두리가 엉뚱한 자리에 붙었다가 따라온다.
             // 예전에는 화면이 멈출 때까지 기다렸는데, 멈춘 뒤 다시 보기까지 한 박자
             // 늦어 테두리가 뒤늦게 떴다. 이제는 읽은 글자 중심이 칸 한가운데에
             // 들어왔는지로 가른다. 자리를 잡은 첫 프레임에 바로 뜬다.
             if (matchedSlots.any { it.columnOffset > PACK_COLUMN_SNAP_TOLERANCE }) {
+                if (labelText != null) packHighlightActive = true
                 return
             }
-            packHighlightActive = matchedCenters.isNotEmpty()
+            // 이름만 떠 있어도 팩 선택을 떠날 때 거둬야 하므로 같은 표시로 다룬다
+            packHighlightActive = matchedCenters.isNotEmpty() || labelText != null
             packUnknownStreak = 0
             withContext(Dispatchers.Main) {
                 if (matchedCenters.isNotEmpty()) {
                     overlayManager.showPackHighlightFrames(matchedCenters)
                 } else {
-                    overlayManager.hideAll()
+                    overlayManager.hideAllButPackLabel()
                 }
             }
             return

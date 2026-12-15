@@ -60,13 +60,14 @@ class GiftOverlayManager(
 
     fun isObservedIconsShowing(key: List<String>): Boolean = isObservedIconsVisible() && key == observeKey
 
-    fun isPackSelectRouteVisible(): Boolean = packHighlightViews.isNotEmpty()
+    fun isPackSelectRouteVisible(): Boolean = packHighlightViews.isNotEmpty() || packLabelView != null
 
     fun setAlpha(alpha: Float) {
         currentAlpha = alpha.coerceIn(0.30f, 1.0f)
         rootView?.alpha = currentAlpha
         packHighlightViews.forEach { it.alpha = currentAlpha }
         skillView?.alpha = currentAlpha
+        packLabelView?.alpha = currentAlpha
     }
 
     fun setSizeProgress(progress: Int) {
@@ -114,14 +115,14 @@ class GiftOverlayManager(
     fun showPackHighlightFrames(centerXRatios: List<Float>) {
         hide()
         if (centerXRatios.isEmpty()) {
-            hidePackHighlights()
+            removePackFrames()
             return
         }
         val rounded = centerXRatios.map { (it * 50f).toInt() / 50f }.sorted()
         if (packHighlightViews.size == rounded.size && rounded == lastHighlightXRatios) {
             return
         }
-        hidePackHighlights()
+        removePackFrames()
         lastHighlightXRatios = rounded
 
         val metrics = ScreenLayoutCalculator.getSafeMetrics(context)
@@ -166,8 +167,23 @@ class GiftOverlayManager(
         }
     }
 
-    /** 팩 강조 테두리만 거둔다. 기프트 오버레이는 건드리지 않는다. */
+    /** 팩 선택 화면에 띄운 것(강조 테두리, 루트 팩 이름)을 거둔다. 기프트 오버레이는 건드리지 않는다. */
     fun hidePackHighlights() {
+        removePackFrames()
+        hidePackLabel()
+    }
+
+    /**
+     * 팩 선택 화면에서 기프트 오버레이·스킬 띠·테두리를 거두되 루트 팩 이름은 남긴다.
+     * 계획한 팩이 화면에 없을 때 쓴다. 이름까지 거뒀다 다시 띄우면 프레임마다 깜빡인다.
+     */
+    fun hideAllButPackLabel() {
+        hide()
+        removePackFrames()
+        hideSkillCounts()
+    }
+
+    private fun removePackFrames() {
         for (v in packHighlightViews) {
             v.stopShimmer()
             runCatching { windowManager.removeView(v) }
@@ -219,6 +235,78 @@ class GiftOverlayManager(
 
     fun hideObservedIcons() {
         if (observeKey != null) hide()
+    }
+
+    private var packLabelView: TextView? = null
+    private var packLabelKey: Pair<String, Rect>? = null
+
+    /**
+     * 테마팩 선택 화면 왼쪽 위 빈자리('테마팩 관측' 버튼과 제목 사이)에 루트에서 고른
+     * 팩 이름을 띄운다. 여럿이면 '·' 로 잇고 두 줄까지 글씨를 줄여 넣는다.
+     * 색과 글꼴은 상점 스킬 띠와 같다. null 이나 빈 글자면 거둔다. 터치는 게임으로 넘긴다.
+     */
+    fun showPackLabel(text: String?) {
+        if (text.isNullOrBlank()) {
+            hidePackLabel()
+            return
+        }
+        val m = ScreenLayoutCalculator.getSafeMetrics(context)
+        val rect = ScreenLayoutCalculator.packRouteLabelRect(m.widthPx, m.heightPx)
+        if (packLabelView != null && packLabelKey == (text to rect)) return
+        hidePackLabel()
+        if (rect.width() <= 0 || rect.height() <= 0) return
+
+        val font = runCatching { ResourcesCompat.getFont(context, R.font.limbus_title) }.getOrNull()
+        val padH = (rect.height() * 0.25f).toInt()
+        val padV = (rect.height() * 0.08f).toInt()
+        val view = TextView(context).apply {
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            maxLines = 2
+            this.text = text
+            alpha = currentAlpha
+            background = GradientDrawable().apply {
+                cornerRadius = rect.height() / 2f
+                setColor(Color.parseColor("#CC140F09"))
+                setStroke(1, Color.parseColor("#99B07C28"))
+            }
+            setPadding(padH, padV, padH, padV)
+            typeface = font ?: Typeface.DEFAULT_BOLD
+            setTextColor(Color.parseColor("#FFF4CC"))
+            // 한 팩이면 띠 높이의 절반 크기, 여럿이면 두 줄까지 들어가게 줄인다
+            val maxPx = (rect.height() * 0.50f).toInt().coerceAtLeast(2)
+            val minPx = (rect.height() * 0.22f).toInt().coerceIn(1, maxPx - 1)
+            setAutoSizeTextTypeUniformWithConfiguration(minPx, maxPx, 1, TypedValue.COMPLEX_UNIT_PX)
+        }
+        val params = WindowManager.LayoutParams(
+            rect.width(),
+            rect.height(),
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = rect.left
+            y = rect.top
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        runCatching {
+            windowManager.addView(view, params)
+            packLabelView = view
+            packLabelKey = text to rect
+        }
+    }
+
+    fun hidePackLabel() {
+        packLabelView?.let { runCatching { windowManager.removeView(it) } }
+        packLabelView = null
+        packLabelKey = null
     }
 
     private var skillView: View? = null
