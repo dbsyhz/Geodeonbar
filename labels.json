@@ -661,7 +661,8 @@
    "kind": "event",
    "screen": [
     "EVENT_SCENE"
-   ]
+   ],
+   "acquire": "검은 장부"
   },
   {
    "file": "049_acquire_phone.jpg",
@@ -1715,6 +1716,58 @@
     "DECK_SELECT"
    ],
    "in_dungeon": true
+  },
+  {
+   "file": "123_event_reward_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "event_reward",
+   "screen": [
+    "EVENT_SCENE"
+   ],
+   "acquire": "벼락가지"
+  },
+  {
+   "file": "124_event_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "event",
+   "screen": [
+    "EVENT_SCENE"
+   ],
+   "acquire": "흰 목화"
+  },
+  {
+   "file": "125_event_reward_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "event_reward",
+   "screen": [
+    "EVENT_SCENE"
+   ],
+   "acquire": "귀로"
+  },
+  {
+   "file": "126_event_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "event",
+   "screen": [
+    "EVENT_SCENE"
+   ],
+   "acquire": "늘어붙은 쇠말뚝"
   }
  ]
 }
