@@ -1,4 +1,7 @@
-"""packs.json, observation.json 을 main 에 올리기 전에 데이터가 멀쩡한지 확인한다.
+"""앱 데이터 파일을 main 에 올리기 전에 멀쩡한지 확인한다.
+
+앱 데이터(packs.json, observation.json, gift_names.json, pack_registry.json,
+asset_hashes.json)는 data/ 원본으로 scripts/build_data.py 가 만든다. 손으로 고치지 않는다.
 
 설치된 앱은 main 의 packs.json 을 그대로 받아 쓰므로, 여기서 걸러내지 못하면
 잘못된 데이터가 그 주에 모든 사용자에게 퍼진다. 문제가 있으면 1 로 끝나서
@@ -9,7 +12,8 @@
 - 팩, 기프트 수가 지난 커밋보다 크게 줄지 않았는지
 - version 이 줄지 않았는지
 - asset_hashes.json 이 실제 이미지 파일과 맞는지
-- 팩 순서가 지난 커밋 순서를 앞에 그대로 두는지(공유 코드 번호), pack_registry.json 과 같은지
+- 팩 순서가 지난 커밋 순서를 앞에 그대로 두는지(공유 코드 번호)
+- 앱 데이터 파일이 data/ 원본으로 다시 만든 것과 글자 하나까지 같은지
 """
 
 import json
@@ -17,6 +21,8 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 ASSET_DIR = Path("app/src/main/assets/LimbusOverlay")
 MAX_SHRINK = 0.1
@@ -130,10 +136,9 @@ def check_observation():
 
 
 def check_asset_hashes():
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
     from build_asset_hashes import OUT, build
     if not OUT.exists():
-        fail("asset_hashes.json 이 없습니다. python scripts/build_asset_hashes.py 를 돌리세요")
+        fail("asset_hashes.json 이 없습니다. python scripts/build_data.py 를 돌리세요")
         return
     doc = current(OUT)
     if doc is None:
@@ -144,7 +149,7 @@ def check_asset_hashes():
         diff = sorted(set(want.items()) ^ set(have.items()))
         names = sorted({k for k, _ in diff})
         fail(f"asset_hashes.json 이 이미지와 다릅니다({len(names)}개: {', '.join(names[:5])}). "
-             "python scripts/build_asset_hashes.py 를 돌리세요")
+             "python scripts/build_data.py 를 돌리세요")
 
 
 def check_pack_order():
@@ -161,40 +166,31 @@ def check_pack_order():
             at = next(i for i, (a, b) in enumerate(zip(old_ids, ids + [None] * len(old_ids))) if a != b)
             fail(f"packs.json: 팩 순서가 {at}번째부터 바뀌었습니다. 새 팩은 맨 뒤에만 붙이고 "
                  "기존 팩을 지우거나 옮기지 마세요(공유 코드 번호가 어긋납니다)")
-    reg_path = ASSET_DIR / "pack_registry.json"
-    if not reg_path.exists():
-        fail("pack_registry.json 이 없습니다. python scripts/build_pack_registry.py 를 돌리세요")
-        return
-    reg = current(reg_path)
-    if reg is None:
-        return
-    if reg.get("order") != ids:
-        fail("pack_registry.json 이 packs.json 순서와 다릅니다. python scripts/build_pack_registry.py 를 돌리세요")
 
 
-def check_gift_names():
-    """gift_names.json 이 build_gift_names.py 결과와 같아야 한다."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("bgn", Path(__file__).with_name("build_gift_names.py"))
-    bgn = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(bgn)
-    path = ASSET_DIR / "gift_names.json"
-    doc = current(path) if path.exists() else None
-    if doc is None:
-        fail("gift_names.json 이 없습니다. python scripts/build_gift_names.py 를 돌리세요")
+def check_generated():
+    """data/ 원본으로 다시 만든 결과와 지금 파일이 같아야 한다(손으로 고친 흔적이 없어야 한다)."""
+    import build_data
+    try:
+        files = {n: build_data.with_version(n, t) for n, t in build_data.build_all().items()}
+    except build_data.DataError as e:
+        for line in str(e).splitlines():
+            fail(f"data/: {line}")
         return
-    if doc.get("names") != bgn.build_names():
-        fail("gift_names.json 이 data/gift_names_ko.json·observation.json 과 다릅니다. "
-             "python scripts/build_gift_names.py 를 돌리세요")
-    old = previous(path)
-    if old and old.get("names") != doc.get("names") and doc.get("version", 0) <= old.get("version", 0):
+    for name, text in files.items():
+        path = ASSET_DIR / name
+        if not path.exists() or path.read_text(encoding="utf-8") != text:
+            fail(f"{name} 이 data/ 원본과 다릅니다. data/ 를 고치고 python scripts/build_data.py 를 돌리세요")
+    old = previous(ASSET_DIR / "gift_names.json")
+    doc = current(ASSET_DIR / "gift_names.json")
+    if old and doc and old.get("names") != doc.get("names") and doc.get("version", 0) <= old.get("version", 0):
         fail("gift_names.json: 내용이 바뀌었는데 version 이 그대로입니다")
 
 
 def main():
     check_packs()
     check_pack_order()
-    check_gift_names()
+    check_generated()
     check_observation()
     check_asset_hashes()
     if errors:

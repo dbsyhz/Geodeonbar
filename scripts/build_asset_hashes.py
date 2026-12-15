@@ -2,7 +2,7 @@
 
 앱은 동기화할 때 이 목록을 받아 기기에 있는 그림과 해시를 비교하고, 다르면
 새로 받는다. 이름은 그대로 두고 그림만 바꿔도 퍼지게 하려는 것이다.
-이미지를 넣거나 바꾼 뒤 main 에 올리기 전에 돌린다. validate_assets.py 가
+scripts/build_data.py 가 같이 돌린다(이것만 따로 돌려도 된다). validate_assets.py 가
 목록이 실제 파일과 다르면 막는다.
 
 해시는 SHA-256 의 앞 16자(16진수)다. 앱의 PackRepository.hashHex 와 같아야 한다.

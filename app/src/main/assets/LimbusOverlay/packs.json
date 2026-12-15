@@ -1,5 +1,5 @@
 {
-  "version": 13,
+  "version": 14,
   "source": "https://limbustrack.com/ko/theme-packs",
   "packs": [
     {
@@ -2542,7 +2542,8 @@
           "id": "gift_6407bae1",
           "name": "덕목 - 지(智)",
           "aliases": [
-            "덕목지智"
+            "덕목지智",
+            "덕목-지(智)"
           ],
           "icon": "icons/덕목 - 지(智).png"
         },
@@ -2550,7 +2551,8 @@
           "id": "gift_a584f93a",
           "name": "덕목 - 용(勇)",
           "aliases": [
-            "덕목용勇"
+            "덕목용勇",
+            "덕목-용(勇)"
           ],
           "icon": "icons/덕목 - 용(勇).png"
         },
@@ -2558,7 +2560,8 @@
           "id": "gift_b5de7ab9",
           "name": "덕목 - 인(仁)",
           "aliases": [
-            "덕목인仁"
+            "덕목인仁",
+            "덕목-인(仁)"
           ],
           "icon": "icons/덕목 - 인(仁).png"
         },
@@ -4934,6 +4937,7 @@
           "id": "gift_6407bae1",
           "name": "덕목 - 지(智)",
           "aliases": [
+            "덕목지智",
             "덕목-지(智)"
           ],
           "icon": "icons/덕목 - 지(智).png"
@@ -4942,6 +4946,7 @@
           "id": "gift_a584f93a",
           "name": "덕목 - 용(勇)",
           "aliases": [
+            "덕목용勇",
             "덕목-용(勇)"
           ],
           "icon": "icons/덕목 - 용(勇).png"
@@ -4950,6 +4955,7 @@
           "id": "gift_b5de7ab9",
           "name": "덕목 - 인(仁)",
           "aliases": [
+            "덕목인仁",
             "덕목-인(仁)"
           ],
           "icon": "icons/덕목 - 인(仁).png"

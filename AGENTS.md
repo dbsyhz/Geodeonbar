@@ -41,6 +41,12 @@ gh workflow run recognition-test.yml --ref fix/<무엇> -f cases=048,067,101
 git clone --depth 1 -b ocr-dump https://github.com/dbsyhz/Geodeonbar.git ocrdump
 ```
 
+**데이터는 `data/` 원본만 고친다.** 기프트는 `data/gifts.json`, 팩은 `data/packs.json`,
+관측은 `data/observation.json` 에 한 줄씩 있다. 고친 뒤 `python scripts/build_data.py` 가
+앱이 받는 파일(`app/src/main/assets/LimbusOverlay/` 의 packs·observation·gift_names·
+pack_registry·asset_hashes)을 만든다. 그 파일들은 설치된 앱과 PC판이 지금 모양 그대로
+받아 쓰므로 손으로 고치지 않는다. 데이터 검사가 원본과 다르면 막는다.
+
 **상태 판단은 테스트로 고정한다.** 층·팩·보유·오버레이 표시·난이도 규칙은
 `service/RunTracker.kt`, 기록 층 배치는 `data/GiftPlacement.kt` 에 있다. 고치면
 `RunTrackerTest` / `GiftPlacementTest` 에 화면 순서를 하나 더 넣는다.
