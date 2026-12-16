@@ -148,11 +148,6 @@ class OverlayCaptureService : Service() {
          */
         private const val CAPTURE_MAX_WIDTH = 2560
 
-        private const val DECK_DIALOG_LUMA = 90
-
-        /** 덱을 바꿔 밝기가 조금 움직이는 정도는 받아 준다. */
-        private const val DECK_LUMA_SLACK = 12
-
         /** 화면이 그대로여도 이 간격마다 한 번은 다시 판정한다(안전망). */
         private const val DECIDED_RECHECK_MS = 2_000L
 
@@ -263,11 +258,8 @@ class OverlayCaptureService : Service() {
     /** 덱 편성 화면에서 떠 둔 카드 그림. 판이 시작되면 기록에 붙이고 비운다. */
     private var pendingDeckGrid: Bitmap? = null
 
-    /** 지금 들고 있는 덱 그림의 가운데 밝기. 확인창이 겹친 프레임을 가려낸다. */
-    private var pendingDeckLuma = -1
-
-    /** 지금 들고 있는 덱 그림을 뜬 원본 프레임의 가로 크기. */
-    private var pendingDeckSrcWidth = 0
+    /** 지금 들고 있는 덱 그림이 멈춘 화면에서 뜬 것인지 */
+    private var pendingDeckStill = false
 
 
     /** 획득 팝업이 떠 있는데 무엇인지 못 가려낸 연속 횟수 */
@@ -794,7 +786,7 @@ class OverlayCaptureService : Service() {
         // 덱 편성 화면에서는 카드 그림을 떠 둔다. 하단 인격 바(칸당 53x48)보다
         // 네 배 크다. 아직 판이 시작되지 않았으므로 들고 있다가 시작할 때 붙인다.
         if (result.screen == ScreenKind.DECK_SELECT) {
-            keepDeckGrid(bitmap)
+            keepDeckGrid(bitmap, frameStill)
         }
 
         // 떠 둔 덱 그림이 없을 때만 쓰는 대비책. 탐사 맵의 하단 인격 바를
@@ -1185,29 +1177,23 @@ class OverlayCaptureService : Service() {
     /**
      * 덱 편성 화면을 보고 있는 동안 카드 그림을 떠 둔다.
      *
-     * 확인을 누르기를 기다리지 않는다. 화면이 뜬 그 순간부터 들고 있다가
-     * 그림이 바뀌면 다시 뜬다. 덱을 바꾸면 마지막 편성이 남고, 확인창이
-     * 겹친 프레임은 받지 않는다.
+     * 확인을 누르기를 기다리지 않는다. 화면이 멈출 때마다 다시 떠서 마지막으로 본
+     * 편성이 남는다. 받을지는 [DeckGridChoice] 가 정한다.
      */
-    private fun keepDeckGrid(frame: Bitmap) {
+    private fun keepDeckGrid(frame: Bitmap, frameStill: Boolean) {
         // 덱 편성 위에 확인창이 겹쳐도 왼쪽 '편성' 머리글은 그대로 보여서
-        // 같은 화면으로 읽힌다. 그 프레임을 뜨면 카드 자리에 창이 들어앉는다.
-        // 가운데가 밝은 판으로 덮였는지로 가린다.
+        // 같은 화면으로 읽힌다. 가운데가 밝은 판으로 덮였는지로 가린다.
         val luma = analyzer.centerPanelLuma(frame)
-        // 확인창이 덮인 프레임만 걷어낸다. 실측으로 덱 화면은 40 언저리,
-        // 확인창이 덮이면 140 언저리였다.
-        if (luma > DECK_DIALOG_LUMA) {
-            if (BuildConfig.DEBUG) DiagnosticLog.write(this, "덱 그림 거름: 확인창(밝기 $luma)")
-            return
-        }
-        // 가장 어두운 프레임을 고르던 것을 뒤집는다. 덱 화면은 어두운 데서
-        // 밝아지며 들어오는데, 그러면 맨 처음 까만 프레임이 기준으로 박혀
-        // 뒤따르는 멀쩡한 프레임이 전부 밀려났다. 확인창만 아니라면 밝은
-        // 쪽이 다 그려진 쪽이므로 그쪽을 고른다.
-        val sharper = pendingDeckGrid == null || frame.width > pendingDeckSrcWidth
-        if (!sharper && luma + DECK_LUMA_SLACK < pendingDeckLuma) {
-            if (BuildConfig.DEBUG) DiagnosticLog.write(this, "덱 그림 거름: 더 어두움($luma < $pendingDeckLuma)")
-            return
+        when (DeckGridChoice.decide(luma, frameStill, pendingDeckGrid != null, pendingDeckStill)) {
+            DeckGridChoice.Verdict.SKIP_DIALOG -> {
+                if (BuildConfig.DEBUG) DiagnosticLog.write(this, "덱 그림 거름: 확인창(밝기 $luma)")
+                return
+            }
+            DeckGridChoice.Verdict.SKIP_MOVING -> {
+                if (BuildConfig.DEBUG) DiagnosticLog.write(this, "덱 그림 거름: 움직이는 중(밝기 $luma)")
+                return
+            }
+            DeckGridChoice.Verdict.TAKE -> Unit
         }
         val grid = analyzer.cropDeckGrid(frame)
         if (grid == null) {
@@ -1216,10 +1202,11 @@ class OverlayCaptureService : Service() {
         }
         pendingDeckGrid?.recycle()
         pendingDeckGrid = grid
-        pendingDeckSrcWidth = frame.width
-        if (sharper || luma > pendingDeckLuma) pendingDeckLuma = luma
+        pendingDeckStill = frameStill
         if (BuildConfig.DEBUG) {
-            DiagnosticLog.write(this, "덱 그림 간직: 밝기 $luma, ${grid.width}x${grid.height}")
+            DiagnosticLog.write(
+                this, "덱 그림 간직: 밝기 $luma, 멈춤=${if (frameStill) "y" else "n"}, ${grid.width}x${grid.height}"
+            )
         }
     }
 
@@ -1230,8 +1217,7 @@ class OverlayCaptureService : Service() {
         val name = runCatching { recordRepository.savePartyImage(record.id, grid) }.getOrNull()
         grid.recycle()
         pendingDeckGrid = null
-        pendingDeckLuma = -1
-        pendingDeckSrcWidth = 0
+        pendingDeckStill = false
         if (BuildConfig.DEBUG) {
             DiagnosticLog.write(this, "덱 그림 기록에 붙임: ${name ?: "저장 실패"}")
         }
