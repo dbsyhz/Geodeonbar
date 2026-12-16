@@ -125,55 +125,7 @@ class MainActivity : AppCompatActivity() {
         handleAutoStartIntent(intent)
         checkGitHubAutoUpdate()
         checkAppReleaseUpdate()
-        addBackgroundPauseButton()
         addDiagnosticButton()
-    }
-
-    private var backgroundPauseButton: TextView? = null
-
-    /**
-     * 백그라운드 일시정지 버튼. '사용 기록 접근' 권한을 켜면 전체 화면 캡처에서도 림버스를
-     * 떠나 있는 동안 인식과 판 시간을 멈춘다. 누르면 그 권한 설정 화면을 연다.
-     */
-    private fun addBackgroundPauseButton() {
-        val panel = binding.tvStatus.parent as? LinearLayout ?: return
-        val density = resources.displayMetrics.density
-        val button = TextView(this).apply {
-            gravity = Gravity.CENTER
-            setBackgroundResource(R.drawable.bg_btn_normal)
-            setTextColor(0xFFF4DAA2.toInt())
-            textSize = 15f
-            typeface = ResourcesCompat.getFont(this@MainActivity, R.font.limbus_title)
-            setPadding(
-                (density * 14f).toInt(), (density * 10f).toInt(),
-                (density * 14f).toInt(), (density * 10f).toInt()
-            )
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).also { it.topMargin = (density * 10f).toInt() }
-            setOnClickListener { openUsageAccessSettings() }
-        }
-        panel.addView(button)
-        LimbusButtonEffects.attachFlameEffectToView(button, 4f * density)
-        backgroundPauseButton = button
-        updateBackgroundPauseLabel()
-    }
-
-    private fun updateBackgroundPauseLabel() {
-        val on = com.limbus.giftoverlay.service.GameForeground.hasUsageAccess(this)
-        backgroundPauseButton?.text = if (on) "백그라운드 일시정지 · 켜짐" else "백그라운드 일시정지 · 꺼짐"
-    }
-
-    private fun openUsageAccessSettings() {
-        val withPackage = Intent(
-            android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS,
-            android.net.Uri.parse("package:$packageName")
-        )
-        val plain = Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)
-        runCatching { startActivity(withPackage) }.onFailure {
-            runCatching { startActivity(plain) }
-        }
     }
 
     /**
@@ -231,7 +183,6 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         updateRouteButtonLabel()
-        updateBackgroundPauseLabel()
         // 기록 탭을 보고 있는 동안 판이 진행될 수 있으므로 돌아올 때마다 다시 읽는다
         if (binding.pageRecords.visibility == View.VISIBLE) {
             reloadRecords()
