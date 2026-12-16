@@ -54,6 +54,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.security.MessageDigest
@@ -118,6 +120,9 @@ class OverlayCaptureService : Service() {
 
         /** 팩 하이라이트를 거두기까지 필요한 연속 판정 실패 횟수 */
         private const val PACK_HIDE_UNKNOWN_STREAK = 2
+
+        /** 사용 기록으로 림버스가 앞에 있는지 보는 간격 */
+        private const val GAME_FOREGROUND_POLL_MS = 1_000L
 
         /**
          * 테두리가 떠 있을 때 화면이 이만큼(64비트 중) 달라지면 팩 선택을 떠난 것으로 본다.
@@ -303,6 +308,13 @@ class OverlayCaptureService : Service() {
     @Volatile
     private var capturedContentVisible = true
 
+    /** '사용 기록 접근' 으로 본 림버스 화면 여부. 권한이 없으면 늘 true(가리지 않음). */
+    @Volatile private var usageGameVisible = true
+    private lateinit var gameForeground: GameForeground
+
+    /** 두 신호를 합친 '림버스가 보이는가'. 단일 앱 캡처 신호와 사용 기록 신호 둘 다 보여야 한다. */
+    private val gameVisible: Boolean get() = capturedContentVisible && usageGameVisible
+
     // 프레임마다 새로 할당하지 않고 재사용한다 (기존에는 초당 약 15MB 할당)
     private var reusableRaw: Bitmap? = null
     private var reusableFrame: Bitmap? = null
@@ -362,16 +374,7 @@ class OverlayCaptureService : Service() {
         @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
         override fun onCapturedContentVisibilityChanged(isVisible: Boolean) {
             capturedContentVisible = isVisible
-            mainHandler.post {
-                if (!isVisible) {
-                    tracker.hideOverlay()
-                    packHighlightActive = false
-                    overlayManager.hideAll()
-                    pauseRunTimer()
-                } else {
-                    resumeRunTimer()
-                }
-            }
+            mainHandler.post { applyGameVisibility() }
         }
 
         override fun onStop() {
@@ -399,6 +402,37 @@ class OverlayCaptureService : Service() {
         overlayManager = GiftOverlayManager(this, repository)
         analyzer = ScreenAnalyzer(repository)
         createNotificationChannel()
+        gameForeground = GameForeground(this)
+        watchGameForeground()
+    }
+
+    /**
+     * 1초마다 사용 기록으로 림버스가 앞에 있는지 본다. 전체 화면 캡처에서도 림버스를
+     * 떠나면 인식과 판 시간을 멈추기 위해서다. 권한이 없으면 아무것도 바꾸지 않는다.
+     */
+    private fun watchGameForeground() {
+        serviceScope.launch {
+            while (isActive) {
+                val v = runCatching { gameForeground.isGameVisible() }.getOrNull() ?: true
+                if (v != usageGameVisible) {
+                    usageGameVisible = v
+                    withContext(Dispatchers.Main) { applyGameVisibility() }
+                }
+                delay(GAME_FOREGROUND_POLL_MS)
+            }
+        }
+    }
+
+    /** 림버스가 보이는지에 따라 오버레이를 거두고 판 시간을 멈추거나 잇는다. */
+    private fun applyGameVisibility() {
+        if (!gameVisible) {
+            tracker.hideOverlay()
+            packHighlightActive = false
+            overlayManager.hideAll()
+            pauseRunTimer()
+        } else {
+            resumeRunTimer()
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -681,8 +715,8 @@ class OverlayCaptureService : Service() {
     }
 
     private suspend fun processFrame(bitmap: Bitmap) {
-        if (!capturedContentVisible) {
-            // 단일 앱 캡처에서 대상 앱이 화면에 없는 상태
+        if (!gameVisible) {
+            // 림버스가 화면에 없다(단일 앱 캡처 신호 또는 사용 기록). 인식하지 않는다.
             return
         }
 
@@ -1294,7 +1328,7 @@ class OverlayCaptureService : Service() {
             activeRecord = rec
             runCatching { recordRepository.save(rec) }
         }
-        if (BuildConfig.DEBUG) DiagnosticLog.write(this, "타이머 멈춤: 림버스가 화면에서 사라짐")
+        if (BuildConfig.DEBUG) DiagnosticLog.write(this, "타이머 멈춤: 림버스가 화면에서 사라짐(캡처=${capturedContentVisible}, 사용기록=${usageGameVisible})")
         updateNotification(lastStatusText)
     }
 
