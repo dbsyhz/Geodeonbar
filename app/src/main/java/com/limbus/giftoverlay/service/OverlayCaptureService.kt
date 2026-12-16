@@ -249,6 +249,12 @@ class OverlayCaptureService : Service() {
     /** 한 판의 시작 시각(기기 가동 시간 기준). 0 이면 진행 중인 판이 없다. */
     private var runStartedAtMs: Long = 0L
 
+    /**
+     * 판은 시작됐는데(1층 테마팩 선택) 시간은 아직 안 잰다. 1층 지도가 처음 뜨는 순간
+     * 재기 시작한다. 팩을 고르는 시간은 넣지 않는다.
+     */
+    private var runTimerPending = false
+
     /** 판이 끝났을 때의 최종 경과 시간. null 이면 아직 진행 중이다. */
     private var runFinishedElapsedMs: Long? = null
 
@@ -432,6 +438,7 @@ class OverlayCaptureService : Service() {
                 lastDebugSummary = ""
                 overlayManager.hideAll()
                 runStartedAtMs = 0L
+                runTimerPending = false
                 runFinishedElapsedMs = null
                 // 진행 중이던 기록은 지우지 않는다. 마지막으로 측정된 시간까지
                 // 남은 '중도 포기한 판'으로 기록 탭에 남는다.
@@ -833,6 +840,7 @@ class OverlayCaptureService : Service() {
                 }
             }
             activeRecord = null
+            runTimerPending = false
             if (update.hadRunData) {
                 updateNotification("탐사 종료")
             }
@@ -843,12 +851,23 @@ class OverlayCaptureService : Service() {
             // 앞 판 기록은 마지막으로 잰 시간까지 '중도 포기한 판' 으로 남는다.
             activeRecord = null
             runStartedAtMs = 0L
+            runTimerPending = false
             runFinishedElapsedMs = null
             lastRecordTouchAtMs = 0L
             packHighlightActive = false
             prefetchedPackId = null
             withContext(Dispatchers.Main) { overlayManager.hideAll() }
             updateNotification("새 판 대기 중")
+        }
+
+        // 1층 지도가 처음 뜬 순간부터 잰다
+        if (runTimerPending && activeRecord != null && result.screen == ScreenKind.DUNGEON_MAP) {
+            runTimerPending = false
+            runStartedAtMs = SystemClock.elapsedRealtime()
+            runFinishedElapsedMs = null
+            lastRecordTouchAtMs = 0L
+            if (BuildConfig.DEBUG) DiagnosticLog.write(this, "타이머 시작: 1층 지도")
+            updateNotification("1층 탐사")
         }
 
         updateObservedIcons(result.screen)
@@ -874,8 +893,9 @@ class OverlayCaptureService : Service() {
         if (result.screen == ScreenKind.PACK_SELECT) {
             val displayFloor = update.packSelectFloor
             if (update.runStarted) {
-                // 1층 테마팩 선택이 한 판의 시작점이다.
-                runStartedAtMs = SystemClock.elapsedRealtime()
+                // 1층 테마팩 선택이 한 판의 시작점이다. 시간은 1층 지도가 뜨면 잰다.
+                runStartedAtMs = 0L
+                runTimerPending = true
                 runFinishedElapsedMs = null
                 lastRecordTouchAtMs = 0L
                 activeRecord = runCatching {
