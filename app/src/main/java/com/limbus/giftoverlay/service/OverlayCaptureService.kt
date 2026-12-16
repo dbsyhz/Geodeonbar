@@ -313,6 +313,9 @@ class OverlayCaptureService : Service() {
 
     /** 팩 하이라이트가 떠 있는 동안 판정이 연달아 실패한 횟수 */
     private var packUnknownStreak = 0
+
+    /** 팩 선택 표시가 떠 있는 동안, 멈춘 화면에서 연달아 판정이 안 된 횟수(이름표용) */
+    private var packStillUnknownStreak = 0
     private var prefetchedPackId: String? = null
     private var lastDebugSummary = ""
 
@@ -700,9 +703,11 @@ class OverlayCaptureService : Service() {
         // 테두리가 떠 있는데 화면이 확 바뀌었으면 팩을 고르고 떠난 것이다.
         // 글자를 읽어 확인할 때까지 기다리면 한 박자 늦게 사라지므로 먼저 거둔다.
         // 아직 팩 선택이었다면 바로 다음 판정에서 같은 자리에 다시 뜬다.
+        // 왼쪽 위 이름표는 여기서 거두지 않는다. 카드가 날아 들어오거나 새로고침할
+        // 때도 화면이 확 바뀌어 이름표가 계속 깜빡였다. 빈자리라 한 박자 남아도 된다.
         if (packHighlightActive && hashDistance >= PACK_LEAVE_DHASH_JUMP) {
             withContext(Dispatchers.Main) {
-                overlayManager.hidePackHighlights()
+                overlayManager.hidePackFrames()
             }
         }
 
@@ -920,6 +925,7 @@ class OverlayCaptureService : Service() {
             // 이름만 떠 있어도 팩 선택을 떠날 때 거둬야 하므로 같은 표시로 다룬다
             packHighlightActive = matchedCenters.isNotEmpty() || labelText != null
             packUnknownStreak = 0
+            packStillUnknownStreak = 0
             withContext(Dispatchers.Main) {
                 if (matchedCenters.isNotEmpty()) {
                     overlayManager.showPackHighlightFrames(matchedCenters)
@@ -944,11 +950,24 @@ class OverlayCaptureService : Service() {
             // 그대로인데 판정만 흔들린 경우에 필요한 것이다. 화면이 방금 바뀌었다면
             // 흔들린 게 아니라 떠난 것이므로 한 번에 거둔다.
             val needStreak = if (frameStill) PACK_HIDE_UNKNOWN_STREAK else 1
+            if (result.screen == ScreenKind.UNKNOWN && frameStill) packStillUnknownStreak++
             if (packUnknownStreak >= needStreak) {
-                packHighlightActive = false
-                packUnknownStreak = 0
-                withContext(Dispatchers.Main) {
-                    overlayManager.hideAll()
+                // 이름표까지 거두는 건 다른 화면이 확실히 보였을 때, 또는 멈춘 화면에서
+                // 판정이 두 번 연달아 안 됐을 때뿐이다. 카드가 움직이는 중에 한 번
+                // 흔들린 것으로 거두면 다음 판정에서 다시 떠 깜빡인다. 테두리는 거둔다.
+                val left = result.screen != ScreenKind.UNKNOWN ||
+                    packStillUnknownStreak >= PACK_HIDE_UNKNOWN_STREAK
+                if (left) {
+                    packHighlightActive = false
+                    packUnknownStreak = 0
+                    packStillUnknownStreak = 0
+                    withContext(Dispatchers.Main) {
+                        overlayManager.hideAll()
+                    }
+                } else {
+                    withContext(Dispatchers.Main) {
+                        overlayManager.hideAllButPackLabel()
+                    }
                 }
             }
         }

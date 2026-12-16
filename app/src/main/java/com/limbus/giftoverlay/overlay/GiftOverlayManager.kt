@@ -183,6 +183,9 @@ class GiftOverlayManager(
         hideSkillCounts()
     }
 
+    /** 팩 강조 테두리만 거둔다. 루트 팩 이름표는 남긴다. */
+    fun hidePackFrames() = removePackFrames()
+
     private fun removePackFrames() {
         for (v in packHighlightViews) {
             v.stopShimmer()
