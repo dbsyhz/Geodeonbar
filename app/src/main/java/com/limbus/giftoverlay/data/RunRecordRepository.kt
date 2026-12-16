@@ -79,7 +79,9 @@ class RunRecordRepository(private val context: Context) {
         val parsed = SafeFile.readOrQuarantine(recordsFile) {
             gson.fromJson(it, RunRecordStore::class.java)
         } ?: return emptyList()
-        return parsed.records.orEmpty().sortedByDescending { it.startedAtEpochMs }
+        return parsed.records.orEmpty()
+            .map { it.withoutUnrecorded() }
+            .sortedByDescending { it.startedAtEpochMs }
     }
 
     fun findById(id: String): RunRecord? = all().firstOrNull { it.id == id }
@@ -167,7 +169,8 @@ class RunRecordRepository(private val context: Context) {
         val mergedEntry = FloorEntry(
             floor = floor,
             packId = packId ?: existing?.packId,
-            giftIds = (existing?.giftIds.orEmpty() + giftIds).distinct(),
+            giftIds = (existing?.giftIds.orEmpty() + giftIds).distinct()
+                .filterNot { it in RunRecord.UNRECORDED_GIFT_IDS },
             // 진입 시각은 그 층을 처음 본 순간 한 번만 박는다.
             // 한 층을 여러 번 지나도 처음 들어선 시각이 랩의 시작이다.
             enteredAtMs = existing?.enteredAtMs?.takeIf { it >= 0L } ?: elapsedMs

@@ -96,7 +96,19 @@ data class RunRecord(
         }.toMap()
     }
 
+    /** 기록에 남기지 않는 기프트를 뺀 사본. 예전 기록에 이미 들어간 것도 보일 때 뺀다. */
+    fun withoutUnrecorded(): RunRecord {
+        if (floors.none { e -> e.giftIds.any { it in UNRECORDED_GIFT_IDS } }) return this
+        return copy(floors = floors.map { e -> e.copy(giftIds = e.giftIds.filterNot { it in UNRECORDED_GIFT_IDS }) })
+    }
+
     companion object {
+        /**
+         * 기록에 적지 않는 기프트. 잔영(어두운·아스라한·빛나는·찬란한·달의)은 상점 판매나
+         * 합성 재료로만 쓰는 등급 취급 기프트라 판 기록으로 의미가 없다.
+         */
+        val UNRECORDED_GIFT_IDS = setOf("g9991", "g9992", "g9993", "g9994", "g9995")
+
         /** 여기서 끝나면 클리어인 층. 노말은 5층까지, 하드는 5·10·15층이 구간 끝이다. */
         val CLEAR_FLOORS = setOf(5, 10, 15)
 

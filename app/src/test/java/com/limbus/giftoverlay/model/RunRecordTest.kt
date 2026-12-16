@@ -48,4 +48,11 @@ class RunRecordTest {
         assertEquals("01:02:03", RunRecord.formatTotal(3_723_000L))
         assertEquals("12:00:00", RunRecord.formatTotal(43_200_000L))
     }
+
+    @Test
+    fun `잔영은 기록에서 뺀다`() {
+        val r = endedAt(3).copy(floors = listOf(FloorEntry(3, giftIds = listOf("g9991", "abc", "g9995"))))
+        assertEquals(listOf("abc"), r.withoutUnrecorded().floors.single().giftIds)
+        assertEquals(1, r.withoutUnrecorded().totalGiftCount())
+    }
 }
