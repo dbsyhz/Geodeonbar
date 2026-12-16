@@ -1768,6 +1768,97 @@
     "EVENT_SCENE"
    ],
    "acquire": "늘어붙은 쇠말뚝"
+  },
+  {
+   "file": "127_event_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "event",
+   "screen": [
+    "EVENT_SCENE"
+   ],
+   "acquire": "톱니 파편"
+  },
+  {
+   "file": "128_event_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "event",
+   "screen": [
+    "EVENT_SCENE"
+   ],
+   "acquire": "근접 전술 교본"
+  },
+  {
+   "file": "129_event_reward_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "event_reward",
+   "screen": [
+    "EVENT_SCENE"
+   ],
+   "acquire": "탱고 닭양념장"
+  },
+  {
+   "file": "130_event_reward_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "event_reward",
+   "screen": [
+    "EVENT_SCENE"
+   ],
+   "acquire": "목이 뻑뻑 가슴살"
+  },
+  {
+   "file": "131_event_reward_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "event_reward",
+   "screen": [
+    "EVENT_SCENE"
+   ],
+   "acquire": "뜨거운 육즙 다리살"
+  },
+  {
+   "file": "132_event_reward_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "event_reward",
+   "screen": [
+    "EVENT_SCENE"
+   ],
+   "acquire": "카르밀라"
+  },
+  {
+   "file": "133_event_reward_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "event_reward",
+   "screen": [
+    "EVENT_SCENE"
+   ],
+   "acquire": "꿈을 꾸는 전기양"
   }
  ]
 }
