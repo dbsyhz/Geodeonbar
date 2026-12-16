@@ -85,16 +85,24 @@ jobs:
         if: always()
         run: rm -f app/geodeonbar-ci.jks
 
+      # 압축하지 않고 APK 파일 그대로 올린다(upload-artifact v7 의 archive: false).
+      # 받으면 zip 이 아니라 .apk 가 바로 떨어진다. 파일 하나만 되고 이름이 곧 아티팩트 이름이다.
+      - name: Name APKs
+        run: |
+          mkdir -p apk-out
+          cp app/build/outputs/apk/release/app-release.apk apk-out/Geodeonbar-release.apk
+          cp app/build/outputs/apk/debug/app-debug.apk apk-out/Geodeonbar-debug.apk
+
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: Geodeonbar-release-apk
-          path: app/build/outputs/apk/release/app-release.apk
+          path: apk-out/Geodeonbar-release.apk
+          archive: false
 
       # 디버그 빌드에서만 OCR 판정 로그가 남는다: adb logcat -s GeodeonbarOcr
       # 릴리스와 같은 키로 서명되므로 릴리스 위에 adb install -r 로 덮어쓸 수 있다.
       - name: Upload debug APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: Geodeonbar-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: apk-out/Geodeonbar-debug.apk
+          archive: false
