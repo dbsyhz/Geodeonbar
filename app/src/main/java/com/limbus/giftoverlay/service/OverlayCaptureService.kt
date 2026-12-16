@@ -383,6 +383,8 @@ class OverlayCaptureService : Service() {
         repository = PackRepository(this).also { it.ensureDefaultFilesAndLoad() }
         routeRepository = RoutePresetRepository(this)
         recordRepository = RunRecordRepository(this)
+        // 지난번에 1층 지도를 보기 전에 끝난(앱이 꺼진 것 포함) 판의 기록을 치운다
+        runCatching { recordRepository.deleteRunsWithoutMap() }
         activePreset = routeRepository.getSelectedPreset()
         overlayManager = GiftOverlayManager(this, repository)
         analyzer = ScreenAnalyzer(repository)
@@ -441,7 +443,8 @@ class OverlayCaptureService : Service() {
                 runTimerPending = false
                 runFinishedElapsedMs = null
                 // 진행 중이던 기록은 지우지 않는다. 마지막으로 측정된 시간까지
-                // 남은 '중도 포기한 판'으로 기록 탭에 남는다.
+                // 남은 '중도 포기한 판'으로 기록 탭에 남는다. 1층 지도 전이면 지운다.
+                dropRecordIfNoMap()
                 activeRecord = null
                 lastRecordTouchAtMs = 0L
                 updateNotification("새 판 대기 중")
@@ -839,6 +842,7 @@ class OverlayCaptureService : Service() {
                     }
                 }
             }
+            dropRecordIfNoMap()
             activeRecord = null
             runTimerPending = false
             if (update.hadRunData) {
@@ -849,6 +853,8 @@ class OverlayCaptureService : Service() {
 
         if (update.runAbandoned) {
             // 앞 판 기록은 마지막으로 잰 시간까지 '중도 포기한 판' 으로 남는다.
+            // 1층 지도도 못 보고 끝났으면 남기지 않는다.
+            dropRecordIfNoMap()
             activeRecord = null
             runStartedAtMs = 0L
             runTimerPending = false
@@ -866,6 +872,9 @@ class OverlayCaptureService : Service() {
             runStartedAtMs = SystemClock.elapsedRealtime()
             runFinishedElapsedMs = null
             lastRecordTouchAtMs = 0L
+            activeRecord = activeRecord?.copy(mapSeen = true)?.also { rec ->
+                runCatching { recordRepository.save(rec) }
+            }
             if (BuildConfig.DEBUG) DiagnosticLog.write(this, "타이머 시작: 1층 지도")
             updateNotification("1층 탐사")
         }
@@ -1249,6 +1258,14 @@ class OverlayCaptureService : Service() {
         }
     }
 
+    /** 1층 지도가 뜨기 전에 끝난 판이면 그 기록을 지운다. */
+    private fun dropRecordIfNoMap() {
+        val record = activeRecord ?: return
+        if (record.mapSeen != false) return
+        runCatching { recordRepository.delete(record.id) }
+        if (BuildConfig.DEBUG) DiagnosticLog.write(this, "기록 지움: 1층 지도 전에 끝남 (${record.title})")
+    }
+
     /** 판이 시작될 때 떠 둔 덱 그림을 기록에 붙인다. */
     private fun attachPendingDeckGrid() {
         val record = activeRecord ?: return
@@ -1436,6 +1453,7 @@ class OverlayCaptureService : Service() {
     override fun onDestroy() {
         isServiceRunning = false
         serviceScope.cancel()
+        dropRecordIfNoMap()
         runCatching { analyzer.close() }
         overlayManager.hideAll()
         stopProjectionResources()

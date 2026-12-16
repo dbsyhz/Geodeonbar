@@ -46,7 +46,12 @@ data class RunRecord(
      */
     @SerializedName("party_grid") val partyGrid: Boolean = false,
     /** 판을 시작할 때 관측으로 가져간 기프트(observation.json 의 게임 id). 예전 기록엔 없다. */
-    @SerializedName("observed_gifts") private val observedRaw: List<String>? = null
+    @SerializedName("observed_gifts") private val observedRaw: List<String>? = null,
+    /**
+     * 1층 지도를 봤는지. 기록은 1층 테마팩 선택에서 만들지만, 지도가 뜨기 전에 끝난
+     * 판은 기록으로 남기지 않는다(false 면 지운다). null 은 이 칸이 생기기 전 기록이다.
+     */
+    @SerializedName("map_seen") val mapSeen: Boolean? = null
 ) {
     val observedGifts: List<String> get() = observedRaw ?: emptyList()
 

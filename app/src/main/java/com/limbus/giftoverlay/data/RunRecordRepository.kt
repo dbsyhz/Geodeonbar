@@ -105,7 +105,8 @@ class RunRecordRepository(private val context: Context) {
             elapsedMs = 0L,
             cleared = false,
             floors = emptyList(),
-            observedRaw = observedGifts.takeIf { it.isNotEmpty() }
+            observedRaw = observedGifts.takeIf { it.isNotEmpty() },
+            mapSeen = false
         )
         save(record)
         return record
@@ -121,6 +122,16 @@ class RunRecordRepository(private val context: Context) {
 
     fun delete(id: String) = synchronized(LOCK) {
         writeAll(all().filter { it.id != id })
+    }
+
+    /**
+     * 1층 지도를 보기 전에 끝난 판의 기록을 지운다. 판이 도는 중이 아닐 때(서비스가
+     * 새로 뜰 때) 부른다. 앱이 꺼져 끝을 못 본 판도 여기서 치운다.
+     */
+    fun deleteRunsWithoutMap() = synchronized(LOCK) {
+        val all = all()
+        val kept = all.filter { it.mapSeen != false }
+        if (kept.size != all.size) writeAll(kept)
     }
 
     fun deleteAll() = synchronized(LOCK) {
