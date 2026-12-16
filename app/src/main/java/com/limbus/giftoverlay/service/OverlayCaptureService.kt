@@ -255,6 +255,13 @@ class OverlayCaptureService : Service() {
      */
     private var runTimerPending = false
 
+    /**
+     * 판 시간이 멈춘 시각(elapsedRealtime). 0 이면 흐르는 중이다. 단일 앱 캡처에서
+     * 림버스가 화면에서 사라지면 멈추고, 돌아오면 멈춘 만큼 [runStartedAtMs] 를 뒤로
+     * 미뤄 다시 잰다. 그래서 경과 시간·층 랩에 나가 있던 시간이 들어가지 않는다.
+     */
+    @Volatile private var runPausedAtMs: Long = 0L
+
     /** 판이 끝났을 때의 최종 경과 시간. null 이면 아직 진행 중이다. */
     private var runFinishedElapsedMs: Long? = null
 
@@ -355,11 +362,14 @@ class OverlayCaptureService : Service() {
         @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
         override fun onCapturedContentVisibilityChanged(isVisible: Boolean) {
             capturedContentVisible = isVisible
-            if (!isVisible) {
-                mainHandler.post {
+            mainHandler.post {
+                if (!isVisible) {
                     tracker.hideOverlay()
                     packHighlightActive = false
                     overlayManager.hideAll()
+                    pauseRunTimer()
+                } else {
+                    resumeRunTimer()
                 }
             }
         }
@@ -440,6 +450,7 @@ class OverlayCaptureService : Service() {
                 lastDebugSummary = ""
                 overlayManager.hideAll()
                 runStartedAtMs = 0L
+                runPausedAtMs = 0L
                 runTimerPending = false
                 runFinishedElapsedMs = null
                 // 진행 중이던 기록은 지우지 않는다. 마지막으로 측정된 시간까지
@@ -834,8 +845,9 @@ class OverlayCaptureService : Service() {
             }
             // 시간 측정을 멈춘다. 기록은 알림에 남아 다음 판이 시작될 때까지 보인다.
             if (runStartedAtMs != 0L && runFinishedElapsedMs == null) {
-                val finalElapsed = SystemClock.elapsedRealtime() - runStartedAtMs
+                val finalElapsed = runElapsedNow()
                 runFinishedElapsedMs = finalElapsed
+                runPausedAtMs = 0L
                 activeRecord?.let { rec ->
                     runCatching {
                         recordRepository.save(rec.copy(elapsedMs = finalElapsed, cleared = true))
@@ -857,6 +869,7 @@ class OverlayCaptureService : Service() {
             dropRecordIfNoMap()
             activeRecord = null
             runStartedAtMs = 0L
+            runPausedAtMs = 0L
             runTimerPending = false
             runFinishedElapsedMs = null
             lastRecordTouchAtMs = 0L
@@ -870,6 +883,7 @@ class OverlayCaptureService : Service() {
         if (runTimerPending && activeRecord != null && result.screen == ScreenKind.DUNGEON_MAP) {
             runTimerPending = false
             runStartedAtMs = SystemClock.elapsedRealtime()
+            runPausedAtMs = 0L
             runFinishedElapsedMs = null
             lastRecordTouchAtMs = 0L
             activeRecord = activeRecord?.copy(mapSeen = true)?.also { rec ->
@@ -904,6 +918,7 @@ class OverlayCaptureService : Service() {
             if (update.runStarted) {
                 // 1층 테마팩 선택이 한 판의 시작점이다. 시간은 1층 지도가 뜨면 잰다.
                 runStartedAtMs = 0L
+                runPausedAtMs = 0L
                 runTimerPending = true
                 runFinishedElapsedMs = null
                 lastRecordTouchAtMs = 0L
@@ -1139,8 +1154,14 @@ class OverlayCaptureService : Service() {
         when {
             // 판 진행 중: setWhen 에 시작 시각을 주고 크로노미터를 켜면 시스템이
             // 알림 안에서 직접 초를 센다. 앱이 1초마다 알림을 다시 쏠 필요가 없다.
+            // 림버스를 떠나 시간이 멈춤: 초 세기를 멈추고 멈춘 시간을 적는다
+            finished == null && runStartedAtMs != 0L && runPausedAtMs != 0L -> {
+                builder.setShowWhen(false)
+                    .setUsesChronometer(false)
+                    .setContentText("일시정지 ${RunRecord.formatTotal(runElapsedNow())} · $statusText")
+            }
             finished == null && runStartedAtMs != 0L -> {
-                val elapsed = SystemClock.elapsedRealtime() - runStartedAtMs
+                val elapsed = runElapsedNow()
                 builder.setWhen(System.currentTimeMillis() - elapsed)
                     .setShowWhen(true)
                     .setUsesChronometer(true)
@@ -1256,6 +1277,35 @@ class OverlayCaptureService : Service() {
                 this, "덱 그림 간직: 밝기 $luma, 멈춤=${if (frameStill) "y" else "n"}, ${grid.width}x${grid.height}"
             )
         }
+    }
+
+    /** 판이 시작된 뒤 흐른 시간. 멈춰 있으면 멈춘 때까지다. */
+    private fun runElapsedNow(): Long {
+        if (runStartedAtMs == 0L) return 0L
+        val end = runPausedAtMs.takeIf { it != 0L } ?: SystemClock.elapsedRealtime()
+        return (end - runStartedAtMs).coerceAtLeast(0L)
+    }
+
+    /** 림버스가 화면에서 사라졌다. 재고 있던 판 시간을 멈추고 기록에 그때까지를 남긴다. */
+    private fun pauseRunTimer() {
+        if (runStartedAtMs == 0L || runFinishedElapsedMs != null || runPausedAtMs != 0L) return
+        runPausedAtMs = SystemClock.elapsedRealtime()
+        activeRecord?.copy(elapsedMs = runElapsedNow())?.let { rec ->
+            activeRecord = rec
+            runCatching { recordRepository.save(rec) }
+        }
+        if (BuildConfig.DEBUG) DiagnosticLog.write(this, "타이머 멈춤: 림버스가 화면에서 사라짐")
+        updateNotification(lastStatusText)
+    }
+
+    /** 림버스로 돌아왔다. 멈춰 있던 만큼 시작 시각을 미뤄 이어서 잰다. */
+    private fun resumeRunTimer() {
+        val pausedAt = runPausedAtMs
+        if (pausedAt == 0L) return
+        runPausedAtMs = 0L
+        if (runStartedAtMs != 0L) runStartedAtMs += SystemClock.elapsedRealtime() - pausedAt
+        if (BuildConfig.DEBUG) DiagnosticLog.write(this, "타이머 다시: 림버스로 돌아옴")
+        updateNotification(lastStatusText)
     }
 
     /** 1층 지도가 뜨기 전에 끝난 판이면 그 기록을 지운다. */
@@ -1390,7 +1440,7 @@ class OverlayCaptureService : Service() {
         val record = activeRecord ?: return
         val floor = atFloor ?: return
         val elapsed = if (runStartedAtMs != 0L) {
-            SystemClock.elapsedRealtime() - runStartedAtMs
+            runElapsedNow()
         } else {
             record.elapsedMs
         }
@@ -1428,7 +1478,7 @@ class OverlayCaptureService : Service() {
         val now = SystemClock.elapsedRealtime()
         if (now - lastRecordTouchAtMs < RECORD_TOUCH_INTERVAL_MS) return
         lastRecordTouchAtMs = now
-        val updated = record.copy(elapsedMs = now - runStartedAtMs)
+        val updated = record.copy(elapsedMs = runElapsedNow())
         activeRecord = updated
         runCatching { recordRepository.save(updated) }
     }
