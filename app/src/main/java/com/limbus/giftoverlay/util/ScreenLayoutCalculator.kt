@@ -159,12 +159,14 @@ object ScreenLayoutCalculator {
     }
 
     /**
-     * 상점 아래 수감자 초상화 12개 바로 위의 가는 띠. 칸 하나가 수감자 한 명이다.
+     * 상점 아래 수감자 초상화 12개 바로 밑의 띠. 칸 하나가 수감자 한 명이다.
      *
      * 게임은 내비게이션 바 자리까지 덮어 그리므로 안전 영역이 아니라 화면 왼쪽
      * 끝을 기준으로 잰다. 안전 영역 끝에 맞췄더니 바 폭(약 100px)만큼 오른쪽으로
      * 밀렸다. 게임은 늘 가로이므로 짧은 변을 높이로 쓴다.
-     * 2340x1080 실측: 초상화 중심 x = 182 + 140·i, 초상화 위쪽 끝 y ≈ 895.
+     * 2340x1080 실측: 초상화 중심 x = 182 + 140·i, 초상화 아래 끝 y ≈ 1020, 그 밑은
+     * 화면 끝까지 비어 있다. 예전에는 초상화 위(y 859~892)에 두었는데 게임의 공명
+     * 표시(1·1·4) 자리와 겹쳐 아래로 옮겼다(2026-12-16).
      */
     fun shopSinnerBarRect(width: Int, height: Int): Rect {
         val f = landscapeFrame(width, height)
@@ -174,10 +176,10 @@ object ScreenLayoutCalculator {
         // 인격 바는 화면 아래에 붙는다.
         return Rect(
             left.roundToInt(),
-            // 글씨를 키우려고 바를 위로만 늘렸다(0.800 -> 0.795). 아래 끝은 초상화 위쪽 그대로.
-            (h * 0.795f + f.bottom).roundToInt(),
+            // 초상화 아래 끝(0.944)에서 조금 띄우고, 글씨가 안 잘리게 예전보다 높게(33 -> 44px)
+            (h * 0.950f + f.bottom).roundToInt(),
             (left + h * SHOP_SINNER_PITCH * 12).roundToInt().coerceAtMost(w),
-            (h * 0.826f + f.bottom).roundToInt()
+            (h * 0.991f + f.bottom).roundToInt()
         )
     }
 

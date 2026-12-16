@@ -326,7 +326,7 @@ class GiftOverlayManager(
     }
 
     /**
-     * 상점에서 수감자 초상화 바로 위에 루트에서 정한 1·2·3스킬 갯수를 띄운다.
+     * 상점에서 수감자 초상화 바로 밑에 루트에서 정한 1·2·3스킬 갯수를 띄운다.
      * 수감자마다 초상화 폭만 한 가는 바를 따로 깔고 작은 글씨로 '3·2·1' 을 둔다.
      * 정하지 않은 수감자 자리에는 바도 두지 않는다. 터치는 게임으로 넘긴다.
      */
@@ -343,7 +343,10 @@ class GiftOverlayManager(
             alpha = currentAlpha
         }
         // 수감자마다 바를 따로 둔다. 칸 폭의 양옆을 조금씩 비워 바 사이를 띄운다.
-        val sideInset = (pitch * 0.08f).toInt()
+        val sideInset = (pitch * 0.05f).toInt()
+        // 글씨는 예전(띠 33px 의 0.68배)보다 2sp 크게. 띠 높이를 넘지 않게 막는다.
+        val textPx = (rect.height() * 0.5f + 2f * context.resources.displayMetrics.scaledDensity)
+            .coerceAtMost(rect.height() * 0.82f)
         val font = runCatching { ResourcesCompat.getFont(context, R.font.limbus_title) }.getOrNull()
         counts.take(12).forEachIndexed { i, c ->
             row.addView(TextView(context).apply {
@@ -358,7 +361,7 @@ class GiftOverlayManager(
                         setStroke(1, Color.parseColor("#99B07C28"))
                     }, sideInset, 0, sideInset, 0)
                 }
-                setTextSize(TypedValue.COMPLEX_UNIT_PX, rect.height() * 0.68f)
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, textPx)
                 typeface = font ?: Typeface.DEFAULT_BOLD
                 setTextColor(Color.parseColor("#FFF4CC"))
                 layoutParams = LinearLayout.LayoutParams(
