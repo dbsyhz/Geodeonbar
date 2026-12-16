@@ -678,7 +678,13 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         }
 
         // 어느 분기에도 걸리지 않음. 서비스는 이 결과로 가시성을 바꾸지 않는다.
-        return DetectionResult(debugSummary = "인식된 화면 없음")
+        // 진단 기록에서 무슨 화면이었는지 가릴 수 있게 읽은 글자를 짧게 남긴다
+        // (덱 편성 화면을 못 알아본 판이 있었는데 원인을 볼 수 없었다).
+        fun clip(t: String) = t.replace("\n", " ").trim().take(24)
+        return DetectionResult(
+            debugSummary = "인식된 화면 없음 | 편성칸=\"${clip(deckText)}\" 지도칸=\"${clip(mapText)}\"" +
+                " 머리칸=\"${clip(packHeaderText)}\""
+        )
     }
 
     /**
