@@ -1,7 +1,7 @@
 # OCR 입력 그림
 
-- 실행: https://github.com/dbsyhz/Geodeonbar/actions/runs/49507953744
-- 코드: fix/event-story-gift @ 94a553b
+- 실행: https://github.com/dbsyhz/Geodeonbar/actions/runs/49958663934
+- 코드: main @ 44414e5
 - 장면: 전부 · 범위: fail
 
 장면마다 폴더 하나. 그림은 OCR 에 실제로 넣은 것(잘라내고 흑백·대비 처리한 뒤).
