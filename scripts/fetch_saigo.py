@@ -127,6 +127,9 @@ def save_site_assets(html: str, out_dir: Path, skip: set) -> list[str]:
             continue
         urls.append(u)
     urls = urls[:MAX_SITE_ASSETS]
+    # 주소를 조합해 쓰는 그림(예: `/assets/.../${이름}.webp`)은 위에서 못 잡는다. 조각을 남겨 둔다.
+    frags = sorted(set(re.findall(r'[`"\'][^`"\'\n]{0,40}/assets/[^`"\'\n]{0,80}[`"\']', payload)))
+    (out_dir / "asset_fragments.txt").write_text("\n".join(frags[:500]) + "\n", encoding="utf-8")
     saved = []
     for u in urls:
         name = safe_filename(u.split("limbus-assets/")[-1] if "limbus-assets/" in u else u[len(SITE_ORIGIN) + 1:])
