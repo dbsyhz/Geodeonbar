@@ -1859,6 +1859,20 @@
     "EVENT_SCENE"
    ],
    "acquire": "꿈을 꾸는 전기양"
+  },
+  {
+   "file": "134_reward_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "reward",
+   "screen": [
+    "REWARD_SELECT"
+   ],
+   "acquire": "",
+   "note": "고난(적 레벨 증가) 선택이 붙은 보상 선택. 보유 중 2장. 아직 안 골랐으니 획득 없음"
   }
  ]
 }
