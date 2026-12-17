@@ -10,7 +10,7 @@
 받아 쓰므로 모양을 바꾸지 않는다.
 - packs.json         팩마다 기프트를 {id: 옛 번호, name, aliases, icon} 로 펼친다
 - observation.json   관측 기프트를 {id, name, name_en, tier, icon, pack_gift_id} 로 펼친다
-- gift_names.json    게임 번호 → 이름 전체
+- gift_names.json    게임 번호 → 이름 전체, 키워드(공통 빼고)
 - pack_registry.json 팩 순서 번호표(PC판이 받는다)
 - asset_hashes.json  아이콘·팩 그림 해시
 
@@ -146,7 +146,10 @@ def build_all() -> dict[str, str]:
     if problems:
         raise DataError("\n".join(problems))
 
-    names_json = {"version": 0, "names": {gid: gifts[gid]["name"] for gid in sorted(gifts, key=int)}}
+    # 키워드: 기프트 틀 오른쪽 아래 마크용. '공통' 은 마크가 없으니 뺀다.
+    names_json = {"version": 0, "names": {gid: gifts[gid]["name"] for gid in sorted(gifts, key=int)},
+                  "keywords": {gid: gifts[gid]["keyword"] for gid in sorted(gifts, key=int)
+                               if gifts[gid].get("keyword") and gifts[gid]["keyword"] != "공통"}}
     registry = {"order": pack_ids}
     return {
         "packs.json": json.dumps(packs_json, ensure_ascii=False, indent=2),

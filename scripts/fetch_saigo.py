@@ -110,6 +110,12 @@ def save_site_assets(html: str, out_dir: Path, skip: set) -> list[str]:
     어떤 그림이 키워드 마크인지 미리 모르므로 주소 목록(asset_urls.txt)과 함께 남긴다.
     """
     payload = html + "".join(json.loads(m.group(1)) for m in PUSH_RE.finditer(html))
+    # 키워드 도감 페이지에 키워드(상태 효과) 마크 그림이 있다.
+    try:
+        kw_html = fetch(SITE_ORIGIN + "/ko/keywords").decode("utf-8", "replace")
+        payload += "\n" + kw_html + "".join(json.loads(m.group(1)) for m in PUSH_RE.finditer(kw_html))
+    except Exception as e:
+        print(f"  keywords page failed: {e}")
     # 키워드 마크처럼 화면 코드(JS 조각) 안에만 적힌 그림 주소도 있다. 조각을 읽어 함께 찾는다.
     for chunk in sorted(set(re.findall(r'/_next/static/chunks/[A-Za-z0-9_\-./]+\.js', html)))[:MAX_JS_CHUNKS]:
         try:
