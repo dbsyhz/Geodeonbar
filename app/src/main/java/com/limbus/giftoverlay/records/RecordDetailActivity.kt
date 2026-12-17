@@ -334,6 +334,7 @@ class RecordDetailActivity : AppCompatActivity() {
                 ?: packRepository.resolveGift(giftId)
             if (gift != null) {
                 iv.contentDescription = gift.name
+                KeywordMark.attach(iv, packRepository.keywordOf(gift))
                 // 테마팩 고유가 아닌 기프트('g<게임 id>')는 아이콘이 저장소에 없을 수 있다.
                 val common = giftId.startsWith(PackRepository.COMMON_GIFT_PREFIX)
                 scope.launch {

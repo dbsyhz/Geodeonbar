@@ -1,5 +1,6 @@
 package com.limbus.giftoverlay
 
+import com.limbus.giftoverlay.records.KeywordMark
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
@@ -981,6 +982,7 @@ class RouteWizardActivity : AppCompatActivity() {
             cell.addView(starBadge)
 
             attachFlameWithIdentityFrame(cell)
+            KeywordMark.attach(cell, packRepository.keywordOf(gift))
             cell.setOnClickListener {
                 val nowSelected = if (activeGiftSet.contains(gift.id)) {
                     activeGiftSet.remove(gift.id)
