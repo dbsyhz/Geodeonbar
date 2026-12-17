@@ -95,68 +95,6 @@ def save_image(url: str, out: Path, size, cover: bool) -> bool:
     return True
 
 
-SITE_ORIGIN = "https://saigo-no-dante.com"
-ASSET_RE = re.compile(
-    r'(https://lpgqcleszdlldneiwgep\.supabase\.co/storage/v1/object/public/limbus-assets/[^"\'\\\s)]+'
-    r'|(?<=["\'(])/[A-Za-z0-9_\-./%]+\.(?:png|webp|svg|jpg))'
-)
-MAX_SITE_ASSETS = 400
-MAX_JS_CHUNKS = 80
-
-
-def save_site_assets(html: str, out_dir: Path, skip: set) -> list[str]:
-    """
-    기프트·테마팩 그림이 아닌 사이트 그림(키워드·속성 마크 등)을 원본 그대로 받는다.
-    어떤 그림이 키워드 마크인지 미리 모르므로 주소 목록(asset_urls.txt)과 함께 남긴다.
-    """
-    payload = html + "".join(json.loads(m.group(1)) for m in PUSH_RE.finditer(html))
-    # 키워드 도감 페이지에 키워드(상태 효과) 마크 그림이 있다.
-    try:
-        kw_html = fetch(SITE_ORIGIN + "/ko/keywords").decode("utf-8", "replace")
-        payload += "\n" + kw_html + "".join(json.loads(m.group(1)) for m in PUSH_RE.finditer(kw_html))
-    except Exception as e:
-        print(f"  keywords page failed: {e}")
-    # 키워드 마크처럼 화면 코드(JS 조각) 안에만 적힌 그림 주소도 있다. 조각을 읽어 함께 찾는다.
-    for chunk in sorted(set(re.findall(r'/_next/static/chunks/[A-Za-z0-9_\-./]+\.js', html)))[:MAX_JS_CHUNKS]:
-        try:
-            payload += "\n" + fetch(SITE_ORIGIN + chunk).decode("utf-8", "replace")
-        except Exception as e:
-            print(f"  chunk failed: {chunk}: {e}")
-    urls = []
-    for m in ASSET_RE.finditer(payload):
-        u = m.group(0).split("?")[0]
-        if u.startswith("/"):
-            if u.startswith("/_next/"):
-                continue
-            u = SITE_ORIGIN + u
-        if u in skip or "egogift" in u.lower() or "/icons/events/" in u or u in urls:
-            continue
-        urls.append(u)
-    urls = urls[:MAX_SITE_ASSETS]
-    # 주소를 조합해 쓰는 그림(예: `/assets/.../${이름}.webp`)은 위에서 못 잡는다. 조각을 남겨 둔다.
-    frags = sorted(set(re.findall(r'[`"\'][^`"\'\n]{0,40}/assets/[^`"\'\n]{0,80}[`"\']', payload)))
-    # 키워드 이름(영문)이 든 짧은 문자열. 키워드 마크 그림 이름을 찾는 데 쓴다.
-    kw = r'(?:burn|bleed|tremor|rupture|sinking|poise|charge|slash|pierce|blunt|keyword)'
-    frags += sorted(set(re.findall(r'[`"\'][^`"\'\n]{0,60}' + kw + r'[^`"\'\n]{0,60}[`"\']', payload, re.I)))[:400]
-    (out_dir / "asset_fragments.txt").write_text("\n".join(frags[:900]) + "\n", encoding="utf-8")
-    saved = []
-    for u in urls:
-        name = safe_filename(u.split("limbus-assets/")[-1] if "limbus-assets/" in u else u[len(SITE_ORIGIN) + 1:])
-        name = name.replace("/", "__")
-        try:
-            data = fetch(u)
-        except Exception as e:
-            print(f"  asset failed: {u}: {e}")
-            continue
-        dst = out_dir / "site_assets" / name
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        dst.write_bytes(data)
-        saved.append(u)
-        time.sleep(0.2)
-    (out_dir / "asset_urls.txt").write_text("\n".join(urls) + "\n", encoding="utf-8")
-    return saved
-
-
 def field_summary(rows) -> list[str]:
     """필드마다 채워진 수와 값 예시"""
     seen = Counter()
@@ -212,10 +150,6 @@ def main():
         save_image(t.get("image_url", ""), out_dir / "pack_icons" / f"{safe_filename(t['name'].strip())}.png",
                    PACK_IMAGE_SIZE, cover=True)
 
-    skip = {g.get("image_url", "").split("?")[0] for g in gifts} | {t.get("image_url", "").split("?")[0] for t in themes}
-    site_assets = save_site_assets(html, out_dir, skip)
-    print(f"site assets={len(site_assets)}")
-
     new_gifts = sorted(site_ids - set(app_names), key=int)
     gone_gifts = sorted(set(app_names) - site_ids, key=int)
     by_id = {str(g["game_id"]): g for g in gifts if isinstance(g.get("game_id"), int)}
@@ -226,8 +160,7 @@ def main():
         "# 도감 사이트 받은 것", "",
         f"- 받은 날: {date.today().isoformat()}  출처: {PAGE_URL}",
         f"- 기프트 {len(gifts)}개 (게임 번호 있는 것 {len(site_ids)}), 그림 {icon_ok}개 받음, {icon_fail}개 실패",
-        f"- 테마팩 {len(themes)}개, 앱에 없는 팩 {len(new_themes)}개",
-        f"- 그 밖의 사이트 그림 {len(site_assets)}개 (site_assets/, asset_urls.txt)", "",
+        f"- 테마팩 {len(themes)}개, 앱에 없는 팩 {len(new_themes)}개", "",
         f"## 앱에 없는 기프트 {len(new_gifts)}개", "",
         *[f"- {i} {by_id[i].get('name')}" for i in new_gifts], "",
         f"## 사이트에 없는 앱 기프트 {len(gone_gifts)}개", "",
