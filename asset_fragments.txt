@@ -1,0 +1,12 @@
+"/assets/game-ui/formation/backup-5252a810c322.png"
+"/assets/game-ui/formation/selected-306bf9823f98.png"
+"/assets/game-ui/gift/background.webp?v=0b6e38264b41"
+"/assets/game-ui/gift/hover.webp?v=f23ff843d222"
+"/assets/game-ui/themes/selected-frame.webp"
+`/assets/ego-stages/${o}.webp`
+`/assets/ego-ui/formation/${e}.webp`
+`/assets/ego-ui/rank-banners/${e.toLowerCase()}.webp`
+`/assets/game-ui/${e}.webp?v=${r}`
+`/assets/game-ui/affiliations/${n}.webp`
+`/assets/identity-card-frames/${r}star/${n}.webp`
+`/assets/planner/constraint-ui/md8-${e}.webp`
