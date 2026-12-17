@@ -100,7 +100,8 @@ ASSET_RE = re.compile(
     r'(https://lpgqcleszdlldneiwgep\.supabase\.co/storage/v1/object/public/limbus-assets/[^"\'\\\s)]+'
     r'|(?<=["\'(])/[A-Za-z0-9_\-./%]+\.(?:png|webp|svg|jpg))'
 )
-MAX_SITE_ASSETS = 300
+MAX_SITE_ASSETS = 400
+MAX_JS_CHUNKS = 80
 
 
 def save_site_assets(html: str, out_dir: Path, skip: set) -> list[str]:
@@ -109,6 +110,12 @@ def save_site_assets(html: str, out_dir: Path, skip: set) -> list[str]:
     어떤 그림이 키워드 마크인지 미리 모르므로 주소 목록(asset_urls.txt)과 함께 남긴다.
     """
     payload = html + "".join(json.loads(m.group(1)) for m in PUSH_RE.finditer(html))
+    # 키워드 마크처럼 화면 코드(JS 조각) 안에만 적힌 그림 주소도 있다. 조각을 읽어 함께 찾는다.
+    for chunk in sorted(set(re.findall(r'/_next/static/chunks/[A-Za-z0-9_\-./]+\.js', html)))[:MAX_JS_CHUNKS]:
+        try:
+            payload += "\n" + fetch(SITE_ORIGIN + chunk).decode("utf-8", "replace")
+        except Exception as e:
+            print(f"  chunk failed: {chunk}: {e}")
     urls = []
     for m in ASSET_RE.finditer(payload):
         u = m.group(0).split("?")[0]
@@ -116,7 +123,7 @@ def save_site_assets(html: str, out_dir: Path, skip: set) -> list[str]:
             if u.startswith("/_next/"):
                 continue
             u = SITE_ORIGIN + u
-        if u in skip or "egogift" in u.lower() or u in urls:
+        if u in skip or "egogift" in u.lower() or "/icons/events/" in u or u in urls:
             continue
         urls.append(u)
     urls = urls[:MAX_SITE_ASSETS]
