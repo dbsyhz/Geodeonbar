@@ -3,7 +3,7 @@
 - 받은 날: 2026-12-17  출처: https://saigo-no-dante.com/ko/mirror-dungeon
 - 기프트 486개 (게임 번호 있는 것 486), 그림 486개 받음, 0개 실패
 - 테마팩 128개, 앱에 없는 팩 2개
-- 그 밖의 사이트 그림 13개 (site_assets/, asset_urls.txt)
+- 그 밖의 사이트 그림 126개 (site_assets/, asset_urls.txt)
 
 ## 앱에 없는 기프트 0개
 
