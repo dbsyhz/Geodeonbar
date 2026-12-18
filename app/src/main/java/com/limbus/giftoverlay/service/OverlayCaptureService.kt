@@ -66,6 +66,11 @@ class OverlayCaptureService : Service() {
         const val ACTION_START = "com.limbus.giftoverlay.ACTION_START"
         const val ACTION_STOP = "com.limbus.giftoverlay.ACTION_STOP"
         const val ACTION_RESET_RUN = "com.limbus.giftoverlay.ACTION_RESET_RUN"
+        /** 기록 상세에서 기프트를 뺐다. 진행 중인 판이면 보유·기록에서도 뺀다. */
+        const val ACTION_REMOVE_GIFT = "com.limbus.giftoverlay.ACTION_REMOVE_GIFT"
+        const val EXTRA_RECORD_ID = "record_id"
+        const val EXTRA_FLOOR = "floor"
+        const val EXTRA_GIFT_ID = "gift_id"
         const val ACTION_RELOAD_DATA = "com.limbus.giftoverlay.ACTION_RELOAD_DATA"
         const val ACTION_PICK_ROUTE = "com.limbus.giftoverlay.ACTION_PICK_ROUTE"
         const val ACTION_SELECT_ROUTE = "com.limbus.giftoverlay.ACTION_SELECT_ROUTE"
@@ -263,6 +268,9 @@ class OverlayCaptureService : Service() {
     /** 진행 중인 판의 기록. 1층 진입에서 만들어지고 판이 도는 동안 덮어쓴다. */
     private var activeRecord: RunRecord? = null
 
+    /** 다음 프레임에서 오버레이를 다시 그린다(기록에서 기프트를 뺐을 때). */
+    @Volatile private var forceOverlayRefresh = false
+
     /** 이어하기로 고른 기록. 첫 던전 지도에서 맞는 판인지 확인되면 activeRecord 가 된다. */
     private var resumeCandidate: RunRecord? = null
 
@@ -436,6 +444,28 @@ class OverlayCaptureService : Service() {
             }
 
 
+
+            ACTION_REMOVE_GIFT -> {
+                val recordId = intent.getStringExtra(EXTRA_RECORD_ID)
+                val floor = intent.getIntExtra(EXTRA_FLOOR, -1)
+                val giftId = intent.getStringExtra(EXTRA_GIFT_ID)
+                if (recordId != null && giftId != null && floor > 0) {
+                    serviceScope.launch {
+                        activeRecord?.takeIf { it.id == recordId }?.let { rec ->
+                            val updated = recordRepository.removeGift(rec, floor, giftId)
+                            activeRecord = updated
+                            runCatching { recordRepository.save(updated) }
+                            tracker.removeGift(giftId)
+                        }
+                        resumeCandidate?.takeIf { it.id == recordId }?.let { rec ->
+                            resumeCandidate = recordRepository.removeGift(rec, floor, giftId)
+                            tracker.removeGift(giftId)
+                        }
+                        forceOverlayRefresh = true
+                        DiagnosticLog.write(this@OverlayCaptureService, "사용자가 기록에서 뺌: $giftId (${floor}층)")
+                    }
+                }
+            }
 
             ACTION_RESET_RUN -> {
                 tracker.reset()
@@ -745,6 +775,20 @@ class OverlayCaptureService : Service() {
             frameMoving = !frameStill
         )
 
+        // 디버그판: 기프트 후보가 나온 프레임을 남긴다(틀린 체크의 장면을 그대로 보려고).
+        if (DiagnosticLog.enabled && result.newlyAcquiredGiftIds.isNotEmpty()) {
+            val w = minOf(bitmap.width, 1280)
+            val small = runCatching {
+                Bitmap.createScaledBitmap(bitmap, w, bitmap.height * w / bitmap.width, true)
+            }.getOrNull()
+            if (small != null) {
+                val label = "${result.screen}${if (frameStill) "" else "_moving"}"
+                serviceScope.launch(Dispatchers.IO) {
+                    DiagnosticLog.saveFrame(this@OverlayCaptureService, small, label)
+                }
+            }
+        }
+
         if (result.screen == ScreenKind.GIFT_ACQUIRE && result.newlyAcquiredGiftIds.isEmpty()) {
             if (acquireRetryStreak == 0) acquireRetrySinceMs = now
             acquireRetryStreak++
@@ -918,7 +962,7 @@ class OverlayCaptureService : Service() {
                     " (${result.screen}, ${update.giftFloor ?: "?"}층)")
             }
             // 먹은 때의 층·팩에 적는다. 같은 프레임에서 층이 바뀌어도 앞 층이다.
-            recordFloorProgress(update.newGiftIds, update.giftFloor, update.giftPackId)
+            recordFloorProgress(update.newGiftIds, update.giftFloor, update.giftPackId, giftSource(result))
         }
         if (update.floorOrPackChanged) {
             recordFloorProgress(emptySet(), runState.currentFloor, runState.currentPackId)
@@ -1043,7 +1087,8 @@ class OverlayCaptureService : Service() {
         }
         val targetGiftIds = routeRepository.getTargetGiftIdsForPack(activePreset, pack?.packId, runState.currentFloor)
         if (tracker.overlayAllowed && tracker.hasEnteredFloor) {
-            if (stateChanged || !overlayManager.isVisible()) {
+            if (stateChanged || forceOverlayRefresh || !overlayManager.isVisible()) {
+                forceOverlayRefresh = false
                 withContext(Dispatchers.Main) {
                     overlayManager.showOrUpdate(
                         pack,
@@ -1437,7 +1482,27 @@ class OverlayCaptureService : Service() {
         withContext(Dispatchers.Main) { overlayManager.hideSkillCounts() }
     }
 
-    private fun recordFloorProgress(newGiftIds: Collection<String>, atFloor: Int?, atPackId: String?) {
+    /** 기록에 남길 기프트 경로: "11:42:03 보유 목록", "11:40:10 획득 팝업 · 픽셀 이름(전체)·확정" */
+    private fun giftSource(result: ScreenAnalyzer.DetectionResult): String {
+        val label = when (result.screen) {
+            ScreenKind.GIFT_ACQUIRE -> "획득 팝업"
+            ScreenKind.OWNED_LIST -> "보유 목록"
+            ScreenKind.START_OBSERVE -> "시작 관측"
+            ScreenKind.EVENT_SCENE -> "이벤트"
+            else -> result.screen.name
+        }
+        val via = if (result.screen == ScreenKind.GIFT_ACQUIRE)
+            Regex("\\(([^()]*(?:\\([^()]*\\)[^()]*)*)\\)").find(result.debugSummary)?.groupValues?.get(1) else null
+        val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.KOREA).format(java.util.Date())
+        return if (via.isNullOrBlank()) "$time $label" else "$time $label · $via"
+    }
+
+    private fun recordFloorProgress(
+        newGiftIds: Collection<String>,
+        atFloor: Int?,
+        atPackId: String?,
+        source: String? = null
+    ) {
         val record = activeRecord ?: return
         val floor = atFloor ?: return
         val elapsed = if (runStartedAtMs != 0L) {
@@ -1457,11 +1522,11 @@ class OverlayCaptureService : Service() {
             record.floors, floor, packIdForFloor, newGiftIds, repository::getPackIdsOfGift
         )
         for ((f, ids) in placed) {
-            if (f != floor) updated = recordRepository.mergeFloor(updated, f, null, ids)
+            if (f != floor) updated = recordRepository.mergeFloor(updated, f, null, ids, source = source)
         }
         val hereGiftIds = placed[floor].orEmpty()
         updated = recordRepository
-            .mergeFloor(updated, floor, packIdForFloor, hereGiftIds, elapsed)
+            .mergeFloor(updated, floor, packIdForFloor, hereGiftIds, elapsed, source)
             .copy(elapsedMs = elapsed)
         activeRecord = updated
         lastRecordTouchAtMs = SystemClock.elapsedRealtime()

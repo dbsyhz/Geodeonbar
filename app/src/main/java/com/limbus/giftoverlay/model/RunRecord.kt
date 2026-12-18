@@ -16,7 +16,12 @@ data class FloorEntry(
      * 이 층에 처음 들어선 시각. 판 시작으로부터 흐른 밀리초다.
      * -1 이면 시각을 못 남긴 옛 기록이다.
      */
-    @SerializedName("entered_at") val enteredAtMs: Long = -1L
+    @SerializedName("entered_at") val enteredAtMs: Long = -1L,
+    /**
+     * 기프트마다 들어온 때와 경로("11:42:03 보유 목록"). 틀린 체크가 어디서 왔는지 보려고
+     * 남긴다. 옛 기록과 경로를 못 남긴 기프트는 없다.
+     */
+    @SerializedName("gift_sources") val giftSources: Map<String, String>? = null
 )
 
 /**

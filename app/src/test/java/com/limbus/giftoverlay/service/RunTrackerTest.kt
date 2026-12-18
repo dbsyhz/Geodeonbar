@@ -147,6 +147,7 @@ class RunTrackerTest {
         startRun()
         see(ScreenKind.DUNGEON_MAP, floor = 1, pack = "pack_a")
         see(ScreenKind.OWNED_LIST, gifts = listOf("gift_1"))
+        see(ScreenKind.OWNED_LIST, gifts = listOf("gift_1"))
         val u = see(ScreenKind.RUN_CLEAR)
         assertTrue(u.runCleared)
         assertTrue(u.hadRunData)
@@ -166,6 +167,7 @@ class RunTrackerTest {
     private fun playUntilFloor3() {
         startRun()
         see(ScreenKind.DUNGEON_MAP, floor = 3, pack = "pack_c")
+        see(ScreenKind.OWNED_LIST, gifts = listOf("gift_old"))
         see(ScreenKind.OWNED_LIST, gifts = listOf("gift_old"))
     }
 
@@ -261,5 +263,28 @@ class RunTrackerTest {
         see(ScreenKind.DUNGEON_MAP, floor = 7, pack = "pack_y")
         assertEquals(7, tracker.state.currentFloor)
         assertEquals("pack_y", tracker.state.currentPackId)
+    }
+
+    @Test fun ownedListNeedsTwoFramesInARow() {
+        startRun()
+        see(ScreenKind.DUNGEON_MAP, floor = 6, pack = "pack_x")
+        // 창이 열리는 순간 한 장만 엉뚱한 기프트와 맞은 경우(제보 15:22 '사원증')
+        assertTrue(see(ScreenKind.OWNED_LIST, gifts = listOf("gift_wrong")).newGiftIds.isEmpty())
+        assertTrue(see(ScreenKind.OWNED_LIST, gifts = listOf("gift_real")).newGiftIds.isEmpty())
+        assertEquals(listOf("gift_real"), see(ScreenKind.OWNED_LIST, gifts = listOf("gift_real")).newGiftIds.toList())
+        assertFalse("gift_wrong" in tracker.state.acquiredGiftIds)
+        // 다른 화면을 거치면 처음부터 센다
+        see(ScreenKind.OWNED_LIST, gifts = listOf("gift_b"))
+        see(ScreenKind.DUNGEON_MAP, floor = 6, pack = "pack_x")
+        assertTrue(see(ScreenKind.OWNED_LIST, gifts = listOf("gift_b")).newGiftIds.isEmpty())
+    }
+
+    @Test fun removeGiftUnchecks() {
+        startRun()
+        see(ScreenKind.GIFT_ACQUIRE, gifts = listOf("gift_1"))
+        see(ScreenKind.GIFT_ACQUIRE, gifts = listOf("gift_1"))
+        assertTrue("gift_1" in tracker.state.acquiredGiftIds)
+        tracker.removeGift("gift_1")
+        assertFalse("gift_1" in tracker.state.acquiredGiftIds)
     }
 }

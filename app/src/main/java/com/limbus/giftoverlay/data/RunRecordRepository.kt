@@ -163,9 +163,13 @@ class RunRecordRepository(private val context: Context) {
         floor: Int,
         packId: String?,
         giftIds: Collection<String>,
-        elapsedMs: Long = -1L
+        elapsedMs: Long = -1L,
+        source: String? = null
     ): RunRecord {
         val existing = record.floors.firstOrNull { it.floor == floor }
+        val oldSources = existing?.giftSources.orEmpty()
+        val newSources = if (source == null) emptyMap()
+        else giftIds.filter { it !in oldSources && it !in existing?.giftIds.orEmpty() }.associateWith { source }
         val mergedEntry = FloorEntry(
             floor = floor,
             packId = packId ?: existing?.packId,
@@ -173,9 +177,18 @@ class RunRecordRepository(private val context: Context) {
                 .filterNot { it in RunRecord.UNRECORDED_GIFT_IDS },
             // 진입 시각은 그 층을 처음 본 순간 한 번만 박는다.
             // 한 층을 여러 번 지나도 처음 들어선 시각이 랩의 시작이다.
-            enteredAtMs = existing?.enteredAtMs?.takeIf { it >= 0L } ?: elapsedMs
+            enteredAtMs = existing?.enteredAtMs?.takeIf { it >= 0L } ?: elapsedMs,
+            giftSources = (oldSources + newSources).ifEmpty { null }
         )
         val others = record.floors.filter { it.floor != floor }
         return record.copy(floors = (others + mergedEntry).sortedBy { it.floor })
     }
+
+    /** 기록에서 기프트 하나를 뺀다(사용자가 안 먹었다고 고른 것). */
+    fun removeGift(record: RunRecord, floor: Int, giftId: String): RunRecord = record.copy(
+        floors = record.floors.map { e ->
+            if (e.floor != floor) e
+            else e.copy(giftIds = e.giftIds - giftId, giftSources = e.giftSources?.minus(giftId)?.ifEmpty { null })
+        }
+    )
 }

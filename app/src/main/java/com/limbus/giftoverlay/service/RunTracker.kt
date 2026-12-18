@@ -95,6 +95,12 @@ class RunTracker(
     var resumeMinFloor: Int? = null
         private set
 
+    /**
+     * 바로 앞 보유 목록 프레임에서 찾은 기프트. 보유 목록은 아이콘 그림으로 맞추므로
+     * 한 장만 맞은 것은 받지 않고, 연달아 두 장에서 같은 것이 나와야 보유로 넣는다.
+     */
+    private var ownedPrevIds: Set<String> = emptySet()
+
     /** 이어하기 기록의 마지막 층 팩. 지도 대신 상점 등에서 이어짐을 확인할 때 잠정 팩으로 쓴다. */
     private var resumePackId: String? = null
 
@@ -136,7 +142,13 @@ class RunTracker(
         resumePackId = lastPackId
     }
 
+    /** 사용자가 기록에서 뺀 기프트를 보유에서도 뺀다. */
+    fun removeGift(id: String) {
+        if (id in state.acquiredGiftIds) state = state.copy(acquiredGiftIds = state.acquiredGiftIds - id)
+    }
+
     private fun clearRun() {
+        ownedPrevIds = emptySet()
         resumeMinFloor = null
         resumePackId = null
         state = RunState()
@@ -214,6 +226,15 @@ class RunTracker(
         // 루트에 관측 기프트를 정해 뒀으면 판 시작에 이미 보유로 넣었다.
         // 관측 결과 창을 다시 읽으면 오독만 더해지므로 버린다.
         if (screen == ScreenKind.START_OBSERVE && plan.hasObservedGifts) accepted = emptyList()
+        // 보유 목록: 두 장 연속으로 나온 것만 받는다. 한 장짜리 오대조(창이 열리거나 목록이
+        // 움직이는 순간)는 다음 장에서 사라진다. 늦어지는 것은 한 장(0.3초 안팎)이다.
+        if (screen == ScreenKind.OWNED_LIST) {
+            val now = newlyAcquired.toSet()
+            accepted = now.filter { it in ownedPrevIds }
+            ownedPrevIds = now
+        } else {
+            ownedPrevIds = emptySet()
+        }
         if (screen == ScreenKind.GIFT_ACQUIRE) {
             accepted = emptyList()
             for (id in newlyAcquired) {

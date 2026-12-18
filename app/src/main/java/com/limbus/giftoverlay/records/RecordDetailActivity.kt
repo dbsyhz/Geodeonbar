@@ -80,6 +80,7 @@ class RecordDetailActivity : AppCompatActivity() {
         val recordRepository = RunRecordRepository(this)
         val recordId = intent.getStringExtra(EXTRA_RECORD_ID)
         val record = recordId?.let { recordRepository.findById(it) }
+        shownRecordId = recordId
 
         val titleView = findViewById<TextView>(R.id.tvDetailTitle)
         val timeView = findViewById<TextView>(R.id.tvDetailTime)
@@ -229,11 +230,44 @@ class RecordDetailActivity : AppCompatActivity() {
         if (entry.giftIds.isEmpty()) {
             giftFrame.addView(bodyText("획득 없음"))
         } else {
-            layOutGifts(giftFrame, entry.giftIds, pack)
+            layOutGifts(giftFrame, entry.giftIds, pack, onLongPress = { id, name ->
+                confirmRemoveGift(entry, id, name)
+            })
         }
         row.addView(giftFrame)
         section.addView(row)
         return section
+    }
+
+    private var shownRecordId: String? = null
+
+    /**
+     * 기프트를 길게 누르면 들어온 경로를 보여 주고, 안 먹은 것이면 뺀다. 진행 중이거나
+     * 이어하기를 기다리는 판이면 서비스에도 알려 오버레이 체크를 푼다.
+     */
+    private fun confirmRemoveGift(entry: FloorEntry, giftId: String, name: String) {
+        val recordId = shownRecordId ?: return
+        val source = entry.giftSources?.get(giftId)
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(name)
+            .setMessage(source ?: "경로 기록 없음")
+            .setNegativeButton("닫기", null)
+            .setPositiveButton("빼기") { _, _ ->
+                val repo = RunRecordRepository(this)
+                repo.findById(recordId)?.let { rec -> repo.save(repo.removeGift(rec, entry.floor, giftId)) }
+                if (com.limbus.giftoverlay.service.OverlayCaptureService.isServiceRunning) {
+                    runCatching {
+                        startService(android.content.Intent(this, com.limbus.giftoverlay.service.OverlayCaptureService::class.java).apply {
+                            action = com.limbus.giftoverlay.service.OverlayCaptureService.ACTION_REMOVE_GIFT
+                            putExtra(com.limbus.giftoverlay.service.OverlayCaptureService.EXTRA_RECORD_ID, recordId)
+                            putExtra(com.limbus.giftoverlay.service.OverlayCaptureService.EXTRA_FLOOR, entry.floor)
+                            putExtra(com.limbus.giftoverlay.service.OverlayCaptureService.EXTRA_GIFT_ID, giftId)
+                        })
+                    }
+                }
+                recreate()
+            }
+            .show()
     }
 
     /** 판 시작에 관측으로 가져간 기프트. 층 카드와 같은 틀에 팩 커버 없이 둔다. */
@@ -285,6 +319,7 @@ class RecordDetailActivity : AppCompatActivity() {
         giftIds: List<String>,
         pack: PackData?,
         withCover: Boolean = true,
+        onLongPress: ((String, String) -> Unit)? = null,
         resolve: ((String) -> GiftData?)? = null
     ) {
         val density = resources.displayMetrics.density
@@ -332,6 +367,9 @@ class RecordDetailActivity : AppCompatActivity() {
             val gift = resolve?.invoke(giftId)
                 ?: pack?.gifts?.firstOrNull { it.id == giftId }
                 ?: packRepository.resolveGift(giftId)
+            if (onLongPress != null) {
+                iv.setOnLongClickListener { onLongPress(giftId, gift?.name ?: giftId); true }
+            }
             if (gift != null) {
                 iv.contentDescription = gift.name
                 KeywordMark.attach(iv, packRepository.keywordOf(gift))

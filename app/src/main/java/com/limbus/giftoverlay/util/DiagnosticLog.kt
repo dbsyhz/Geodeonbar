@@ -27,7 +27,12 @@ object DiagnosticLog {
     private const val FILE_NAME = "geodeonbar-diag.txt"
 
     /** 파일이 이보다 커지면 앞쪽 절반을 버린다. 한 판이면 충분히 들어간다. */
-    private const val MAX_BYTES = 2L * 1024L * 1024L
+    private const val MAX_BYTES = 8L * 1024L * 1024L
+
+    /** 획득·보유 판정이 난 프레임을 남기는 폴더와 최대 장수(넘으면 오래된 것부터 지운다) */
+    private const val FRAMES_DIR = "diag_frames"
+    private const val MAX_FRAMES = 300
+    private val frameStamp = SimpleDateFormat("HHmmss_SSS", Locale.US)
 
     private val stamp = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
     private val lock = Any()
@@ -54,6 +59,44 @@ object DiagnosticLog {
     fun clear(context: Context) {
         if (!enabled) return
         runCatching { file(context).writeText("") }
+        runCatching { framesDir(context).listFiles()?.forEach { it.delete() } }
+    }
+
+    fun framesDir(context: Context): File =
+        File(file(context).parentFile, FRAMES_DIR).also { if (!it.exists()) it.mkdirs() }
+
+    /**
+     * 판정이 난 프레임을 JPEG 로 남긴다. 이름은 시각_화면 이라 진단 줄과 맞춰 볼 수 있다.
+     * [bmp] 는 이미 줄여 복사한 것을 넘긴다(여기서 recycle 한다). 뒤 스레드에서 부른다.
+     */
+    fun saveFrame(context: Context, bmp: android.graphics.Bitmap, label: String): String? {
+        if (!enabled) { bmp.recycle(); return null }
+        return runCatching {
+            val dir = framesDir(context)
+            val name = "${frameStamp.format(Date())}_$label.jpg"
+            File(dir, name).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it) }
+            dir.listFiles()?.sortedBy { it.lastModified() }?.let { all ->
+                if (all.size > MAX_FRAMES) all.take(all.size - MAX_FRAMES).forEach { it.delete() }
+            }
+            name
+        }.getOrNull().also { bmp.recycle() }
+    }
+
+    /** 진단 줄과 남긴 프레임을 zip 하나로 쓴다. */
+    fun writeZip(context: Context, out: java.io.OutputStream) {
+        java.util.zip.ZipOutputStream(out).use { zip ->
+            val log = file(context)
+            if (log.exists()) {
+                zip.putNextEntry(java.util.zip.ZipEntry(log.name))
+                log.inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
+            framesDir(context).listFiles()?.sortedBy { it.name }?.forEach { f ->
+                zip.putNextEntry(java.util.zip.ZipEntry("$FRAMES_DIR/${f.name}"))
+                f.inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
+        }
     }
 
     /** 앞쪽 절반을 버려 최근 기록만 남긴다. */

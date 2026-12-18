@@ -138,12 +138,12 @@ class MainActivity : AppCompatActivity() {
      */
     /** 진단 기록을 휴대폰의 원하는 폴더(다운로드 등)에 파일로 저장한다. */
     private val saveDiagnosticLauncher = registerForActivityResult(
-        ActivityResultContracts.CreateDocument("text/plain")
+        ActivityResultContracts.CreateDocument("application/zip")
     ) { uri ->
         if (uri == null) return@registerForActivityResult
         val ok = runCatching {
             contentResolver.openOutputStream(uri)?.use { out ->
-                DiagnosticLog.file(this).inputStream().use { it.copyTo(out) }
+                DiagnosticLog.writeZip(this, out)
             } ?: error("no stream")
         }.isSuccess
         Toast.makeText(this, if (ok) "저장됨" else "저장 실패", Toast.LENGTH_SHORT).show()
@@ -192,7 +192,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmm", java.util.Locale.KOREA).format(java.util.Date())
-        runCatching { saveDiagnosticLauncher.launch("geodeonbar_diag_$stamp.txt") }
+        runCatching { saveDiagnosticLauncher.launch("geodeonbar_diag_$stamp.zip") }
             .onFailure { Toast.makeText(this, "저장 실패", Toast.LENGTH_SHORT).show() }
     }
 
