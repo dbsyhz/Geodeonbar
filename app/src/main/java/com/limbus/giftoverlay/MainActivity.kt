@@ -136,12 +136,33 @@ class MainActivity : AppCompatActivity() {
      * 레이아웃 XML 은 건드리지 않고 여기서 붙인다. 릴리스 화면에는 이 버튼이
      * 존재하지도 않는다.
      */
+    /** 진단 기록을 휴대폰의 원하는 폴더(다운로드 등)에 파일로 저장한다. */
+    private val saveDiagnosticLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val ok = runCatching {
+            contentResolver.openOutputStream(uri)?.use { out ->
+                DiagnosticLog.file(this).inputStream().use { it.copyTo(out) }
+            } ?: error("no stream")
+        }.isSuccess
+        Toast.makeText(this, if (ok) "저장됨" else "저장 실패", Toast.LENGTH_SHORT).show()
+    }
+
+    /** 진단 기록 보내기 / 저장 버튼. 길게 누르면 기록을 비운다. */
     private fun addDiagnosticButton() {
         if (!DiagnosticLog.enabled) return
         val panel = binding.tvStatus.parent as? LinearLayout ?: return
         val density = resources.displayMetrics.density
-        val button = TextView(this).apply {
-            text = "진단 기록 보내기"
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).also { it.topMargin = (density * 10f).toInt() }
+        }
+        fun diagButton(label: String, onClick: () -> Unit) = TextView(this).apply {
+            text = label
             gravity = Gravity.CENTER
             setBackgroundResource(R.drawable.bg_btn_normal)
             setTextColor(0xFFF4DAA2.toInt())
@@ -151,19 +172,32 @@ class MainActivity : AppCompatActivity() {
                 (density * 14f).toInt(), (density * 10f).toInt(),
                 (density * 14f).toInt(), (density * 10f).toInt()
             )
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).also { it.topMargin = (density * 10f).toInt() }
-            setOnClickListener { shareDiagnosticLog() }
+            setOnClickListener { onClick() }
             setOnLongClickListener {
                 DiagnosticLog.clear(this@MainActivity)
                 Toast.makeText(this@MainActivity, "진단 기록을 비웠습니다", Toast.LENGTH_SHORT).show()
                 true
             }
         }
-        panel.addView(button)
-        LimbusButtonEffects.attachFlameEffectToView(button, 4f * density)
+        val send = diagButton("진단 보내기") { shareDiagnosticLog() }
+        val save = diagButton("진단 저장") { saveDiagnosticLog() }
+        row.addView(send, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            .also { it.marginEnd = (density * 10f).toInt() })
+        row.addView(save, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        panel.addView(row)
+        LimbusButtonEffects.attachFlameEffectToView(send, 4f * density)
+        LimbusButtonEffects.attachFlameEffectToView(save, 4f * density)
+    }
+
+    private fun saveDiagnosticLog() {
+        val file = DiagnosticLog.file(this)
+        if (!file.exists() || file.length() == 0L) {
+            Toast.makeText(this, "아직 기록이 없습니다", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmm", java.util.Locale.KOREA).format(java.util.Date())
+        runCatching { saveDiagnosticLauncher.launch("geodeonbar_diag_$stamp.txt") }
+            .onFailure { Toast.makeText(this, "저장 실패", Toast.LENGTH_SHORT).show() }
     }
 
     private fun shareDiagnosticLog() {
