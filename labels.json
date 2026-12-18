@@ -1873,6 +1873,22 @@
    ],
    "acquire": "",
    "note": "고난(적 레벨 증가) 선택이 붙은 보상 선택. 보유 중 2장. 아직 안 골랐으니 획득 없음"
+  },
+  {
+   "file": "135_owned_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "owned",
+   "screen": [
+    "OWNED_LIST"
+   ],
+   "owned_exclude_pack": "LCB 정기검진 BokGak",
+   "ctx_floor": 6,
+   "ctx_pack": "LCB 정기검진 BokGak",
+   "note": "6층 LCB 정기검진 BokGak 에서 보유 목록을 열자 목록에 없는 팩 기프트 4개가 체크됨"
   }
  ]
 }
