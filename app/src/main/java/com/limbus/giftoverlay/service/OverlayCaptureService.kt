@@ -846,8 +846,9 @@ class OverlayCaptureService : Service() {
                 runTimerPending = false
                 runFinishedElapsedMs = null
                 lastRecordTouchAtMs = 0L
-                DiagnosticLog.write(this, "이어하기: ${rec.title} ${result.detectedFloor}층")
-                updateNotification("이어하기 · ${result.detectedFloor}층")
+                val floor = runState.currentFloor
+                DiagnosticLog.write(this, "이어하기: ${rec.title} ${floor ?: "?"}층 (${result.screen})")
+                updateNotification("이어하기 · ${floor ?: "?"}층")
             }
             resumeCandidate = null
         }
@@ -1370,7 +1371,8 @@ class OverlayCaptureService : Service() {
         runTimerPending = false
         runFinishedElapsedMs = null
         val owned = rec.floors.flatMap { it.giftIds }.toSet() + currentPlan().observedPackGiftIds
-        tracker.resume(owned, lastFloor)
+        val lastPackId = rec.floors.firstOrNull { it.floor == lastFloor }?.packId
+        tracker.resume(owned, lastFloor, lastPackId)
         resumeCandidate = rec
         DiagnosticLog.write(this, "이어하기 대기: ${rec.title} (${lastFloor}층까지, 기프트 ${owned.size}개)")
     }

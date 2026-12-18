@@ -19,6 +19,12 @@ class RunTracker(
         const val UNKNOWN_HIDE_STREAK = 8
         /** 획득 팝업에서 같은 기프트를 이만큼 읽어야 받는다. */
         const val ACQUIRE_VOTES_NEEDED = 2
+
+        /** 던전 안에서만 나와서, 이어하기를 지도 없이도 확인할 수 있는 화면 */
+        private val RESUME_IN_DUNGEON = setOf(
+            ScreenKind.SHOP_OR_REST, ScreenKind.REWARD_SELECT, ScreenKind.OWNED_LIST,
+            ScreenKind.NODE_ENTER, ScreenKind.GIFT_ACQUIRE
+        )
     }
 
     /** 지금 고른 루트에서 판정에 필요한 것만 */
@@ -89,6 +95,9 @@ class RunTracker(
     var resumeMinFloor: Int? = null
         private set
 
+    /** 이어하기 기록의 마지막 층 팩. 지도 대신 상점 등에서 이어짐을 확인할 때 잠정 팩으로 쓴다. */
+    private var resumePackId: String? = null
+
     private var unknownStreak = 0
     private val acquireVotes = LinkedHashMap<String, Int>()
     private var acquireCommitted = false
@@ -119,15 +128,17 @@ class RunTracker(
      * 기록에서 판을 이어 간다. 보유 기프트는 기록에 남은 것으로 채우고 판은 열어 둔다.
      * 층·팩은 비워 두고 첫 던전 지도에서 읽는다([resumeMinFloor] 로 맞는 판인지 본다).
      */
-    fun resume(acquired: Set<String>, minFloor: Int) {
+    fun resume(acquired: Set<String>, minFloor: Int, lastPackId: String? = null) {
         clearRun()
         state = RunState(acquiredGiftIds = acquired)
         runOpen = true
         resumeMinFloor = minFloor
+        resumePackId = lastPackId
     }
 
     private fun clearRun() {
         resumeMinFloor = null
+        resumePackId = null
         state = RunState()
         pendingNewRun = false
         overlayAllowed = false
@@ -171,6 +182,15 @@ class RunTracker(
                 resumeRejected = true
             } else if (screen == ScreenKind.DUNGEON_MAP && detectedFloor != null) {
                 resumeMinFloor = null
+                resumePackId = null
+                resumeConfirmed = true
+            } else if (screen in RESUME_IN_DUNGEON) {
+                // 게임은 끊긴 자리(상점·보상 선택 등)에서 바로 다시 열린다. 이 화면들은 던전
+                // 안에서만 나오므로 고른 판이 이어지는 중이다. 층은 못 읽으니 기록의 마지막
+                // 층·팩을 잠정값으로 두고, 다음 지도에서 읽은 층으로 고친다.
+                state = state.copy(currentFloor = min, currentPackId = resumePackId)
+                resumeMinFloor = null
+                resumePackId = null
                 resumeConfirmed = true
             }
         }

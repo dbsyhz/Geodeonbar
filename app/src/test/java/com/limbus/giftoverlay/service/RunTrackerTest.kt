@@ -249,4 +249,17 @@ class RunTrackerTest {
         assertTrue(u.runStarted)   // 같은 화면에서 새 판을 연다
         assertTrue(tracker.state.acquiredGiftIds.isEmpty())
     }
+
+    @Test fun resumeConfirmsInShopWithLastFloorAndPack() {
+        // 게임이 상점에서 바로 다시 열린 경우(제보 13:11). 지도를 기다리면 상점 내내 '?층 팩없음' 이었다.
+        tracker.resume(setOf("gift_1"), minFloor = 6, lastPackId = "pack_x")
+        val u = see(ScreenKind.SHOP_OR_REST)
+        assertTrue(u.resumeConfirmed)
+        assertEquals(6, tracker.state.currentFloor)
+        assertEquals("pack_x", tracker.state.currentPackId)
+        // 다음 지도에서 실제 층으로 고친다
+        see(ScreenKind.DUNGEON_MAP, floor = 7, pack = "pack_y")
+        assertEquals(7, tracker.state.currentFloor)
+        assertEquals("pack_y", tracker.state.currentPackId)
+    }
 }
