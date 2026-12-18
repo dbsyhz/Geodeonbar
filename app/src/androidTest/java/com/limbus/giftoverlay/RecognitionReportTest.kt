@@ -115,7 +115,9 @@ class RecognitionReportTest {
                     // 이벤트·노드·전투 결과 화면을 검사한다. 장면마다 그 상태를 맞춰 준다.
                     skipObsCheck = c.optBoolean("in_dungeon", true),
                     currentPackId = ctxPack, currentFloor = ctxFloor,
-                    difficulty = Difficulty.UNKNOWN
+                    difficulty = Difficulty.UNKNOWN,
+                    // 진단에서 뽑은 움직이는 프레임(전투·컷신, 열리는 팝업)은 앱처럼 움직이는 중으로 본다
+                    frameMoving = c.optBoolean("moving", false)
                 )
             }
             val ms = SystemClock.elapsedRealtime() - t0

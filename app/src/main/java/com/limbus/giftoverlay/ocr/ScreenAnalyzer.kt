@@ -359,7 +359,16 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 debugSummary = "획득 팝업 그리는 중 (판 ${"%.2f".format(popupPx.plateFrac)})"
             )
         }
-        val pixelPopup = popupPx.titleBrown >= POPUP_TITLE_BROWN_MIN && popupPx.plateFrac >= POPUP_PLATE_MIN
+        val pixelLooksPopup = popupPx.titleBrown >= POPUP_TITLE_BROWN_MIN && popupPx.plateFrac >= POPUP_PLATE_MIN
+        // 움직이는 화면에서는 픽셀만 믿지 않는다. 전투·컷신(불길 배경, 떠다니는 기프트 이름)이
+        // 갈색 띠·단색 판 기준을 넘어 팝업으로 잡히고, 이름판 자리에 뜬 전투 글자나 아이콘으로
+        // 기프트가 들어갔다(진단 21:08~22:16, 후보 185장 중 13장이 전투·컷신, 6개가 기록에 남음).
+        // 진짜 팝업도 열리는 동안 움직이므로, 그때는 제목 띠를 한 번 읽어 문장을 확인한다.
+        var titleProbe = ""
+        val pixelPopup = pixelLooksPopup && (!frameMoving || run {
+            titleProbe = recognizeRect(frame, rois.acquireTitle, boostContrast = true)
+            hasAcquireSentence(titleProbe)
+        })
         val acqHeaderText = if (pixelPopup) "" else recognizeRect(frame, rois.acquireHeader, boostContrast = true)
         val isAcquirePopup = pixelPopup || looksLikeAcquireHeader(acqHeaderText)
         if (isAcquirePopup) {
@@ -371,7 +380,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             // 그래서 제목 띠만 따로 한 번 더 읽는다. 단색 띠 위 굵은 글씨라
             // 뒷배경이 섞이지 않아 훨씬 잘 읽힌다. 둘 중 하나만 문장을 잡아도
             // 팝업으로 본다.
-            val titleText = if (pixelPopup) "" else recognizeRect(frame, rois.acquireTitle, boostContrast = true)
+            val titleText = if (pixelPopup) "" else titleProbe.ifEmpty { recognizeRect(frame, rois.acquireTitle, boostContrast = true) }
             val isPopupSentence = pixelPopup || hasAcquireSentence(titleText) || hasAcquireSentence(acqHeaderText)
 
             // 층 보스 보상 선택 화면은 카드마다 '획득 E.G.O 기프트' 라벨을 달고 있어
