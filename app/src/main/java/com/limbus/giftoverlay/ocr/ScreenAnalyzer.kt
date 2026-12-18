@@ -282,7 +282,11 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 // '테마 팩 한정' 구역은 빈칸 없이 왼쪽 위부터 채워진다.
                 // 빈 칸을 만나면 그 아래는 '통상' 구역이므로 더 보지 않는다.
                 // 예전에는 끝까지 훑어서 통상 구역의 자리표시자가 0.83 까지 점수를 받았다.
-                for (slotRect in rois.themeGiftSlots) {
+                // 칸 자리는 목록이 맨 위에 멈춰 있을 때 기준이다. 창이 열리거나 목록을 굴리는
+                // 중(화면이 움직이는 중)에는 칸 사이가 잘려 들어가 엉뚱한 기프트와 맞았다
+                // (제보 15:22:30 '누군가 놓쳐버린 사원증', 차이=21. 보유 목록 동기화 줄은 모두
+                // 멈춤=n 이었다). 보유는 지울 수 없으니 멈춘 화면에서만 칸 아이콘을 대조한다.
+                for (slotRect in if (frameMoving) emptyList() else rois.themeGiftSlots) {
                     val slotBmp = runCatching {
                         Bitmap.createBitmap(frame, slotRect.left, slotRect.top, slotRect.width(), slotRect.height())
                     }.getOrNull() ?: continue
