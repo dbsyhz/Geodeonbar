@@ -185,6 +185,16 @@ class RecognitionReportTest {
                     if (!ok) notes += "보유 목록에서 '$name' 놓침 (읽은 것 ${r.newlyAcquiredGiftIds.map { giftNameById[it] ?: it }})"
                 }
             }
+            // 보유 목록에 없는 팩의 기프트를 보유로 잡으면 틀림(아이콘 오대조).
+            if (c.has("owned_exclude_pack")) {
+                val pack = packs.firstOrNull { it.packName == c.getString("owned_exclude_pack") }
+                if (pack != null) {
+                    val packIds = pack.gifts.map { it.id }.toSet()
+                    val wrong = r.newlyAcquiredGiftIds.filter { it in packIds }
+                    checks["owned_exclude"] = wrong.isEmpty()
+                    if (wrong.isNotEmpty()) notes += "보유 목록에 없는 '${pack.packName}' 기프트를 잡음 ${wrong.map { giftNameById[it] ?: it }}"
+                }
+            }
             analyzer.ocrTrace = null
             analyzer.ocrInputHook = null
             val failed = checks.values.any { !it }
@@ -333,7 +343,8 @@ class RecognitionReportTest {
             "acquire" to "획득 기프트 맞힘",
             "acquire_none" to "획득 아닌데 안 잡음",
             "acquire_extra" to "엉뚱한 기프트 안 섞임",
-            "owned_include" to "보유 목록에서 찾음"
+            "owned_include" to "보유 목록에서 찾음",
+            "owned_exclude" to "보유 목록 오대조 없음"
         )
     }
 }
