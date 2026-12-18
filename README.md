@@ -1,8 +1,8 @@
 # OCR 입력 그림
 
-- 실행: https://github.com/dbsyhz/Geodeonbar/actions/runs/50211821004
-- 코드: main @ d300871
-- 장면: 135 · 범위: all
+- 실행: https://github.com/dbsyhz/Geodeonbar/actions/runs/50240025815
+- 코드: fix/owned-still @ 3b5d696
+- 장면: 005,015,017,023,056,057,058,059,060,061,062,066,067,070,073,074,082,083,084,097,098,101,135 · 범위: fail
 
 장면마다 폴더 하나. 그림은 OCR 에 실제로 넣은 것(잘라내고 흑백·대비 처리한 뒤).
 파일 이름은 '순번_x_y_폭x높이', 읽은 글자는 trace.txt.
