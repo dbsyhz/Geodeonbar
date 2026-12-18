@@ -149,7 +149,7 @@ class MainActivity : AppCompatActivity() {
         Toast.makeText(this, if (ok) "저장됨" else "저장 실패", Toast.LENGTH_SHORT).show()
     }
 
-    /** 진단 기록 보내기 / 저장 버튼. 길게 누르면 기록을 비운다. */
+    /** 진단 기록 저장 버튼. 길게 누르면 기록을 비운다. */
     private fun addDiagnosticButton() {
         if (!DiagnosticLog.enabled) return
         val panel = binding.tvStatus.parent as? LinearLayout ?: return
@@ -179,13 +179,9 @@ class MainActivity : AppCompatActivity() {
                 true
             }
         }
-        val send = diagButton("진단 보내기") { shareDiagnosticLog() }
-        val save = diagButton("진단 저장") { saveDiagnosticLog() }
-        row.addView(send, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            .also { it.marginEnd = (density * 10f).toInt() })
+        val save = diagButton("진단 기록 저장") { saveDiagnosticLog() }
         row.addView(save, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         panel.addView(row)
-        LimbusButtonEffects.attachFlameEffectToView(send, 4f * density)
         LimbusButtonEffects.attachFlameEffectToView(save, 4f * density)
     }
 
@@ -198,22 +194,6 @@ class MainActivity : AppCompatActivity() {
         val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmm", java.util.Locale.KOREA).format(java.util.Date())
         runCatching { saveDiagnosticLauncher.launch("geodeonbar_diag_$stamp.txt") }
             .onFailure { Toast.makeText(this, "저장 실패", Toast.LENGTH_SHORT).show() }
-    }
-
-    private fun shareDiagnosticLog() {
-        val file = DiagnosticLog.file(this)
-        if (!file.exists() || file.length() == 0L) {
-            Toast.makeText(this, "아직 기록이 없습니다", Toast.LENGTH_SHORT).show()
-            return
-        }
-        val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        runCatching { startActivity(Intent.createChooser(send, "진단 기록 보내기")) }
-            .onFailure { Toast.makeText(this, "공유할 앱이 없습니다", Toast.LENGTH_SHORT).show() }
     }
 
     override fun onResume() {
