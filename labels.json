@@ -1889,6 +1889,299 @@
    "ctx_floor": 6,
    "ctx_pack": "LCB 정기검진 BokGak",
    "note": "6층 LCB 정기검진 BokGak 에서 보유 목록을 열자 목록에 없는 팩 기프트 4개가 체크됨"
+  },
+  {
+   "file": "136_combat_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    1280,
+    590
+   ],
+   "kind": "none",
+   "screen_not": [
+    "GIFT_ACQUIRE"
+   ],
+   "moving": true,
+   "ctx_floor": 7,
+   "ctx_pack": "교본",
+   "note": "전투·컷신 움직이는 프레임을 획득 팝업으로 오인(진단 210851_483)"
+  },
+  {
+   "file": "137_combat_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    1280,
+    590
+   ],
+   "kind": "none",
+   "screen_not": [
+    "GIFT_ACQUIRE"
+   ],
+   "moving": true,
+   "ctx_floor": 9,
+   "ctx_pack": "시간살인시간 BokGak",
+   "note": "전투·컷신 움직이는 프레임을 획득 팝업으로 오인(진단 212922_801)"
+  },
+  {
+   "file": "138_combat_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    1280,
+    590
+   ],
+   "kind": "none",
+   "screen_not": [
+    "GIFT_ACQUIRE"
+   ],
+   "moving": true,
+   "ctx_floor": 9,
+   "ctx_pack": "시간살인시간 BokGak",
+   "note": "전투·컷신 움직이는 프레임을 획득 팝업으로 오인(진단 212925_446)"
+  },
+  {
+   "file": "139_combat_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    1280,
+    590
+   ],
+   "kind": "none",
+   "screen_not": [
+    "GIFT_ACQUIRE"
+   ],
+   "moving": true,
+   "ctx_floor": 9,
+   "ctx_pack": "시간살인시간 BokGak",
+   "note": "전투·컷신 움직이는 프레임을 획득 팝업으로 오인(진단 212939_649)"
+  },
+  {
+   "file": "140_combat_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    1280,
+    590
+   ],
+   "kind": "none",
+   "screen_not": [
+    "GIFT_ACQUIRE"
+   ],
+   "moving": true,
+   "ctx_floor": 9,
+   "ctx_pack": "시간살인시간 BokGak",
+   "note": "전투·컷신 움직이는 프레임을 획득 팝업으로 오인(진단 213103_856)"
+  },
+  {
+   "file": "141_combat_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    1280,
+    590
+   ],
+   "kind": "none",
+   "screen_not": [
+    "GIFT_ACQUIRE"
+   ],
+   "moving": true,
+   "ctx_floor": 9,
+   "ctx_pack": "시간살인시간 BokGak",
+   "note": "전투·컷신 움직이는 프레임을 획득 팝업으로 오인(진단 213104_796)"
+  },
+  {
+   "file": "142_combat_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    1280,
+    590
+   ],
+   "kind": "none",
+   "screen_not": [
+    "GIFT_ACQUIRE"
+   ],
+   "moving": true,
+   "ctx_floor": 9,
+   "ctx_pack": "시간살인시간 BokGak",
+   "note": "전투·컷신 움직이는 프레임을 획득 팝업으로 오인(진단 213614_782)"
+  },
+  {
+   "file": "143_combat_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    1280,
+    590
+   ],
+   "kind": "none",
+   "screen_not": [
+    "GIFT_ACQUIRE"
+   ],
+   "moving": true,
+   "ctx_floor": 9,
+   "ctx_pack": "시간살인시간 BokGak",
+   "note": "전투·컷신 움직이는 프레임을 획득 팝업으로 오인(진단 213614_985)"
+  },
+  {
+   "file": "144_combat_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    1280,
+    590
+   ],
+   "kind": "none",
+   "screen_not": [
+    "GIFT_ACQUIRE"
+   ],
+   "moving": true,
+   "ctx_floor": 10,
+   "ctx_pack": "20번구의 기적 BokGak",
+   "note": "전투·컷신 움직이는 프레임을 획득 팝업으로 오인(진단 214319_454)"
+  },
+  {
+   "file": "145_combat_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    1280,
+    590
+   ],
+   "kind": "none",
+   "screen_not": [
+    "GIFT_ACQUIRE"
+   ],
+   "moving": true,
+   "ctx_floor": 10,
+   "ctx_pack": "20번구의 기적 BokGak",
+   "note": "전투·컷신 움직이는 프레임을 획득 팝업으로 오인(진단 214333_149)"
+  },
+  {
+   "file": "146_combat_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    1280,
+    590
+   ],
+   "kind": "none",
+   "screen_not": [
+    "GIFT_ACQUIRE"
+   ],
+   "moving": true,
+   "ctx_floor": 10,
+   "ctx_pack": "20번구의 기적 BokGak",
+   "note": "전투·컷신 움직이는 프레임을 획득 팝업으로 오인(진단 214333_505)"
+  },
+  {
+   "file": "147_combat_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    1280,
+    590
+   ],
+   "kind": "none",
+   "screen_not": [
+    "GIFT_ACQUIRE"
+   ],
+   "moving": true,
+   "ctx_floor": 11,
+   "ctx_pack": "무게를 진 자들",
+   "note": "전투·컷신 움직이는 프레임을 획득 팝업으로 오인(진단 214823_899)"
+  },
+  {
+   "file": "148_combat_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    1280,
+    590
+   ],
+   "kind": "none",
+   "screen_not": [
+    "GIFT_ACQUIRE"
+   ],
+   "moving": true,
+   "ctx_floor": 15,
+   "ctx_pack": "핏물진 비린내",
+   "note": "전투·컷신 움직이는 프레임을 획득 팝업으로 오인(진단 221624_656)"
+  },
+  {
+   "file": "149_acquire_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    1280,
+    590
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "은빛 시계 케이스",
+   "moving": true,
+   "ctx_floor": 9,
+   "ctx_pack": "시간살인시간 BokGak",
+   "note": "움직이는 중인 진짜 획득 팝업(진단 213313_907)"
+  },
+  {
+   "file": "150_acquire_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    1280,
+    590
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "털방울 모자",
+   "moving": true,
+   "ctx_floor": 10,
+   "ctx_pack": "20번구의 기적 BokGak",
+   "note": "움직이는 중인 진짜 획득 팝업(진단 213839_739)"
+  },
+  {
+   "file": "151_acquire_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    1280,
+    590
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "불타는 운명",
+   "moving": true,
+   "ctx_floor": 11,
+   "ctx_pack": "무게를 진 자들",
+   "note": "움직이는 중인 진짜 획득 팝업(진단 215030_541)"
+  },
+  {
+   "file": "152_acquire_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    1280,
+    590
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "카포를 위하여",
+   "moving": true,
+   "ctx_floor": 13,
+   "ctx_pack": "삽시호",
+   "note": "움직이는 중인 진짜 획득 팝업(진단 215907_680)"
+  },
+  {
+   "file": "153_acquire_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    1280,
+    590
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "경멸의 시선의 경멸",
+   "moving": true,
+   "ctx_floor": 14,
+   "ctx_pack": "3호선",
+   "note": "움직이는 중인 진짜 획득 팝업(진단 220129_525)"
   }
  ]
 }
