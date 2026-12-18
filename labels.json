@@ -2126,11 +2126,10 @@
    "screen": [
     "GIFT_ACQUIRE"
    ],
-   "acquire": "털방울 모자",
    "moving": true,
    "ctx_floor": 10,
    "ctx_pack": "20번구의 기적 BokGak",
-   "note": "움직이는 중인 진짜 획득 팝업(진단 213839_739)"
+   "note": "움직이는 중인 진짜 획득 팝업(진단 213839_739) · 1280px 로 줄인 진단 프레임이라 노랑 판 이름이 안 읽힘(앱은 원본에서 읽었다). 팝업 판정만 본다"
   },
   {
    "file": "151_acquire_moving_phone.jpg",
