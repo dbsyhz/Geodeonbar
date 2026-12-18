@@ -221,4 +221,32 @@ class RunTrackerTest {
         val u = tracker.apply(ScreenKind.GIFT_ACQUIRE, listOf("gift_1"), null, null, plan, exactAcquired = emptyList())
         assertTrue(u.newGiftIds.isEmpty())
     }
+
+    @Test fun resumeConfirmsOnMapAtOrAboveLastFloor() {
+        tracker.resume(setOf("gift_1", "g9001"), minFloor = 6)
+        assertTrue(tracker.runOpen)
+        assertFalse(see(ScreenKind.EVENT_SCENE).resumeConfirmed)   // 층을 모르는 화면은 기다린다
+        val u = see(ScreenKind.DUNGEON_MAP, floor = 6, pack = "pack_x")
+        assertTrue(u.resumeConfirmed)
+        assertEquals(6, tracker.state.currentFloor)
+        assertEquals(setOf("gift_1", "g9001"), tracker.state.acquiredGiftIds)
+        assertNull(tracker.resumeMinFloor)
+    }
+
+    @Test fun resumeRejectedOnLowerFloor() {
+        tracker.resume(setOf("gift_1"), minFloor = 6)
+        val u = see(ScreenKind.DUNGEON_MAP, floor = 3, pack = "pack_x")
+        assertTrue(u.resumeRejected)
+        assertFalse(tracker.runOpen)
+        assertTrue(tracker.state.acquiredGiftIds.isEmpty())
+        assertEquals(3, tracker.state.currentFloor)   // 지도는 그대로 따라간다
+    }
+
+    @Test fun resumeRejectedWhenNewRunStarts() {
+        tracker.resume(setOf("gift_1"), minFloor = 6)
+        val u = startRun()
+        assertTrue(u.resumeRejected)
+        assertTrue(u.runStarted)   // 같은 화면에서 새 판을 연다
+        assertTrue(tracker.state.acquiredGiftIds.isEmpty())
+    }
 }

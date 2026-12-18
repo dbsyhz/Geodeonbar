@@ -83,7 +83,9 @@ class MainActivity : AppCompatActivity() {
                 putExtra(OverlayCaptureService.EXTRA_RESULT_DATA, result.data)
                 putExtra(OverlayCaptureService.EXTRA_ALPHA, currentAlpha)
                 putExtra(OverlayCaptureService.EXTRA_SIZE_PROGRESS, currentSizeProgress)
+                pendingResumeRecordId?.let { putExtra(OverlayCaptureService.EXTRA_RESUME_RECORD_ID, it) }
             }
+            pendingResumeRecordId = null
             ContextCompat.startForegroundService(this, intent)
             setStatus("실행 중", running = true)
         } else {
@@ -331,7 +333,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** 시작 창에서 이어하기로 고른 기록. 캡처 허용을 받은 뒤 서비스에 넘긴다. */
+    private var pendingResumeRecordId: String? = null
+
+    /** 새로하기 / 이어하기를 먼저 고른다. 캡처 허용 창보다 앞에 둔다. */
     private fun startOverlayFlow() {
+        val records = runCatching { com.limbus.giftoverlay.data.RunRecordRepository(this).all() }.getOrDefault(emptyList())
+        ResumeRunPicker.show(this, records) { recordId ->
+            pendingResumeRecordId = recordId
+            startOverlayPermissions()
+        }
+    }
+
+    private fun startOverlayPermissions() {
         if (!Settings.canDrawOverlays(this)) {
             Toast.makeText(this, "다른 앱 위에 표시 권한을 허용해 주세요.", Toast.LENGTH_SHORT).show()
             val intent = Intent(

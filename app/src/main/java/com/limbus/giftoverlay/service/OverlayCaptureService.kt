@@ -86,6 +86,8 @@ class OverlayCaptureService : Service() {
         const val EXTRA_RESULT_DATA = "result_data"
         const val EXTRA_ALPHA = "alpha"
         const val EXTRA_SIZE_PROGRESS = "size_progress"
+        /** 시작할 때 이어 갈 기록 id. 없으면 새로하기. */
+        const val EXTRA_RESUME_RECORD_ID = "resume_record_id"
 
         @Volatile
         var isServiceRunning: Boolean = false
@@ -261,6 +263,9 @@ class OverlayCaptureService : Service() {
     /** 진행 중인 판의 기록. 1층 진입에서 만들어지고 판이 도는 동안 덮어쓴다. */
     private var activeRecord: RunRecord? = null
 
+    /** 이어하기로 고른 기록. 첫 던전 지도에서 맞는 판인지 확인되면 activeRecord 가 된다. */
+    private var resumeCandidate: RunRecord? = null
+
     /** 덱 편성 화면에서 떠 둔 카드 그림. 판이 시작되면 기록에 붙이고 비운다. */
     private var pendingDeckGrid: Bitmap? = null
 
@@ -412,6 +417,7 @@ class OverlayCaptureService : Service() {
                 overlayManager.hideAll()
                 if (resultCode == Activity.RESULT_OK && data != null) {
                     isServiceRunning = true
+                    prepareResume(intent.getStringExtra(EXTRA_RESUME_RECORD_ID))
                     startProjection(resultCode, data)
                 } else {
                     isServiceRunning = false
@@ -446,6 +452,7 @@ class OverlayCaptureService : Service() {
                 // 남은 '중도 포기한 판'으로 기록 탭에 남는다. 1층 지도 전이면 지운다.
                 dropRecordIfNoMap()
                 activeRecord = null
+                resumeCandidate = null
                 lastRecordTouchAtMs = 0L
                 updateNotification("새 판 대기 중")
             }
@@ -825,6 +832,25 @@ class OverlayCaptureService : Service() {
             exactAcquired = result.exactGiftIds
         )
         noteAcquireTiming(result, update)
+
+        if (update.resumeRejected) {
+            // 고른 기록은 그대로 '중단됨' 으로 둔다. 새 판이면 아래에서 새 기록을 연다.
+            resumeCandidate = null
+            DiagnosticLog.write(this, "이어하기 취소: ${result.screen} ${result.detectedFloor ?: "?"}층")
+        }
+        if (update.resumeConfirmed) {
+            resumeCandidate?.let { rec ->
+                // 꺼져 있던 동안은 빼고, 기록에 남은 시간에서 이어 잰다
+                activeRecord = rec
+                runStartedAtMs = SystemClock.elapsedRealtime() - rec.elapsedMs
+                runTimerPending = false
+                runFinishedElapsedMs = null
+                lastRecordTouchAtMs = 0L
+                DiagnosticLog.write(this, "이어하기: ${rec.title} ${result.detectedFloor}층")
+                updateNotification("이어하기 · ${result.detectedFloor}층")
+            }
+            resumeCandidate = null
+        }
 
         if (update.runCleared) {
             packHighlightActive = false
@@ -1326,6 +1352,29 @@ class OverlayCaptureService : Service() {
     }
 
     /** 지금 루트에서 RunTracker 판정에 쓰는 것만 */
+    /**
+     * 시작할 때 이어하기로 고른 기록을 준비한다. 그 기록의 루트를 고르고, 보유 기프트를
+     * 되살리고, 첫 던전 지도에서 맞는 판인지 확인될 때까지 기록에는 적지 않는다.
+     */
+    private fun prepareResume(recordId: String?) {
+        resumeCandidate = null
+        val rec = recordId?.let { runCatching { recordRepository.findById(it) }.getOrNull() } ?: return
+        val lastFloor = rec.lastFloor() ?: return
+        val store = routeRepository.loadStore()
+        store.slots.firstOrNull { it.name.isNotBlank() && it.name == rec.routeName }?.let { slot ->
+            if (slot.slotIndex != store.selectedSlotIndex) routeRepository.setSelectedSlotIndex(slot.slotIndex)
+            activePreset = slot
+        }
+        activeRecord = null
+        runStartedAtMs = 0L
+        runTimerPending = false
+        runFinishedElapsedMs = null
+        val owned = rec.floors.flatMap { it.giftIds }.toSet() + currentPlan().observedPackGiftIds
+        tracker.resume(owned, lastFloor)
+        resumeCandidate = rec
+        DiagnosticLog.write(this, "이어하기 대기: ${rec.title} (${lastFloor}층까지, 기프트 ${owned.size}개)")
+    }
+
     private fun currentPlan(): RunTracker.Plan = RunTracker.Plan(
         floorPacks = activePreset.floors.groupBy { it.floor }.mapValues { (_, v) -> v.first().packId },
         hasObservedGifts = activePreset.observedGifts.isNotEmpty(),

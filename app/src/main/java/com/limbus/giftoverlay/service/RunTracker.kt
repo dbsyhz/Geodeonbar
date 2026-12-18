@@ -50,7 +50,11 @@ class RunTracker(
         val giftFloor: Int? = null,
         val giftPackId: String? = null,
         /** 테마팩 선택 화면이면 그 층(읽었거나 지금 층 + 1) */
-        val packSelectFloor: Int? = null
+        val packSelectFloor: Int? = null,
+        /** 이어하기로 고른 판이 맞다(첫 던전 지도의 층이 그 기록의 마지막 층 이상). */
+        val resumeConfirmed: Boolean = false,
+        /** 이어하기로 고른 판이 아니다(더 낮은 층이거나 새 판 시작을 봤다). */
+        val resumeRejected: Boolean = false
     ) {
         val stateChanged: Boolean get() = floorOrPackChanged || newGiftIds.isNotEmpty()
     }
@@ -76,6 +80,13 @@ class RunTracker(
      * 잘못 읽어서는 판이 닫히지 않게 둘을 함께 본다. 던전 맵을 보면 거둔다.
      */
     var pendingNewRun = false
+        private set
+
+    /**
+     * 이어하기를 골랐을 때 그 기록의 마지막 층. 첫 던전 지도에서 이 층 이상을 읽으면
+     * 그 판이 맞다고 보고, 더 낮거나 새 판 시작(시작 관측·1층 팩 선택)을 보면 버린다.
+     */
+    var resumeMinFloor: Int? = null
         private set
 
     private var unknownStreak = 0
@@ -104,7 +115,19 @@ class RunTracker(
         clearDifficulty()
     }
 
+    /**
+     * 기록에서 판을 이어 간다. 보유 기프트는 기록에 남은 것으로 채우고 판은 열어 둔다.
+     * 층·팩은 비워 두고 첫 던전 지도에서 읽는다([resumeMinFloor] 로 맞는 판인지 본다).
+     */
+    fun resume(acquired: Set<String>, minFloor: Int) {
+        clearRun()
+        state = RunState(acquiredGiftIds = acquired)
+        runOpen = true
+        resumeMinFloor = minFloor
+    }
+
     private fun clearRun() {
+        resumeMinFloor = null
         state = RunState()
         pendingNewRun = false
         overlayAllowed = false
@@ -134,6 +157,22 @@ class RunTracker(
             clearRun()
             runOpen = false
             return Update(runCleared = true, hadRunData = hadData)
+        }
+
+        // 이어하기로 고른 판이 맞는지 본다. 새 판 시작을 보면 버리고 아래에서 새 판을 연다.
+        var resumeConfirmed = false
+        var resumeRejected = false
+        resumeMinFloor?.let { min ->
+            val newRunSign = screen == ScreenKind.START_OBSERVE ||
+                (screen == ScreenKind.PACK_SELECT && detectedFloor == 1)
+            if (newRunSign || (screen == ScreenKind.DUNGEON_MAP && detectedFloor != null && detectedFloor < min)) {
+                clearRun()
+                runOpen = false
+                resumeRejected = true
+            } else if (screen == ScreenKind.DUNGEON_MAP && detectedFloor != null) {
+                resumeMinFloor = null
+                resumeConfirmed = true
+            }
         }
 
         // 클리어 화면 없이 그만두고 새 판을 시작한 경우. 예전에는 '새 판' 버튼을 누르지
@@ -248,7 +287,9 @@ class RunTracker(
             newGiftIds = fresh,
             giftFloor = giftFloor,
             giftPackId = giftPackId,
-            packSelectFloor = packSelectFloor
+            packSelectFloor = packSelectFloor,
+            resumeConfirmed = resumeConfirmed,
+            resumeRejected = resumeRejected
         )
     }
 
