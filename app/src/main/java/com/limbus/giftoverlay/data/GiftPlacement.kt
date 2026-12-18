@@ -14,7 +14,9 @@ import com.limbus.giftoverlay.model.FloorEntry
  *  2. 지나온 층 중 그 기프트가 들어 있는 팩을 쓴 층이 있으면 → 그중 가장 최근 층
  *     (보유 목록 동기화가 이전 층 것을 함께 돌려줄 때 제 층으로 보낸다. 지금 층 팩을
  *     아직 못 읽었을 때도 이쪽을 먼저 본다)
- *  3. 그래도 없으면 → 지금 층. 버리면 먹은 기프트가 기록에서 아예 안 보인다.
+ *  3. 그래도 없으면 → 버린다. 테마팩 고유 기프트는 그 팩에서만 나오므로, 이번 판에
+ *     지나온 어느 팩에도 없는 고유 기프트는 오대조다(사용자 결정). 단, 지금 층 팩을 아직
+ *     못 읽었으면 가릴 수 없으니 지금 층에 둔다.
  */
 object GiftPlacement {
 
@@ -32,9 +34,10 @@ object GiftPlacement {
                 currentFloor
             } else {
                 floors.filter { it.floor != currentFloor && it.packId in owners }
-                    .maxByOrNull { it.floor }?.floor ?: currentFloor
+                    .maxByOrNull { it.floor }?.floor
+                    ?: if (currentPackId == null) currentFloor else null
             }
-            out.getOrPut(floor) { mutableListOf() }.add(giftId)
+            if (floor != null) out.getOrPut(floor) { mutableListOf() }.add(giftId)
         }
         return out
     }

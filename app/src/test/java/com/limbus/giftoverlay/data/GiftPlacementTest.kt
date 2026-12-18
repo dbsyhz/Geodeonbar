@@ -41,9 +41,16 @@ class GiftPlacementTest {
         assertEquals(mapOf(6 to listOf("gift_other"), 7 to listOf("gift_bokonly")), placed)
     }
 
-    @Test fun giftFromUnplayedPackIsKeptNotDropped() {
+    @Test fun uniqueGiftFromUnplayedPackIsDropped() {
+        // 이번 판에 지나온 어느 팩에서도 나올 수 없는 고유 기프트는 오대조로 보고 적지 않는다.
         val floors = listOf(FloorEntry(1, other))
-        val placed = GiftPlacement.place(floors, 2, bokgak, listOf("gift_unplayed"), { setOf("pack_x") })
+        val placed = GiftPlacement.place(floors, 2, bokgak, listOf("gift_unplayed", "gift_bokonly"), { owners[it] ?: setOf("pack_x") })
+        assertEquals(mapOf(2 to listOf("gift_bokonly")), placed)
+    }
+
+    @Test fun unknownCurrentPackKeepsUnplayedGiftHere() {
+        // 지금 층 팩을 아직 못 읽었으면 가릴 수 없으니 지금 층에 둔다.
+        val placed = GiftPlacement.place(listOf(FloorEntry(1, other)), 2, null, listOf("gift_unplayed"), { setOf("pack_x") })
         assertEquals(mapOf(2 to listOf("gift_unplayed")), placed)
     }
 }

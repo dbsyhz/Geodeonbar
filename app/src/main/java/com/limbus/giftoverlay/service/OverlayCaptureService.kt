@@ -1521,6 +1521,10 @@ class OverlayCaptureService : Service() {
         val placed = GiftPlacement.place(
             record.floors, floor, packIdForFloor, newGiftIds, repository::getPackIdsOfGift
         )
+        val dropped = newGiftIds.filterNot { id -> placed.values.any { id in it } }
+        if (dropped.isNotEmpty()) {
+            DiagnosticLog.write(this, "기록 안 함(이번 판 팩에서 못 얻는 고유 기프트): $dropped (${floor}층)")
+        }
         for ((f, ids) in placed) {
             if (f != floor) updated = recordRepository.mergeFloor(updated, f, null, ids, source = source)
         }
