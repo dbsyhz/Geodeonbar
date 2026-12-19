@@ -196,6 +196,19 @@ class RunTracker(
                 resumeMinFloor = null
                 resumePackId = null
                 resumeConfirmed = true
+            } else if (screen == ScreenKind.PACK_SELECT && detectedFloor != null && detectedFloor > 1) {
+                // 층과 층 사이 테마팩 선택에서 다시 열린 경우. 다음 층 선택이므로 기록의 마지막
+                // 층 이상이면 고른 판이 이어지는 중이다(1층은 위에서 새 판으로 걸렀다).
+                if (detectedFloor >= min) {
+                    state = state.copy(currentFloor = min, currentPackId = resumePackId)
+                    resumeMinFloor = null
+                    resumePackId = null
+                    resumeConfirmed = true
+                } else {
+                    clearRun()
+                    runOpen = false
+                    resumeRejected = true
+                }
             } else if (screen in RESUME_IN_DUNGEON) {
                 // 게임은 끊긴 자리(상점·보상 선택 등)에서 바로 다시 열린다. 이 화면들은 던전
                 // 안에서만 나오므로 고른 판이 이어지는 중이다. 층은 못 읽으니 기록의 마지막

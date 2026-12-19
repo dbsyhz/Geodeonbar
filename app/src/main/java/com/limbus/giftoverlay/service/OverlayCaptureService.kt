@@ -268,6 +268,9 @@ class OverlayCaptureService : Service() {
     /** 진행 중인 판의 기록. 1층 진입에서 만들어지고 판이 도는 동안 덮어쓴다. */
     private var activeRecord: RunRecord? = null
 
+    /** 팩 추천 진단 줄을 남긴 마지막 층(층마다 한 번만) */
+    private var lastPackPlanLogFloor: Int? = null
+
     /** 다음 프레임에서 오버레이를 다시 그린다(기록에서 기프트를 뺐을 때). */
     @Volatile private var forceOverlayRefresh = false
 
@@ -997,19 +1000,29 @@ class OverlayCaptureService : Service() {
             }.orEmpty()
             // 5~15층은 고른 순서가 추천 층이다. 그 층 팩이 화면에 있으면 그 팩 하나만
             // 테두리와 이름으로 보이고, 없거나 이미 들어갔으면 묶음 전체로 돌아간다.
+            val visiblePackIds = result.visiblePackSlots.map { it.packId }
             val focusPackId = PackSelectPlan.focusPackId(
-                activePreset.floors, displayFloor, result.visiblePackSlots.map { it.packId }, visitedPackIds
+                activePreset.floors, displayFloor, visiblePackIds, visitedPackIds
             )
             val plannedPackIds = focusPackId?.let { setOf(it) }
-                ?: PackSelectPlan.plannedPackIds(activePreset.floors, displayFloor).toSet()
+                ?: (PackSelectPlan.plannedPackIds(activePreset.floors, displayFloor) - visitedPackIds.toSet()).toSet()
             val matchedSlots = result.visiblePackSlots.filter { it.packId in plannedPackIds }
             val matchedCenters = matchedSlots.map { it.centerXRatio }
 
             // 왼쪽 위 빈자리에 그 층에 둔 팩 이름 하나. 화면에 그 팩이 없어도 띄운다.
-            val labelText = PackSelectPlan.labelPackIds(activePreset.floors, displayFloor, visitedPackIds)
+            val labelText = PackSelectPlan.labelPackIds(activePreset.floors, displayFloor, visiblePackIds, visitedPackIds)
                 .mapNotNull { repository.getPackById(it)?.packName }
                 .joinToString(" · ")
                 .ifBlank { null }
+            // 디버그: 층마다 한 번, 추천을 왜 그렇게 골랐는지 남긴다
+            if (DiagnosticLog.enabled && displayFloor != null && displayFloor != lastPackPlanLogFloor && visiblePackIds.isNotEmpty()) {
+                lastPackPlanLogFloor = displayFloor
+                fun names(ids: Collection<String>) = ids.joinToString(",") { repository.getPackById(it)?.packName ?: it }
+                DiagnosticLog.write(this@OverlayCaptureService,
+                    "팩 추천 ${displayFloor}층: 루트=[${names(PackSelectPlan.plannedPackIds(activePreset.floors, displayFloor))}]" +
+                        " 화면=[${names(visiblePackIds)}] 지나감=[${names(visitedPackIds)}]" +
+                        " → 테두리=[${names(plannedPackIds.filter { it in visiblePackIds })}] 이름=${labelText ?: "없음"}")
+            }
             withContext(Dispatchers.Main) {
                 overlayManager.showPackLabel(labelText)
             }

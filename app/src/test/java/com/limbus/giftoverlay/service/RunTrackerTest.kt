@@ -287,4 +287,11 @@ class RunTrackerTest {
         tracker.removeGift("gift_1")
         assertFalse("gift_1" in tracker.state.acquiredGiftIds)
     }
+
+    @Test fun resumeConfirmsOnLaterPackSelect() {
+        tracker.resume(setOf("gift_1"), minFloor = 6, lastPackId = "pack_x")
+        val u = see(ScreenKind.PACK_SELECT, floor = 7)
+        assertTrue(u.resumeConfirmed)
+        assertEquals(6, tracker.state.currentFloor)
+    }
 }
