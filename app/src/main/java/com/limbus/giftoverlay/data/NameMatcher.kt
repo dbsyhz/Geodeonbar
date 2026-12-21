@@ -28,7 +28,10 @@ object NameMatcher {
 
     fun matchPackIn(packs: List<PackData>, ocrText: String): PackData? {
         val cleaned = ocrText.replace(Regex("""\d{1,2}\s*층\s*탐사\s*중?"""), "")
-        val lines = (ocrText.lines() + cleaned.lines())
+        // 줄을 이어 붙인 글자도 본다. 카드 이름이 두 줄로 갈려 읽히면('6호선' / '염오',
+        // '어느 도서관의' / '어떤 책 속으로') 줄마다로는 맞는 팩이 없고, 앞줄만 다른 팩
+        // ('5호선')에 비슷하게 걸렸다. 이어 붙이면 '6호선염오' 로 정확히 맞는다.
+        val lines = (ocrText.lines() + cleaned.lines() + listOf(cleaned))
             .map { normalize(it) }
             .filter { it.length >= 2 }
             .distinct()
@@ -43,13 +46,20 @@ object NameMatcher {
             val candidates = (listOf(pack.packName) + pack.aliases).map { normalize(it) }
             for (cand in candidates) {
                 if (cand.isEmpty()) continue
+                val candDigits = cand.filter { it.isDigit() }
                 for (line in lines) {
-                    if (line.contains(cand) || (cand.contains(line) && line.length >= cand.length - 1)) {
+                    // 숫자가 다르면 다른 팩이다('6호선' 은 '5호선' 이 아니다). 숫자 한 글자 차이를
+                    // 오독으로 보고 맞추면 6호선 카드마다 5호선 테두리가 붙었다(제보 12/22, 103번).
+                    val digitsDiffer = candDigits.isNotEmpty() && line.filter { it.isDigit() } != candDigits
+                    if (line.contains(cand) ||
+                        (!digitsDiffer && cand.contains(line) && line.length >= cand.length - 1)
+                    ) {
                         if (cand.length > bestExactLen) {
                             bestExactLen = cand.length
                             bestExactPack = pack
                         }
                     }
+                    if (digitsDiffer) continue
                     val dist = levenshtein(line, cand)
                     val maxAllowed = if (cand.length <= 4) 1 else 2
                     if (dist <= maxAllowed && dist < bestScore) {

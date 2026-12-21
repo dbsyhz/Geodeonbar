@@ -90,4 +90,18 @@ class NameMatcherTest {
         assertEquals("슬픈 봉제인형", NameMatcher.matchGift(packs, "슬플 봉제인형")?.name)
         assertEquals("탱고 닭양념장", NameMatcher.matchGift(packs, "랭고 닭양념장")?.name)
     }
+
+    @Test fun linePackDigitsMustMatch() {
+        // 제보 12/22: 6호선 카드를 5호선으로 맞춰 테두리·이름을 붙였다
+        assertEquals("6호선 - 염오", NameMatcher.matchPack(packs, "6호선\n염오", floor = 13)?.packName)
+        assertEquals("6호선 - 회상", NameMatcher.matchPack(packs, "6호선 - 회상", floor = 13)?.packName)
+        assertTrue(NameMatcher.matchPack(packs, "6호선", floor = 13)?.packName != "5호선")
+        assertNull(NameMatcher.matchPack(packs, "호선", floor = 13))
+        assertEquals("5호선", NameMatcher.matchPack(packs, "5호선", floor = 13)?.packName)
+    }
+
+    @Test fun twoLineCardNameJoins() {
+        assertEquals("어느 도서관의 어떤 책 속으로",
+            NameMatcher.matchPack(packs, "어느 도서관의\n어떤 책 속으로", floor = 15)?.packName)
+    }
 }
