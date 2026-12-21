@@ -37,6 +37,14 @@ object NameMatcher {
             .distinct()
         if (lines.isEmpty()) return null
 
+        // 'N호선' 팩은 숫자보다 부제로 가른다. 카드의 기울어진 '6' 은 '5', 'G', '4' 로
+        // 읽히기 일쑤라('5호선염오', 'G호선염오', '5호센회성') 숫자로 맞추면 6호선 카드가
+        // 부제 없는 '5호선' 이 됐다. 부제가 읽혔으면 부제가 맞는 호선 팩만 본다.
+        val subtitled = lines.filter { lineSuffix(it) != null }
+        for (line in subtitled) {
+            matchLinePackBySubtitle(packs, line)?.let { return it }
+        }
+
         var bestExactPack: PackData? = null
         var bestExactLen = 0
         var bestFuzzyPack: PackData? = null
@@ -48,6 +56,8 @@ object NameMatcher {
                 if (cand.isEmpty()) continue
                 val candDigits = cand.filter { it.isDigit() }
                 for (line in lines) {
+                    // 부제가 붙은 호선 글자를 부제 없는 호선 팩('5호선')에 맞추지 않는다.
+                    if (line in subtitled && cand.contains("호선")) continue
                     // 숫자가 다르면 다른 팩이다('6호선' 은 '5호선' 이 아니다). 숫자 한 글자 차이를
                     // 오독으로 보고 맞추면 6호선 카드마다 5호선 테두리가 붙었다(제보 12/22, 103번).
                     val digitsDiffer = candDigits.isNotEmpty() && line.filter { it.isDigit() } != candDigits
@@ -226,6 +236,34 @@ object NameMatcher {
      * 힐향도래→혈향도래 등)은 모두 글자 수가 같거나 하나 차이다.
      */
     internal fun longEnough(read: String, cand: String): Boolean = read.length * 10 >= cand.length * 6
+
+    private val lineRegex = Regex("""(.?)호[선센션]""")
+
+    /** '6호선염오' -> ('6', '염오'). 호선 뒤에 한글 부제가 두 글자 이상 없으면 null. */
+    private fun lineSuffix(normalized: String): Pair<Char?, String>? {
+        val m = lineRegex.find(normalized) ?: return null
+        val suffix = normalized.substring(m.range.last + 1)
+            .dropWhile { it !in '가'..'힣' }
+            .filter { it in '가'..'힣' || it.isDigit() }
+        if (suffix.count { it in '가'..'힣' } < 2) return null
+        return m.groupValues[1].firstOrNull()?.takeIf { it.isDigit() } to suffix
+    }
+
+    private fun matchLinePackBySubtitle(packs: List<PackData>, line: String): PackData? {
+        val (digit, suffix) = lineSuffix(line) ?: return null
+        var best = Int.MAX_VALUE
+        var hits = mutableListOf<PackData>()
+        for (pack in packs) {
+            val (_, subtitle) = lineSuffix(normalize(pack.packName)) ?: continue
+            val dist = if (suffix.contains(subtitle)) 0 else levenshtein(suffix, subtitle)
+            if (dist > (if (subtitle.length <= 3) 1 else 2)) continue
+            if (dist < best) { best = dist; hits = mutableListOf() }
+            if (dist == best) hits.add(pack)
+        }
+        if (hits.size == 1) return hits[0]
+        // '2호선 - 종착역' / '3호선 - 종착역' 처럼 부제가 같으면 그때는 숫자로 가른다.
+        return hits.singleOrNull { lineSuffix(normalize(it.packName))?.first == digit }
+    }
 
     fun normalize(text: String): String =
         text.replace(Regex("""[\s·•.,:;'"!?()\[\]-]"""), "").lowercase()
