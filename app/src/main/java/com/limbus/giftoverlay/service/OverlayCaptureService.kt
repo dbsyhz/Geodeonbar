@@ -967,6 +967,16 @@ class OverlayCaptureService : Service() {
             // 먹은 때의 층·팩에 적는다. 같은 프레임에서 층이 바뀌어도 앞 층이다.
             recordFloorProgress(update.newGiftIds, update.giftFloor, update.giftPackId, giftSource(result))
         }
+        update.floorCorrectedFrom?.let { wrong ->
+            val right = runState.currentFloor
+            val rec = activeRecord
+            if (right != null && rec != null) {
+                val moved = recordRepository.moveFloor(rec, wrong, right)
+                activeRecord = moved
+                runCatching { recordRepository.save(moved) }
+            }
+            DiagnosticLog.write(this, "층 바로잡음: ${wrong}층 → ${right}층")
+        }
         if (update.floorOrPackChanged) {
             recordFloorProgress(emptySet(), runState.currentFloor, runState.currentPackId)
         }

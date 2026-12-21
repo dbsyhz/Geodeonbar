@@ -294,4 +294,41 @@ class RunTrackerTest {
         assertTrue(u.resumeConfirmed)
         assertEquals(6, tracker.state.currentFloor)
     }
+
+    @Test fun mapFloorJumpIsIgnoredAndCorrected() {
+        // 제보 12/21: 3층 지도 머리를 '13층' 으로 읽어 2층에서 13층으로 뛰었다
+        startRun()
+        see(ScreenKind.DUNGEON_MAP, floor = 1, pack = "p1")
+        see(ScreenKind.PACK_SELECT, floor = 2)
+        see(ScreenKind.DUNGEON_MAP, floor = 2, pack = "p2")
+        see(ScreenKind.PACK_SELECT, floor = 3)
+        see(ScreenKind.DUNGEON_MAP, floor = 13, pack = "p3")
+        assertEquals(2, tracker.state.currentFloor)
+        see(ScreenKind.DUNGEON_MAP, floor = 3, pack = "p3")
+        assertEquals(3, tracker.state.currentFloor)
+    }
+
+    @Test fun repeatedJumpIsAccepted() {
+        // 앱을 판 중간에 켠 경우처럼 정말로 여러 층을 건너뛴 것은 3장 연속이면 받는다
+        startRun()
+        see(ScreenKind.DUNGEON_MAP, floor = 1, pack = "p1")
+        see(ScreenKind.DUNGEON_MAP, floor = 6, pack = "p6")
+        see(ScreenKind.DUNGEON_MAP, floor = 6, pack = "p6")
+        assertEquals(1, tracker.state.currentFloor)
+        see(ScreenKind.DUNGEON_MAP, floor = 6, pack = "p6")
+        assertEquals(6, tracker.state.currentFloor)
+    }
+
+    @Test fun stuckHighFloorHealsToChosenFloor() {
+        // 이미 높은 층에 잘못 올라가 있어도, 방금 고른 선택 층이 지도에 두 번 나오면 내려온다
+        startRun()
+        see(ScreenKind.DUNGEON_MAP, floor = 1, pack = "p1")
+        repeat(3) { see(ScreenKind.DUNGEON_MAP, floor = 13, pack = "p1") }
+        assertEquals(13, tracker.state.currentFloor)
+        see(ScreenKind.PACK_SELECT, floor = 3)
+        assertEquals(null, see(ScreenKind.DUNGEON_MAP, floor = 3, pack = "p3").floorCorrectedFrom)
+        val u = see(ScreenKind.DUNGEON_MAP, floor = 3, pack = "p3")
+        assertEquals(13, u.floorCorrectedFrom)
+        assertEquals(3, tracker.state.currentFloor)
+    }
 }

@@ -59,6 +59,8 @@ class RunTracker(
         val packSelectFloor: Int? = null,
         /** 이어하기로 고른 판이 맞다(첫 던전 지도의 층이 그 기록의 마지막 층 이상). */
         val resumeConfirmed: Boolean = false,
+        /** 잘못 읽어 올라갔던 층. 지도 층을 바로잡았을 때 그 층 기록을 옮기라고 알린다. */
+        val floorCorrectedFrom: Int? = null,
         /** 이어하기로 고른 판이 아니다(더 낮은 층이거나 새 판 시작을 봤다). */
         val resumeRejected: Boolean = false
     ) {
@@ -101,6 +103,13 @@ class RunTracker(
      */
     private var ownedPrevIds: Set<String> = emptySet()
 
+    /** 마지막으로 읽은 테마팩 선택 화면의 층. 다음 지도는 이 층이어야 한다. */
+    private var lastPackSelectFloor: Int? = null
+
+    /** 지금 층에서 바로 이어지지 않는 지도 층 읽기와 그 연속 횟수 */
+    private var oddFloor: Int? = null
+    private var oddFloorStreak = 0
+
     /** 이어하기 기록의 마지막 층 팩. 지도 대신 상점 등에서 이어짐을 확인할 때 잠정 팩으로 쓴다. */
     private var resumePackId: String? = null
 
@@ -142,6 +151,32 @@ class RunTracker(
         resumePackId = lastPackId
     }
 
+    /**
+     * 지도에서 읽은 층을 받을지. 층은 한 칸씩만 오르므로 지금 층, 다음 층, 방금 고른
+     * 테마팩 선택 층은 바로 받는다. 그 밖(두 칸 이상 뛰거나 내려감)은 오독일 수 있어 같은
+     * 값이 연달아 나와야 받는다: 올라가는 것은 3장, 내려가는 것은 방금 고른 선택 층과
+     * 같을 때만 2장. 제보(12/21): 3층 지도 머리를 '4따13 층람사 중' 으로 읽어 2층에서
+     * 13층으로 뛰었고, 뒤로 가는 읽기는 다 버려 판 끝까지 13층에 묶였다.
+     */
+    private fun acceptMapFloor(f: Int?): Int? {
+        if (f == null) return null
+        val cur = state.currentFloor
+        val expected = f == cur || (cur != null && f == cur + 1) || f == lastPackSelectFloor ||
+            (cur == null && lastPackSelectFloor == null)
+        val ok = if (expected && (cur == null || f >= cur)) {
+            true
+        } else {
+            oddFloorStreak = if (oddFloor == f) oddFloorStreak + 1 else 1
+            oddFloor = f
+            when {
+                cur != null && f < cur -> f == lastPackSelectFloor && oddFloorStreak >= 2
+                else -> oddFloorStreak >= 3
+            }
+        }
+        if (ok) { oddFloor = null; oddFloorStreak = 0 }
+        return f.takeIf { ok }
+    }
+
     /** 사용자가 기록에서 뺀 기프트를 보유에서도 뺀다. */
     fun removeGift(id: String) {
         if (id in state.acquiredGiftIds) state = state.copy(acquiredGiftIds = state.acquiredGiftIds - id)
@@ -149,6 +184,9 @@ class RunTracker(
 
     private fun clearRun() {
         ownedPrevIds = emptySet()
+        lastPackSelectFloor = null
+        oddFloor = null
+        oddFloorStreak = 0
         resumeMinFloor = null
         resumePackId = null
         state = RunState()
@@ -301,9 +339,12 @@ class RunTracker(
         }
 
         var floorOrPackChanged = false
+        var floorCorrectedFrom: Int? = null
         if (screen == ScreenKind.DUNGEON_MAP) {
-            // 층은 1 에서 15 로만 간다. 뒤로 가는 읽기는 오독이므로 버린다.
-            val readFloor = detectedFloor?.takeIf { f -> state.currentFloor.let { it == null || f >= it } }
+            val readFloor = acceptMapFloor(detectedFloor)
+            if (readFloor != null && state.currentFloor != null && readFloor < state.currentFloor!!) {
+                floorCorrectedFrom = state.currentFloor
+            }
             val floorChanged = readFloor != null && state.currentFloor != null && readFloor != state.currentFloor
             // 팩을 못 읽은 프레임에서 알던 팩을 지우면 오버레이가 꺼진다. 다만 층이 바뀌었으면
             // 직전 층 팩은 틀린 값이라 버리고, 짜 둔 루트의 그 층 팩을 잠정값으로 쓴다.
@@ -320,6 +361,7 @@ class RunTracker(
         var runStarted = false
         var packSelectFloor: Int? = null
         if (screen == ScreenKind.PACK_SELECT) {
+            if (detectedFloor != null) lastPackSelectFloor = detectedFloor
             packSelectFloor = detectedFloor ?: state.currentFloor?.let { (it + 1).coerceAtMost(15) }
             if (packSelectFloor == 1) {
                 state = state.copy(currentFloor = null, currentPackId = null)
@@ -343,6 +385,7 @@ class RunTracker(
             giftPackId = giftPackId,
             packSelectFloor = packSelectFloor,
             resumeConfirmed = resumeConfirmed,
+            floorCorrectedFrom = floorCorrectedFrom,
             resumeRejected = resumeRejected
         )
     }

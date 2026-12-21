@@ -184,6 +184,24 @@ class RunRecordRepository(private val context: Context) {
         return record.copy(floors = (others + mergedEntry).sortedBy { it.floor })
     }
 
+    /**
+     * 잘못 읽어 올라갔던 층([from])의 기록을 바로잡은 층([to])으로 옮긴다. 기프트와 경로는
+     * 합치고, 팩·들어온 시각은 바로잡은 층 것이 있으면 그것을 쓴다.
+     */
+    fun moveFloor(record: RunRecord, from: Int, to: Int): RunRecord {
+        val wrong = record.floors.firstOrNull { it.floor == from } ?: return record
+        val right = record.floors.firstOrNull { it.floor == to }
+        val merged = FloorEntry(
+            floor = to,
+            packId = right?.packId ?: wrong.packId,
+            giftIds = ((right?.giftIds.orEmpty()) + wrong.giftIds).distinct(),
+            enteredAtMs = right?.enteredAtMs?.takeIf { it >= 0L } ?: wrong.enteredAtMs,
+            giftSources = (wrong.giftSources.orEmpty() + right?.giftSources.orEmpty()).ifEmpty { null }
+        )
+        val others = record.floors.filter { it.floor != from && it.floor != to }
+        return record.copy(floors = (others + merged).sortedBy { it.floor })
+    }
+
     /** 기록에서 기프트 하나를 뺀다(사용자가 안 먹었다고 고른 것). */
     fun removeGift(record: RunRecord, floor: Int, giftId: String): RunRecord = record.copy(
         floors = record.floors.map { e ->
