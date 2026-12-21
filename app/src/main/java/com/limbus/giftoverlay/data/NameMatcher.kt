@@ -70,7 +70,9 @@ object NameMatcher {
                         }
                     }
                     if (digitsDiffer) continue
-                    val dist = levenshtein(line, cand)
+                    // 끝에 딴 글자가 붙어 읽히면('넘처흐른람식력') 통째로 비교해서는 멀다.
+                    // 이름 길이만큼 잘라 가장 가까운 자리와도 비교한다.
+                    val dist = minOf(levenshtein(line, cand), windowDistance(line, cand))
                     val maxAllowed = if (cand.length <= 4) 1 else 2
                     if (dist <= maxAllowed && dist < bestScore) {
                         bestScore = dist
@@ -236,6 +238,16 @@ object NameMatcher {
      * 힐향도래→혈향도래 등)은 모두 글자 수가 같거나 하나 차이다.
      */
     internal fun longEnough(read: String, cand: String): Boolean = read.length * 10 >= cand.length * 6
+
+    /** [line] 안에서 [cand] 와 같은 길이로 자른 조각 가운데 가장 가까운 거리. 4글자 미만은 안 본다. */
+    private fun windowDistance(line: String, cand: String): Int {
+        if (cand.length < 4 || line.length <= cand.length) return Int.MAX_VALUE
+        var best = Int.MAX_VALUE
+        for (start in 0..line.length - cand.length) {
+            best = minOf(best, levenshtein(line.substring(start, start + cand.length), cand))
+        }
+        return best
+    }
 
     private val lineRegex = Regex("""(.?)호[선센션]""")
 

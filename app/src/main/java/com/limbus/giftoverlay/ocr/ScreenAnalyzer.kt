@@ -552,22 +552,41 @@ class ScreenAnalyzer(private val repository: PackRepository) {
 
             val detectedSlots = mutableListOf<DetectedPackSlot>()
             val seenIds = mutableSetOf<String>()
-            for ((text, boxInFrame) in blocks) {
-                val matched = repository.matchPackFromOcr(text, packSelectFloor, difficulty) ?: continue
-                if (seenIds.add(matched.packId)) {
+            val takenColumns = mutableSetOf<Float>()
+            fun addSlots(found: List<Pair<String, Rect>>, laterPass: Boolean) {
+                for ((text, boxInFrame) in found) {
+                    val matched = repository.matchPackFromOcr(text, packSelectFloor, difficulty) ?: continue
+                    if (matched.packId in seenIds) continue
                     val cxPx = boxInFrame.exactCenterX()
+                    val center = ScreenLayoutCalculator.packSnapCenterRatio(
+                        cxPx, frame.width, frame.height, halfPhase
+                    )
+                    // 다시 읽은 글자는 빈 칸에만 쓴다. 이미 이름을 맞춘 칸을 다른 팩으로 덮지 않는다.
+                    if (laterPass && center in takenColumns) continue
+                    seenIds.add(matched.packId)
+                    takenColumns.add(center)
                     detectedSlots.add(
                         DetectedPackSlot(
                             packId = matched.packId,
-                            centerXRatio = ScreenLayoutCalculator.packSnapCenterRatio(
-                                cxPx, frame.width, frame.height, halfPhase
-                            ),
+                            centerXRatio = center,
                             columnOffset = ScreenLayoutCalculator.packSnapOffset(
                                 cxPx, frame.width, frame.height, halfPhase
                             )
                         )
                     )
                 }
+            }
+            addSlots(blocks, laterPass = false)
+            // 카드 이름은 카드마다 색과 글꼴이 달라서 흑백 한 번으로는 못 읽는 카드가 있다.
+            // 파란 그림 위 파란 테 글자(블랙 컨슈머), 빨간 그림 위 빨간 글자(20번구의 기적
+            // BokGak)는 흑백으로 바꾸면 바탕과 밝기가 같아져 통째로 사라졌다(12/22).
+            // 다섯 장을 다 못 맞췄으면 색을 살린 그림, 가장 약한 색 채널 그림으로 한 번씩 더 읽는다.
+            // 팩 선택 화면에서만, 빈 칸이 있을 때만 돈다.
+            if (detectedSlots.size < 5) {
+                addSlots(recognizeTextBlocks(frame, stripRect, customPaint = plainPaint), laterPass = true)
+            }
+            if (detectedSlots.size < 5) {
+                addSlots(recognizeWeakestChannel(frame, stripRect), laterPass = true)
             }
             return DetectionResult(
                 screen = ScreenKind.PACK_SELECT,
@@ -1037,12 +1056,47 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         }
     }
 
+    private val plainPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+
+    /**
+     * 픽셀마다 R·G·B 가운데 가장 작은 값으로 만든 흑백 그림을 읽는다. 흰 글자·흰 테두리는 세
+     * 채널이 다 높아 밝게 남고, 빨강·파랑처럼 진한 바탕은 한 채널이 낮아 어둡게 빠진다.
+     * 같은 밝기의 색 바탕 위 글자를 떼어 내려고 쓴다. 상자 좌표는 원본 기준으로 돌려준다.
+     */
+    private suspend fun recognizeWeakestChannel(source: Bitmap, rect: Rect): List<Pair<String, Rect>> {
+        val left = rect.left.coerceIn(0, source.width)
+        val top = rect.top.coerceIn(0, source.height)
+        val w = (rect.right.coerceIn(left, source.width) - left)
+        val h = (rect.bottom.coerceIn(top, source.height) - top)
+        if (w < 8 || h < 8) return emptyList()
+        val bmp = runCatching { Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888) }.getOrNull()
+            ?: return emptyList()
+        try {
+            val row = IntArray(w)
+            for (y in 0 until h) {
+                source.getPixels(row, 0, w, left, top + y, w, 1)
+                for (i in 0 until w) {
+                    val px = row[i]
+                    val m = minOf((px shr 16) and 0xFF, (px shr 8) and 0xFF, px and 0xFF)
+                    row[i] = (0xFF shl 24) or (m shl 16) or (m shl 8) or m
+                }
+                bmp.setPixels(row, 0, w, 0, y, w, 1)
+            }
+            return recognizeTextBlocks(bmp, Rect(0, 0, w, h), customPaint = plainPaint).map { (t, r) ->
+                t to Rect(r.left + left, r.top + top, r.right + left, r.bottom + top)
+            }
+        } finally {
+            bmp.recycle()
+        }
+    }
+
     private suspend fun recognizeTextBlocks(
         source: Bitmap,
         rect: Rect,
-        boostContrast: Boolean = false
+        boostContrast: Boolean = false,
+        customPaint: Paint? = null
     ): List<Pair<String, Rect>> {
-        val prepared = prepareRoiForOcr(source, rect, boostContrast) ?: return emptyList()
+        val prepared = prepareRoiForOcr(source, rect, boostContrast, customPaint) ?: return emptyList()
         val scale = prepared.scale
         val image = InputImage.fromBitmap(prepared.bitmap, 0)
         return suspendCancellableCoroutine { cont ->
