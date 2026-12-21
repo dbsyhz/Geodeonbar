@@ -226,6 +226,14 @@ class RecognitionReportTest {
             val ocr = if (checks.values.any { !it }) " · OCR: " + trace.joinToString(" | ").take(700) else ""
             val detail = (notes + listOf("[${r.debugSummary.take(300)}]")).joinToString(" · ") + ocr
             results += CaseResult(file, c.getString("kind"), c.getString("device"), checks, detail, ms, trace.size, oneRead)
+            // 신뢰도 측정: 기프트 이름을 읽는 장면은 OCR 마다 글자와 ML Kit 신뢰도를 남긴다
+            if (c.getString("kind") in setOf("acquire", "owned", "none", "event")) {
+                val ok = checks.values.all { it }
+                val want = c.optString("acquire", c.optJSONArray("owned_include")?.join("/") ?: "")
+                val got = r.newlyAcquiredGiftIds.joinToString("/") { giftNameById[it] ?: it }
+                Log.i("GDB_REPORT", "CONF|$file|${if (ok) "통과" else "틀림"}|정답=$want|잡음=$got|${r.debugSummary.take(60)}")
+                trace.filter { "conf=" in it }.forEach { Log.i("GDB_REPORT", "CONF|$file|  $it".take(400)) }
+            }
         }
 
         val baseline = runCatching {

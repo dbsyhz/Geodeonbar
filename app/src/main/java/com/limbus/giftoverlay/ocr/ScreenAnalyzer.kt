@@ -97,8 +97,21 @@ class ScreenAnalyzer(private val repository: PackRepository) {
      */
     var ocrInputHook: ((rect: Rect, input: Bitmap, text: String) -> Unit)? = null
 
-    private fun trace(rect: Rect, text: String) {
-        ocrTrace?.add("${rect.left},${rect.top} ${rect.width()}x${rect.height()}: '${text.replace("\n", "/").take(80)}'")
+    private fun trace(rect: Rect, text: String, conf: String = "") {
+        ocrTrace?.add("${rect.left},${rect.top} ${rect.width()}x${rect.height()}: '${text.replace("\n", "/").take(80)}'$conf")
+    }
+
+    /** 시험용: 줄마다 ML Kit 신뢰도(0~1). 값이 안 나오는 버전이면 비운다. */
+    private fun confidenceOf(result: com.google.mlkit.vision.text.Text?): String {
+        if (ocrTrace == null || result == null) return ""
+        val lines = result.textBlocks.flatMap { it.lines }
+        if (lines.isEmpty()) return ""
+        return runCatching {
+            " conf=[" + lines.joinToString(",") { l ->
+                val els = l.elements.joinToString(" ") { e -> "%.2f".format(e.confidence) }
+                "%.2f{%s}".format(l.confidence, els)
+            } + "]"
+        }.getOrDefault(" conf=없음")
     }
 
     private val recognizer = TextRecognition.getClient(
@@ -1016,7 +1029,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     ocrInputHook?.let { hook -> runCatching { hook(rect, prepared.bitmap, text) } }
                     // ML Kit 가 비트맵을 다 쓴 뒤에만 해제한다. 코루틴이 취소된 경우도 여기서 정리된다.
                     prepared.bitmap.recycle()
-                    trace(rect, text)
+                    trace(rect, text, if (task.isSuccessful) confidenceOf(task.result) else "")
                     if (cont.isActive) {
                         cont.resume(text)
                     }
