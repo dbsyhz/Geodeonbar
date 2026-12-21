@@ -121,6 +121,13 @@ class NameMatcherTest {
         assertEquals("1호선 : 광기", NameMatcher.matchPack(packs, "어호선\"광커!", floor = 11)?.packName)
     }
 
+    @Test fun prefixFallbackNeedsUniquePrefix() {
+        assertEquals("블랙 컨슈머", NameMatcher.matchPackByPrefix(packs, "|블랙'련머시", 11)?.packName)
+        assertEquals("블랙 컨슈머", NameMatcher.matchPackByPrefix(packs, "블랙련로시", 11)?.packName)
+        assertNull(NameMatcher.matchPackByPrefix(packs, "6호선", 11))   // 짧다
+        assertNull(NameMatcher.matchPackByPrefix(packs, "블랙", 11))
+    }
+
     @Test fun twoLineCardNameJoins() {
         assertEquals("어느 도서관의 어떤 책 속으로",
             NameMatcher.matchPack(packs, "어느 도서관의\n어떤 책 속으로", floor = 15)?.packName)

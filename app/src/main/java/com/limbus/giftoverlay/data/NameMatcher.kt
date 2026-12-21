@@ -26,6 +26,25 @@ object NameMatcher {
         return matchPackIn(if (pool.isEmpty()) packs else pool, ocrText)
     }
 
+    /**
+     * 마지막 수단: 앞 두 글자가 같고 길이가 비슷한 팩이 그 층에 딱 하나면 그 팩.
+     * 글꼴이 심하게 꾸며진 카드 이름은 앞 몇 글자만 맞게 읽힌다('블랙 컨슈머' → '블랙련머시',
+     * '블랙련로시'). 팩 선택 화면에서 이름을 하나도 못 맞춘 빈 칸에만 쓴다.
+     */
+    fun matchPackByPrefix(packs: List<PackData>, ocrText: String, floor: Int?): PackData? {
+        val pool = if (floor != null) packs.filter { it.floors.isEmpty() || floor in it.floors } else packs
+        val reads = ocrText.lines().map { normalize(it).trimStart { c -> c !in '가'..'힣' && !c.isLetterOrDigit() } }
+            .filter { it.length >= 4 && it[0] in '가'..'힣' && it[1] in '가'..'힣' }
+        for (read in reads) {
+            val hits = pool.filter { p ->
+                val n = normalize(p.packName)
+                n.length >= 4 && n.startsWith(read.substring(0, 2)) && kotlin.math.abs(n.length - read.length) <= 1
+            }
+            if (hits.size == 1) return hits[0]
+        }
+        return null
+    }
+
     fun matchPackIn(packs: List<PackData>, ocrText: String): PackData? {
         val cleaned = ocrText.replace(Regex("""\d{1,2}\s*층\s*탐사\s*중?"""), "")
         // 줄을 이어 붙인 글자도 본다. 카드 이름이 두 줄로 갈려 읽히면('6호선' / '염오',

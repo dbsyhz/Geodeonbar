@@ -530,6 +530,9 @@ class PackRepository(private val context: Context) {
         @Suppress("UNUSED_PARAMETER") difficulty: Difficulty = Difficulty.UNKNOWN
     ): PackData? = NameMatcher.matchPack(config.packs, ocrText, floor)
 
+    fun matchPackByPrefix(ocrText: String, floor: Int?): PackData? =
+        NameMatcher.matchPackByPrefix(config.packs, ocrText, floor)
+
     fun matchGiftFromOcr(
         ocrText: String,
         preferPackId: String? = null,

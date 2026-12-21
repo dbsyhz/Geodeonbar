@@ -555,7 +555,9 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             val takenColumns = mutableSetOf<Float>()
             fun addSlots(found: List<Pair<String, Rect>>, laterPass: Boolean) {
                 for ((text, boxInFrame) in found) {
-                    val matched = repository.matchPackFromOcr(text, packSelectFloor, difficulty) ?: continue
+                    val matched = repository.matchPackFromOcr(text, packSelectFloor, difficulty)
+                        ?: (if (laterPass) repository.matchPackByPrefix(text, packSelectFloor) else null)
+                        ?: continue
                     if (matched.packId in seenIds) continue
                     val cxPx = boxInFrame.exactCenterX()
                     val center = ScreenLayoutCalculator.packSnapCenterRatio(
