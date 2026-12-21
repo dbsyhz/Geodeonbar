@@ -97,6 +97,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        lockRecordsHeightToMain()
 
         repository = PackRepository(this).also { it.ensureDefaultFilesAndLoad() }
         routeRepository = RoutePresetRepository(this)
@@ -280,6 +281,23 @@ class MainActivity : AppCompatActivity() {
         binding.tvStatus.compoundDrawableTintList = ColorStateList.valueOf(
             if (running) 0xFF6FBF73.toInt() else 0xFFCE2D3D.toInt()
         )
+    }
+
+    /**
+     * 기록 화면 높이를 메인 패널 높이에 묶는다. 둘은 wrap_content 틀 안에 겹쳐 있는데,
+     * 기록 쪽이 match_parent 라 목록이 길어지면 틀을 자기 높이만큼 키웠다(기록 6개 넘게
+     * 쌓이자 독이 화면 밖으로 밀려 메인화면 탭을 누를 수 없었다). 메인 높이로 고정하면
+     * 목록은 그 안에서 스크롤된다.
+     */
+    private fun lockRecordsHeightToMain() {
+        binding.pageMain.addOnLayoutChangeListener { v, _, top, _, bottom, _, _, _, _ ->
+            val h = bottom - top
+            val lp = binding.pageRecords.layoutParams
+            if (h > 0 && lp.height != h) {
+                lp.height = h
+                binding.pageRecords.layoutParams = lp
+            }
+        }
     }
 
     /** 선택된 탭은 앰버 프레임, 나머지는 어두운 프레임. 앱의 다른 버튼과 같은 리소스다. */
