@@ -2303,6 +2303,48 @@
     "아름다운 목소리"
    ],
    "note": "호선 팩 장면(12/18)"
+  },
+  {
+   "file": "160_pack_select_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "pack_select",
+   "screen": [
+    "PACK_SELECT"
+   ],
+   "floor": 11,
+   "packs": [
+    "라만차랜드의 주인",
+    "1호선 : 광기",
+    "4호선 - 제 4 구간",
+    "N사 신 구인회",
+    "블랙 컨슈머"
+   ],
+   "note": "블랙 컨슈머 추천인데 테두리 안 뜸(12/22 07:45)"
+  },
+  {
+   "file": "161_pack_select_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "pack_select",
+   "screen": [
+    "PACK_SELECT"
+   ],
+   "floor": 10,
+   "packs": [
+    "20번구의 기적 BokGak",
+    "벽력섬전",
+    "넘쳐흐른 탐식",
+    "독선적인 오만",
+    "육참골단 BokGak"
+   ],
+   "note": "20번구의 기적 BokGak 추천인데 테두리 안 뜸(12/22 07:38)"
   }
  ]
 }
