@@ -870,12 +870,35 @@ class OverlayCaptureService : Service() {
      * 핵심 규칙: UNKNOWN(판정 불가)은 '맵이 아님'이 아니므로 가시성을 바꾸지 않는다.
      * 예전에는 판정 실패 2프레임이면 숨겨서 OCR 이 한 번 흔들릴 때마다 깜빡였다.
      */
+    /**
+     * 획득 판정에서 지금 팩에서는 나올 수 없는 테마팩 고유 기프트를 뺀다. 고유 기프트는 그
+     * 팩에서만 나오므로, 다른 팩에서 '먹었다' 고 읽은 것은 오독이다(사용자 결정). 획득 팝업과
+     * 이벤트만 거른다. 보유 목록은 앞 층에서 먹은 것까지 보여 주므로 거르지 않는다(기록 쪽
+     * 팩 규칙이 이번 판에 지나온 팩인지 따로 본다). 지금 팩을 모르면 가릴 수 없으니 둔다.
+     */
+    private fun packLimitedGifts(result: ScreenAnalyzer.DetectionResult): Collection<String> {
+        val ids = result.newlyAcquiredGiftIds
+        if (ids.isEmpty()) return ids
+        if (result.screen != ScreenKind.GIFT_ACQUIRE && result.screen != ScreenKind.EVENT_SCENE) return ids
+        val packId = runState.currentPackId ?: return ids
+        val (keep, blocked) = ids.partition { id ->
+            val owners = runCatching { repository.getPackIdsOfGift(id) }.getOrDefault(emptySet())
+            owners.isEmpty() || packId in owners
+        }
+        if (blocked.isNotEmpty()) {
+            DiagnosticLog.write(this, "획득 막음(이 팩에서 못 나오는 고유 기프트): " +
+                blocked.joinToString(",") { repository.resolveGift(it)?.name ?: it } +
+                " · 지금 팩 ${repository.getPackById(packId)?.packName ?: packId}")
+        }
+        return keep
+    }
+
     private suspend fun applyDetection(
         result: ScreenAnalyzer.DetectionResult,
         frameStill: Boolean = true
     ) {
         val update = tracker.apply(
-            result.screen, result.newlyAcquiredGiftIds, result.detectedFloor, result.detectedPackId, currentPlan(),
+            result.screen, packLimitedGifts(result), result.detectedFloor, result.detectedPackId, currentPlan(),
             exactAcquired = result.exactGiftIds
         )
         noteAcquireTiming(result, update)
