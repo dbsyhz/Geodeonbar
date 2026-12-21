@@ -2181,6 +2181,23 @@
    "ctx_floor": 14,
    "ctx_pack": "3호선",
    "note": "움직이는 중인 진짜 획득 팝업(진단 220129_525)"
+  },
+  {
+   "file": "154_acquire_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    1280,
+    590
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "moving": true,
+   "ctx_floor": 3,
+   "ctx_pack": "탄환이 찍은 마침표",
+   "acquire_not": "담요",
+   "note": "하늘색 이름판 '평등' 팝업을 '담요' 로 맞춰 들어간 장면(진단 12/21 21:54:40). 평등은 이미 이벤트로 받음"
   }
  ]
 }
