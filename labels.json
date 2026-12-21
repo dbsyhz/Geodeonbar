@@ -2198,6 +2198,111 @@
    "ctx_pack": "탄환이 찍은 마침표",
    "acquire_not": "담요",
    "note": "하늘색 이름판 '평등' 팝업을 '담요' 로 맞춰 들어간 장면(진단 12/21 21:54:40). 평등은 이미 이벤트로 받음"
+  },
+  {
+   "file": "155_pack_select_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "pack_select",
+   "screen": [
+    "PACK_SELECT"
+   ],
+   "floor": 13,
+   "packs": [
+    "6호선 - 염오",
+    "핏물진 비린내",
+    "2호선 - 종착역",
+    "4호선 - 제 4 구간",
+    "6호선 - 회상"
+   ],
+   "note": "오버레이가 6호선 염오를 5호선으로 보고 테두리·이름(5호선)을 붙임(12/22)"
+  },
+  {
+   "file": "156_pack_select_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "pack_select",
+   "screen": [
+    "PACK_SELECT"
+   ],
+   "floor": 12,
+   "packs": [
+    "즉결처형의 시간",
+    "무게를 진 자들",
+    "삽시호",
+    "6호선 - 회상",
+    "우.미.다 게.판"
+   ],
+   "note": "6호선 회상을 5호선으로 보고 테두리·이름(5호선)을 붙임(12/22)"
+  },
+  {
+   "file": "157_pack_select_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "pack_select",
+   "screen": [
+    "PACK_SELECT"
+   ],
+   "floor": 15,
+   "packs": [
+    "축복의 카니발",
+    "라만차랜드의 주인",
+    "4호선 - 제 3 구간",
+    "어느 도서관의 어떤 책 속으로",
+    "6호선 - 염오"
+   ],
+   "note": "호선 팩 장면(12/18)"
+  },
+  {
+   "file": "158_pack_select_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "pack_select",
+   "screen": [
+    "PACK_SELECT"
+   ],
+   "floor": 15,
+   "packs": [
+    "6호선 - 회상",
+    "6호선 - 애증",
+    "즉결처형의 시간",
+    "핏물진 비린내",
+    "페어리테일"
+   ],
+   "note": "호선 팩 장면(12/18)"
+  },
+  {
+   "file": "159_pack_select_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "pack_select",
+   "screen": [
+    "PACK_SELECT"
+   ],
+   "floor": 12,
+   "packs": [
+    "3호선",
+    "6호선 - 애증",
+    "혈귀가 되지 못한 자들",
+    "어느 도서관의 어떤 책 속으로",
+    "아름다운 목소리"
+   ],
+   "note": "호선 팩 장면(12/18)"
   }
  ]
 }
