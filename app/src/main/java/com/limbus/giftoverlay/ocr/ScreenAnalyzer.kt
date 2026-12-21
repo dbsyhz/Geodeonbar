@@ -1195,11 +1195,11 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         frameMoving: Boolean
     ): DetectionResult {
         if (!hasRewardPlate(frame, rois.eventRewardPlate)) {
-            return storyGiftResult(frame, rois, currentPackId, currentFloor, difficulty, frameMoving)
+            return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트/연출 화면")
         }
         val cardText = recognizeRect(frame, rois.eventRewardCard, boostContrast = true)
         if (!cardText.contains("득")) {   // '획득' 이 '확득'·'득' 으로 읽히기도 한다
-            return storyGiftResult(frame, rois, currentPackId, currentFloor, difficulty, frameMoving)
+            return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트/연출 화면")
         }
         repository.matchGiftFromOcr(cardText, currentPackId, currentFloor, difficulty)?.let { gift ->
             return DetectionResult(
@@ -1225,41 +1225,10 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트 보상: 이름 인식 실패 '${cardText.replace("\n", "/").take(80)}'")
     }
 
-    /**
-     * 보상 카드가 없는 이벤트 화면. 판정을 굴린 뒤에는 오른쪽에 판정 결과만 뜨고, 기프트는
-     * 왼쪽 이야기 글에 'E.G.O 기프트 ○○ 획득!' 한 줄로만 나온다(048, 124, 126).
-     *
-     * 이벤트 화면마다 OCR 이 한 번 늘어나므로 글자가 흘러나오는 중(화면이 움직이는 중)에는
-     * 읽지 않는다. 멈춘 화면에서 읽어도 대사가 넘어갈 때마다 한 번이다. 이름은 테마팩
-     * 기프트에서 먼저, 없으면 전체 기프트에서 찾는다. 이야기 글에서 이 문장 꼴은 획득
-     * 알림에만 나온다.
-     */
-    private suspend fun storyGiftResult(
-        frame: Bitmap,
-        rois: ScreenLayoutCalculator.OcrRois,
-        currentPackId: String?,
-        currentFloor: Int?,
-        difficulty: Difficulty,
-        frameMoving: Boolean
-    ): DetectionResult {
-        if (frameMoving) {
-            return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트/연출 화면")
-        }
-        val story = recognizeRect(frame, rois.eventStory, boostContrast = true)
-        val name = EVENT_GIFT_NAME.find(story.replace("\n", " "))?.groupValues?.get(1)
-            ?: return DetectionResult(screen = ScreenKind.EVENT_SCENE, debugSummary = "이벤트/연출 화면")
-        val gift = repository.matchGiftFromOcr(name, currentPackId, currentFloor, difficulty)
-            ?: repository.matchAnyGiftByName(name)?.first
-            ?: return DetectionResult(
-                screen = ScreenKind.EVENT_SCENE,
-                debugSummary = "이벤트 글 획득: 이름 인식 실패 '${name.take(40)}'"
-            )
-        return DetectionResult(
-            screen = ScreenKind.EVENT_SCENE,
-            newlyAcquiredGiftIds = setOf(gift.id),
-            debugSummary = "이벤트 글 획득: ${gift.name}"
-        )
-    }
+    // 예전에는 보상 카드가 없는 이벤트 화면에서 왼쪽 이야기 글의 'E.G.O 기프트 ○○ 획득!'
+    // 문장으로도 기프트를 받았다(048, 124, 126). 선택 전에 보상을 미리 알리는 글이나 같은
+    // 그림을 똑같이 잘못 읽는 경우를 막을 길이 없어 사용자 결정으로 뺐다(12/21). 이벤트
+    // 보상 카드와 획득 팝업, 보유 목록이 남는다.
 
     /**
      * 보상 카드의 이름판이 있는지 픽셀로만 본다.
