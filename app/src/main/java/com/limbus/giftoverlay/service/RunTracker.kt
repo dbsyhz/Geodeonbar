@@ -103,6 +103,13 @@ class RunTracker(
      */
     private var ownedPrevIds: Set<String> = emptySet()
 
+    /**
+     * 이벤트 보상 카드·이야기 글, 시작 관측 화면에서 글자로 맞춘 기프트의 표. 같은 화면이
+     * 이어지는 동안 두 번 나와야 받는다(이름이 정확히 같으면 바로). 화면이 바뀌면 지운다.
+     */
+    private val textVotes = HashMap<String, Int>()
+    private var textVotesScreen: ScreenKind? = null
+
     /** 마지막으로 읽은 테마팩 선택 화면의 층. 다음 지도는 이 층이어야 한다. */
     private var lastPackSelectFloor: Int? = null
 
@@ -184,6 +191,8 @@ class RunTracker(
 
     private fun clearRun() {
         ownedPrevIds = emptySet()
+        textVotes.clear()
+        textVotesScreen = null
         lastPackSelectFloor = null
         oddFloor = null
         oddFloorStreak = 0
@@ -277,6 +286,19 @@ class RunTracker(
         // 루트에 관측 기프트를 정해 뒀으면 판 시작에 이미 보유로 넣었다.
         // 관측 결과 창을 다시 읽으면 오독만 더해지므로 버린다.
         if (screen == ScreenKind.START_OBSERVE && plan.hasObservedGifts) accepted = emptyList()
+        // 이벤트·시작 관측: 글자로 비슷하게 맞춘 한 번 읽기는 받지 않는다. 같은 화면에서 두 번
+        // 나오거나 이름이 정확히 같아야 받는다(보유 목록·획득 팝업과 같은 기준).
+        if (screen == ScreenKind.EVENT_SCENE || screen == ScreenKind.START_OBSERVE) {
+            if (textVotesScreen != screen) { textVotes.clear(); textVotesScreen = screen }
+            accepted = accepted.filter { id ->
+                val v = (textVotes[id] ?: 0) + 1
+                textVotes[id] = v
+                v >= ACQUIRE_VOTES_NEEDED || id in exactAcquired
+            }
+        } else if (textVotesScreen != null) {
+            textVotes.clear()
+            textVotesScreen = null
+        }
         // 보유 목록: 두 장 연속으로 나온 것만 받는다. 한 장짜리 오대조(창이 열리거나 목록이
         // 움직이는 순간)는 다음 장에서 사라진다. 늦어지는 것은 한 장(0.3초 안팎)이다.
         if (screen == ScreenKind.OWNED_LIST) {

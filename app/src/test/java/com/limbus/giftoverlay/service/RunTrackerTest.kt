@@ -183,7 +183,8 @@ class RunTrackerTest {
         assertTrue(tracker.pendingNewRun)
         val u = see(ScreenKind.START_OBSERVE, gifts = listOf("gift_new_obs"))
         assertTrue(u.runAbandoned)
-        // 앞 판 기프트는 사라지고, 새 판 관측 기프트만 남는다
+        // 앞 판 기프트는 사라지고, 새 판 관측 기프트만 남는다(글자 맞춤이라 두 장째에 받는다)
+        see(ScreenKind.START_OBSERVE, gifts = listOf("gift_new_obs"))
         assertEquals(setOf("gift_new_obs"), tracker.state.acquiredGiftIds)
         assertTrue(startRun().runStarted)
     }
@@ -336,5 +337,19 @@ class RunTrackerTest {
         val u = see(ScreenKind.DUNGEON_MAP, floor = 3, pack = "p3")
         assertEquals(13, u.floorCorrectedFrom)
         assertEquals(3, tracker.state.currentFloor)
+    }
+
+    @Test fun eventGiftNeedsTwoReadsOrExact() {
+        startRun()
+        see(ScreenKind.PACK_SELECT, floor = 1)
+        see(ScreenKind.DUNGEON_MAP, floor = 1, pack = "pack_a")
+        assertTrue(see(ScreenKind.EVENT_SCENE, gifts = listOf("gift_e")).newGiftIds.isEmpty())
+        see(ScreenKind.EVENT_SCENE)   // 글이 흘러나오는 중(후보 없음)이어도 같은 화면이면 표는 남는다
+        assertEquals(listOf("gift_e"), see(ScreenKind.EVENT_SCENE, gifts = listOf("gift_e")).newGiftIds.toList())
+        // 화면이 바뀌면 한 번 읽기는 버린다
+        see(ScreenKind.EVENT_SCENE, gifts = listOf("gift_f"))
+        see(ScreenKind.DUNGEON_MAP, floor = 1)
+        assertTrue(see(ScreenKind.EVENT_SCENE, gifts = listOf("gift_f")).newGiftIds.isEmpty())
+        assertFalse("gift_f" in tracker.state.acquiredGiftIds)
     }
 }
