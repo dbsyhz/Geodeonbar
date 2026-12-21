@@ -110,6 +110,11 @@ class RunTracker(
     private val textVotes = HashMap<String, Int>()
     private var textVotesScreen: ScreenKind? = null
 
+    /** 지금 층에서 지도로 팩을 읽어 정한 층. 같은 층 안에서는 팩을 쉽게 바꾸지 않는다. */
+    private var packReadFloor: Int? = null
+    private var oddPackId: String? = null
+    private var oddPackStreak = 0
+
     /** 마지막으로 읽은 테마팩 선택 화면의 층. 다음 지도는 이 층이어야 한다. */
     private var lastPackSelectFloor: Int? = null
 
@@ -184,6 +189,27 @@ class RunTracker(
         return f.takeIf { ok }
     }
 
+    /**
+     * 지도에서 읽은 팩을 받을지. 그 층에서 처음 읽은 팩은 바로 받는다. 한 번 정한 뒤 같은
+     * 층에서 다른 팩으로 읽히면 3장 연속이어야 바꾼다. 제보(12/22 9층): 움직이는 지도에서
+     * '워프특급 살인사건 BokGak' 의 'BokGak' 이 잘려 원본 팩으로 읽혀, 원본과 BokGak 이
+     * 오가며 오버레이 기프트 목록이 계속 바뀌었다. 층 안에서 팩이 바뀌는 일은 없다.
+     */
+    private fun stickyPack(read: String?, floor: Int?): String? {
+        if (read == null) return null
+        val cur = state.currentPackId
+        if (packReadFloor == null || packReadFloor != floor || cur == null || read == cur) {
+            packReadFloor = floor
+            oddPackId = null
+            oddPackStreak = 0
+            return read
+        }
+        oddPackStreak = if (oddPackId == read) oddPackStreak + 1 else 1
+        oddPackId = read
+        if (oddPackStreak >= 3) { oddPackId = null; oddPackStreak = 0; return read }
+        return cur
+    }
+
     /** 사용자가 기록에서 뺀 기프트를 보유에서도 뺀다. */
     fun removeGift(id: String) {
         if (id in state.acquiredGiftIds) state = state.copy(acquiredGiftIds = state.acquiredGiftIds - id)
@@ -191,6 +217,9 @@ class RunTracker(
 
     private fun clearRun() {
         ownedPrevIds = emptySet()
+        packReadFloor = null
+        oddPackId = null
+        oddPackStreak = 0
         textVotes.clear()
         textVotesScreen = null
         lastPackSelectFloor = null
@@ -370,7 +399,10 @@ class RunTracker(
             // 팩을 못 읽은 프레임에서 알던 팩을 지우면 오버레이가 꺼진다. 다만 층이 바뀌었으면
             // 직전 층 팩은 틀린 값이라 버리고, 짜 둔 루트의 그 층 팩을 잠정값으로 쓴다.
             val plannedPackId = (readFloor ?: state.currentFloor)?.let { plan.floorPacks[it] }
-            val newPackId = detectedPackId
+            if (floorChanged) { packReadFloor = null; oddPackId = null; oddPackStreak = 0 }
+            val nowFloor = readFloor ?: state.currentFloor
+            val readPack = stickyPack(detectedPackId, nowFloor)
+            val newPackId = readPack
                 ?: (if (floorChanged) null else state.currentPackId)
                 ?: plannedPackId
             if (newPackId != state.currentPackId || (readFloor != null && readFloor != state.currentFloor)) {

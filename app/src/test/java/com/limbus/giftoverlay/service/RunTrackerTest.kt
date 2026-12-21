@@ -352,4 +352,23 @@ class RunTrackerTest {
         assertTrue(see(ScreenKind.EVENT_SCENE, gifts = listOf("gift_f")).newGiftIds.isEmpty())
         assertFalse("gift_f" in tracker.state.acquiredGiftIds)
     }
+
+    @Test fun packStaysPutWithinFloor() {
+        // 제보 12/22: 9층 BokGak 팩이 움직이는 지도에서 원본 팩으로 가끔 읽혀 오버레이가 오갔다
+        startRun()
+        see(ScreenKind.PACK_SELECT, floor = 9)
+        see(ScreenKind.DUNGEON_MAP, floor = 9, pack = "warp_bokgak")
+        assertFalse(see(ScreenKind.DUNGEON_MAP, floor = 9, pack = "warp").floorOrPackChanged)
+        see(ScreenKind.DUNGEON_MAP, floor = 9, pack = "warp_bokgak")
+        assertFalse(see(ScreenKind.DUNGEON_MAP, floor = 9, pack = "warp").floorOrPackChanged)
+        assertEquals("warp_bokgak", tracker.state.currentPackId)
+        // 정말 다른 팩이면 3장 연속으로 바꾼다
+        see(ScreenKind.DUNGEON_MAP, floor = 9, pack = "warp")
+        see(ScreenKind.DUNGEON_MAP, floor = 9, pack = "warp")
+        assertEquals("warp", tracker.state.currentPackId)
+        // 새 층의 첫 팩은 바로 받는다
+        see(ScreenKind.PACK_SELECT, floor = 10)
+        see(ScreenKind.DUNGEON_MAP, floor = 10, pack = "next")
+        assertEquals("next", tracker.state.currentPackId)
+    }
 }
