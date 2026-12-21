@@ -72,6 +72,7 @@ class RunTrackerTest {
 
     @Test fun floorNeverGoesBack() {
         startRun()
+        see(ScreenKind.PACK_SELECT, floor = 3)   // 층은 테마팩 선택을 거쳐 오른다
         see(ScreenKind.DUNGEON_MAP, floor = 3, pack = "pack_c")
         see(ScreenKind.DUNGEON_MAP, floor = 2, pack = "pack_c")
         assertEquals(3, tracker.state.currentFloor)
@@ -99,6 +100,7 @@ class RunTrackerTest {
     @Test fun difficultySurvivesGiftAcquisition() {
         // 예전에는 획득 팝업이 닫힐 때마다 난이도 추정이 지워졌다
         startRun()
+        see(ScreenKind.PACK_SELECT, floor = 2)
         see(ScreenKind.DUNGEON_MAP, floor = 2, pack = "pack_h")
         tracker.updateDifficulty(plan)
         tracker.updateDifficulty(plan)
@@ -111,6 +113,7 @@ class RunTrackerTest {
 
     @Test fun difficultyFromFloorAndPreset() {
         startRun()
+        see(ScreenKind.PACK_SELECT, floor = 6)
         see(ScreenKind.DUNGEON_MAP, floor = 6, pack = "pack_x")
         tracker.updateDifficulty(plan)
         assertEquals(Difficulty.HARD, tracker.difficulty)
@@ -159,6 +162,7 @@ class RunTrackerTest {
 
     @Test fun packSelectFloorFollowsCurrentFloor() {
         startRun()
+        see(ScreenKind.PACK_SELECT, floor = 3)
         see(ScreenKind.DUNGEON_MAP, floor = 3, pack = "pack_c")
         assertEquals(4, see(ScreenKind.PACK_SELECT).packSelectFloor)
         assertEquals(3, tracker.state.currentFloor)   // 1층이 아니면 층을 지우지 않는다
