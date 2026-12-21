@@ -48,8 +48,8 @@ class RouteWizardActivity : AppCompatActivity() {
         internal const val MIN_GRID_COLUMNS = 4
         internal const val TARGET_CARD_WIDTH_DP = 64
         internal const val PACK_CARD_ASPECT_RATIO = 1.32f
-        internal const val STEP_OBSERVE = -1      // 판 시작 관측 기프트 (최대 3개)
-        internal const val STEP_SKILLS = 0        // 수감자별 1·2·3스킬 목표 갯수
+        internal const val STEP_SKILLS = -1       // 수감자별 1·2·3스킬 목표 갯수
+        internal const val STEP_OBSERVE = 0       // 판 시작 관측 기프트 (최대 3개)
 
         /** 수감자 번호 순서의 기본 인격 그림(영문 위키 LCB Sinner 카드, 0.8 비율로 자름) */
         internal val SINNER_IMAGES = intArrayOf(
@@ -101,7 +101,7 @@ class RouteWizardActivity : AppCompatActivity() {
     internal var maxFloor: Int = 15
     /** 노말은 5층에서 끝나고 층마다 하나씩 고른다. 하드도 5층까지는 하나씩, 6~10층과 11~15층은 묶어 고른다. */
     internal var difficulty: Difficulty = Difficulty.HARD
-    internal var currentStep: Int = STEP_OBSERVE // -1 = 관측, 0 = 스킬 갯수, 1..5 = 개별 층, 6 = 6~10층(5개), 7 = 11~15층(5개)
+    internal var currentStep: Int = STEP_SKILLS // -1 = 스킬 갯수, 0 = 관측, 1..5 = 개별 층, 6 = 6~10층(5개), 7 = 11~15층(5개)
     internal var renderGeneration: Int = 0
 
     // 1~5층 개별 선택
@@ -214,7 +214,7 @@ class RouteWizardActivity : AppCompatActivity() {
         binding.btnWizardPrev.setOnClickListener {
             if (currentStep > firstStep()) {
                 saveCurrentStep()
-                loadStep(currentStep - 1)
+                loadStep(stepAfter(currentStep, -1))
             }
         }
 
@@ -230,16 +230,21 @@ class RouteWizardActivity : AppCompatActivity() {
             }
             saveCurrentStep()
             if (currentStep < lastStep()) {
-                loadStep(currentStep + 1)
+                loadStep(stepAfter(currentStep, +1))
             } else {
                 saveFinalPresetAndFinish()
             }
         }
     }
 
-    /** 관측 목록을 못 불러왔으면 관측 단계를 건너뛴다. */
-    internal fun firstStep(): Int =
-        if (packRepository.getObservation().gifts.isEmpty()) STEP_SKILLS else STEP_OBSERVE
+    /** 스킬 갯수가 첫 단계, 그다음 관측. */
+    internal fun firstStep(): Int = STEP_SKILLS
+
+    /** 앞뒤 단계. 관측 목록을 못 불러왔으면 관측 단계를 건너뛴다. */
+    internal fun stepAfter(step: Int, dir: Int): Int {
+        val next = step + dir
+        return if (next == STEP_OBSERVE && packRepository.getObservation().gifts.isEmpty()) next + dir else next
+    }
 
     internal fun saveCurrentStep() {
         // 관측과 스킬 갯수는 고를 때마다 바로 담긴다
@@ -333,15 +338,15 @@ class RouteWizardActivity : AppCompatActivity() {
         updateStepHeader()
 
         if (currentStep == STEP_OBSERVE) {
-            binding.btnWizardPrev.visibility = View.GONE
-            binding.btnWizardNext.text = "다음"
+            binding.btnWizardPrev.visibility = View.VISIBLE
+            binding.btnWizardNext.text = "다음 층"
             renderObservation()
             binding.scrollPackList.post { binding.scrollPackList.scrollTo(0, 0) }
             return
         }
         if (currentStep == STEP_SKILLS) {
-            binding.btnWizardPrev.visibility = if (currentStep == firstStep()) View.GONE else View.VISIBLE
-            binding.btnWizardNext.text = "다음 층"
+            binding.btnWizardPrev.visibility = View.GONE
+            binding.btnWizardNext.text = "다음"
             renderSkillCounts()
             binding.scrollPackList.post { binding.scrollPackList.scrollTo(0, 0) }
             return
