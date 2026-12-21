@@ -299,12 +299,11 @@ class RunTracker(
                 }
             }
         } else if (acquireVotes.isNotEmpty()) {
-            // 팝업이 닫혔다. 두 번 못 본 채 끝났으면 가장 표가 많은 하나를 받는다.
-            // (예전에는 여기서 난이도 추정까지 지워, 기프트를 먹을 때마다 노말·하드를
-            // 처음부터 다시 가렸다. 복사해 붙인 초기화 줄이 잘못 들어간 것이었다.)
-            if (!acquireCommitted) {
-                acquireVotes.maxByOrNull { it.value }?.let { accepted = newlyAcquired + it.key }
-            }
+            // 팝업이 닫혔다. 예전에는 두 번 못 본 채 끝나면 가장 표가 많은 하나를 받았다.
+            // 그런데 그 하나는 이름과 정확히 같지 않은(비슷하게만 맞은) 한 번 읽기라 틀린
+            // 기프트가 그대로 들어갔다(제보 12/21 21:54: 하늘색 이름판 '평등' 팝업을 한 번
+            // '담요' 로 맞추고, 팝업이 닫히자 받았다). 이제 버린다. 놓친 것은 보유 목록이
+            // 나중에 채운다. 정확히 맞은 이름은 위에서 이미 바로 받았다.
             acquireVotes.clear()
             acquireCommitted = false
         }

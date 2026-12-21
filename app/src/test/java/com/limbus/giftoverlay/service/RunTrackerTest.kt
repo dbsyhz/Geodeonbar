@@ -90,11 +90,13 @@ class RunTrackerTest {
         assertTrue(see(ScreenKind.DUNGEON_MAP, floor = 1).newGiftIds.isEmpty())
     }
 
-    @Test fun singleReadIsTakenWhenPopupCloses() {
+    @Test fun singleFuzzyReadIsDroppedWhenPopupCloses() {
+        // 비슷하게만 맞은 한 번 읽기는 팝업이 닫혀도 받지 않는다(제보 '평등'→'담요')
         startRun()
         see(ScreenKind.DUNGEON_MAP, floor = 1, pack = "pack_a")
         see(ScreenKind.GIFT_ACQUIRE, gifts = listOf("gift_1"))
-        assertEquals(listOf("gift_1"), see(ScreenKind.SHOP_OR_REST).newGiftIds)
+        assertTrue(see(ScreenKind.SHOP_OR_REST).newGiftIds.isEmpty())
+        assertFalse("gift_1" in tracker.state.acquiredGiftIds)
     }
 
     @Test fun difficultySurvivesGiftAcquisition() {

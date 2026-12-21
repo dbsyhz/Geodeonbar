@@ -1547,6 +1547,10 @@ class OverlayCaptureService : Service() {
         val dropped = newGiftIds.filterNot { id -> placed.values.any { id in it } }
         if (dropped.isNotEmpty()) {
             DiagnosticLog.write(this, "기록 안 함(이번 판 팩에서 못 얻는 고유 기프트): $dropped (${floor}층)")
+            // 기록에서 뺀 것은 보유 체크도 푼다. 남겨 두면 나중에 그 팩에 들어갔을 때 먹지도
+            // 않은 기프트가 체크돼 보였다(제보 12/21: 3층에서 버린 '담요' 가 4층 오픈런에서 체크).
+            dropped.forEach { tracker.removeGift(it) }
+            forceOverlayRefresh = true
         }
         for ((f, ids) in placed) {
             if (f != floor) updated = recordRepository.mergeFloor(updated, f, null, ids, source = source)
