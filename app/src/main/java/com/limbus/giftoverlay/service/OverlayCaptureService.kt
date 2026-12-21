@@ -304,7 +304,6 @@ class OverlayCaptureService : Service() {
     // 프레임 콜백 전용 스레드 (60fps 로 들어오는 콜백을 메인 스레드에서 받지 않도록)
     private var captureThread: HandlerThread? = null
     private var captureHandler: Handler? = null
-    @Volatile
     @Volatile private var frameInFlight = false
 
     /**
