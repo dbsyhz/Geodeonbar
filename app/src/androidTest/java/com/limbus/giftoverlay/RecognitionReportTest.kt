@@ -223,7 +223,7 @@ class RecognitionReportTest {
                 exact?.contains(acquiredWant) ?: false
             } else null
             // 틀린 장면만 OCR 원문을 붙인다. 어디서 무엇을 잘못 읽었는지 보려고.
-            val ocr = if (checks.values.any { !it }) " · OCR: " + trace.joinToString(" | ").take(700) else ""
+            val ocr = if (checks.values.any { !it }) " · OCR: " + trace.joinToString(" | ").take(3000) else ""
             val detail = (notes + listOf("[${r.debugSummary.take(300)}]")).joinToString(" · ") + ocr
             results += CaseResult(file, c.getString("kind"), c.getString("device"), checks, detail, ms, trace.size, oneRead)
             // 신뢰도 측정: 기프트 이름을 읽는 장면은 OCR 마다 글자와 ML Kit 신뢰도를 남긴다
