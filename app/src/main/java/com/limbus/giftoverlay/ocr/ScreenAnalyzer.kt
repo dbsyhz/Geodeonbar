@@ -1084,6 +1084,9 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                                 }
                             }
                         }
+                        ocrTrace?.add("blocks ${rect.top}: " + out.joinToString(" | ") {
+                            "${it.second.centerX()}:'${it.first.replace("\n", "/")}'"
+                        })
                         cont.resume(out)
                     }
                 }
