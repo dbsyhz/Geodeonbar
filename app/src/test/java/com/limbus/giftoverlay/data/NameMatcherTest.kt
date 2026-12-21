@@ -72,4 +72,22 @@ class NameMatcherTest {
         }
         assertNull(packName("none"))
     }
+
+    @Test fun twoCharNamesNeedExactRead() {
+        // 두 글자 이름은 한 글자 틀린 읽기로 맞추지 않는다('평등' 오독이 '담요' 로)
+        assertNull(NameMatcher.matchGift(packs, "담오"))
+        assertEquals("담요", NameMatcher.matchGift(packs, "담요")?.name)
+    }
+
+    @Test fun shortFragmentDoesNotMatchLongName() {
+        assertNull(NameMatcher.matchGift(packs, "강제 얽힘"))
+        assertEquals(0, NameMatcher.fuzzyAllowance("담요"))
+        assertTrue(NameMatcher.longEnough("힐향도래", "혈향도래"))
+    }
+
+    @Test fun nearMissesFromReportStillMatch() {
+        // 인식 성적표에서 비슷한 이름으로 바르게 고친 읽기들
+        assertEquals("슬픈 봉제인형", NameMatcher.matchGift(packs, "슬플 봉제인형")?.name)
+        assertEquals("탱고 닭양념장", NameMatcher.matchGift(packs, "랭고 닭양념장")?.name)
+    }
 }

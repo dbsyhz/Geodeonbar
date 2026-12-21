@@ -31,7 +31,7 @@ object DiagnosticLog {
 
     /** 획득·보유 판정이 난 프레임을 남기는 폴더와 최대 장수(넘으면 오래된 것부터 지운다) */
     private const val FRAMES_DIR = "diag_frames"
-    private const val MAX_FRAMES = 300
+    private const val MAX_FRAMES = 150   // 원본 크기(장당 250~400KB)라 줄였다
     private val frameStamp = SimpleDateFormat("HHmmss_SSS", Locale.US)
 
     private val stamp = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)

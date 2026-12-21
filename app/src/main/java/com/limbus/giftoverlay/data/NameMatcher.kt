@@ -177,7 +177,7 @@ object NameMatcher {
                     // 긴 이름은 이름판에서 두 줄로 나뉜다('강제 얽힘 시권스 / 장치').
                     // 줄마다 비교하면 오독 한 글자에 남은 줄 길이까지 더해져 놓치므로
                     // 이어 붙인 글자와도 비교한다.
-                    if (lines.size > 1 && cand.length >= 6) {
+                    if (lines.size > 1 && cand.length >= 6 && longEnough(normFull, cand)) {
                         val dist = levenshtein(normFull, cand)
                         if (dist <= 2 && dist < bestScore) {
                             bestScore = dist
@@ -185,8 +185,9 @@ object NameMatcher {
                         }
                     }
                     for (line in lines) {
+                        if (!longEnough(line, cand)) continue
                         val dist = levenshtein(line, cand)
-                        val maxAllowed = if (cand.length <= 4) 1 else 2
+                        val maxAllowed = fuzzyAllowance(cand)
                         if (dist <= maxAllowed && dist < bestScore) {
                             bestScore = dist
                             bestGift = gift
@@ -197,6 +198,24 @@ object NameMatcher {
         }
         return bestGift
     }
+
+    /**
+     * 비슷한 이름으로 맞출 때 허용하는 글자 차이. 두 글자 이름은 한 글자만 틀려도 반이
+     * 틀린 것이라 정확히 같아야 한다(제보 12/21: 하늘색 이름판 '평등' 팝업이 두 글자 이름
+     * '담요' 로 맞춰졌다). 세·네 글자는 1, 다섯 글자 이상은 2.
+     */
+    internal fun fuzzyAllowance(cand: String): Int = when {
+        cand.length <= 2 -> 0
+        cand.length <= 4 -> 1
+        else -> 2
+    }
+
+    /**
+     * 읽은 글자가 이름 길이의 60% 이상인지. 이름판 일부만 읽힌 짧은 조각('을')을 긴 이름에
+     * 갖다 붙이지 않는다. 인식 성적표에서 비슷한 이름으로 바르게 고친 7번(장포검→창포검,
+     * 힐향도래→혈향도래 등)은 모두 글자 수가 같거나 하나 차이다.
+     */
+    internal fun longEnough(read: String, cand: String): Boolean = read.length * 10 >= cand.length * 6
 
     fun normalize(text: String): String =
         text.replace(Regex("""[\s·•.,:;'"!?()\[\]-]"""), "").lowercase()
