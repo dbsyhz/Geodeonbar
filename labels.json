@@ -662,7 +662,7 @@
    "screen": [
     "EVENT_SCENE"
    ],
-   "acquire": "검은 장부"
+   "note": "이야기 글 획득('검은 장부')은 12/21 사용자 결정으로 받지 않음. 화면 판정만 본다"
   },
   {
    "file": "049_acquire_phone.jpg",
@@ -1741,7 +1741,7 @@
    "screen": [
     "EVENT_SCENE"
    ],
-   "acquire": "흰 목화"
+   "note": "이야기 글 획득('흰 목화')은 12/21 사용자 결정으로 받지 않음. 화면 판정만 본다"
   },
   {
    "file": "125_event_reward_phone.jpg",
@@ -1767,7 +1767,7 @@
    "screen": [
     "EVENT_SCENE"
    ],
-   "acquire": "늘어붙은 쇠말뚝"
+   "note": "이야기 글 획득('늘어붙은 쇠말뚝')은 12/21 사용자 결정으로 받지 않음. 화면 판정만 본다"
   },
   {
    "file": "127_event_phone.jpg",
@@ -1780,7 +1780,7 @@
    "screen": [
     "EVENT_SCENE"
    ],
-   "acquire": "톱니 파편"
+   "note": "이야기 글 획득('톱니 파편')은 12/21 사용자 결정으로 받지 않음. 화면 판정만 본다"
   },
   {
    "file": "128_event_phone.jpg",
@@ -1793,7 +1793,7 @@
    "screen": [
     "EVENT_SCENE"
    ],
-   "acquire": "근접 전술 교본"
+   "note": "이야기 글 획득('근접 전술 교본')은 12/21 사용자 결정으로 받지 않음. 화면 판정만 본다"
   },
   {
    "file": "129_event_reward_phone.jpg",
