@@ -170,6 +170,12 @@ class RecognitionReportTest {
                 } else {
                     val ok = want in r.newlyAcquiredGiftIds
                     checks["acquire"] = ok
+                    // 이름과 똑같이 읽어 한 장으로 확정하는지(두 번째 읽기를 기다리지 않는지)
+                    if (c.optBoolean("exact", false)) {
+                        val exact = want in r.exactGiftIds
+                        checks["acquire_exact"] = exact
+                        if (ok && !exact) notes += "맞혔지만 이름과 똑같이는 못 읽음"
+                    }
                     val extra = gotNames.filter { it != name }
                     if (!ok) notes += "놓침 '$name'" + if (gotNames.isNotEmpty()) " 대신 $gotNames" else ""
                     if (extra.isNotEmpty()) {
@@ -351,6 +357,7 @@ class RecognitionReportTest {
             "pack" to "현재 팩",
             "packs" to "팩 선택 칸",
             "acquire" to "획득 기프트 맞힘",
+            "acquire_exact" to "획득 이름 똑같이 읽음",
             "acquire_none" to "획득 아닌데 안 잡음",
             "acquire_extra" to "엉뚱한 기프트 안 섞임",
             "owned_include" to "보유 목록에서 찾음",
