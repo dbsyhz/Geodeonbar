@@ -335,6 +335,15 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                         else -> recognizeRect(frame, rois.giftListBody, boostContrast = false)
                     }
                     val gift = repository.matchGiftFromOwnedList(bodyText, currentPackId, currentFloor, difficulty)
+                    // 다른 기프트 이름과 글자가 똑같으면 그쪽이다(공용 '기쁜 봉제인형' 을 팩 기프트
+                    // '슬픈 봉제인형' 으로 맞추지 않게).
+                    val exactOther = if (gift != null && !isExactName(bodyText, gift))
+                        repository.matchAnyGiftByName(bodyText)?.takeIf { it.second && it.first.id != gift.id }?.first
+                    else null
+                    if (exactOther != null) {
+                        foundIds.add(exactOther.id)
+                        break
+                    }
                     if (gift != null) {
                         foundIds.add(gift.id)
                         break
@@ -448,11 +457,18 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 }
                 plateTries += text
                 val gift = repository.matchGiftFromOcr(text, currentPackId, currentFloor, difficulty)
+                val packHit = gift?.let { it.id to isExactName(text, it) }
+                // 팩 기프트에 비슷하게만 맞았는데 다른 기프트 이름과 글자가 똑같으면 그쪽이 맞다.
+                // '기쁜 봉제인형'(공용)을 그대로 읽고도 한 글자 차이인 팩 기프트 '슬픈 봉제인형'
+                // 으로 받았다(12/22 진단).
+                val anyHit = if (packHit == null || !packHit.second)
+                    repository.matchAnyGiftByName(text)?.let { (g, exact) -> g.id to exact } else null
                 val hit: Pair<String, Boolean>? = when {
-                    gift != null -> gift.id to isExactName(text, gift)
-                    else -> repository.matchAnyGiftByName(text)?.let { (g, exact) -> g.id to exact }
+                    anyHit != null && anyHit.second -> anyHit
+                    packHit != null -> packHit
+                    else -> anyHit
                 }
-                val fromAll = gift == null
+                val fromAll = hit != null && hit.first != gift?.id
                 if (hit == null) continue
                 if (hit.second) {
                     foundIds.clear()
