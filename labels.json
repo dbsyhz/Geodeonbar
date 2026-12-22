@@ -2345,6 +2345,166 @@
     "육참골단 BokGak"
    ],
    "note": "20번구의 기적 BokGak 추천인데 테두리 안 뜸(12/22 07:38)"
+  },
+  {
+   "file": "162_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "강제 얽힘 시퀀스 장치",
+   "exact": true,
+   "ctx_floor": 9,
+   "ctx_pack": "시간살인시간 BokGak",
+   "note": "노랑 이름판, 이름과 똑같이 못 읽어 한 번 읽기로 끝남(진단 12/22 073350_348)"
+  },
+  {
+   "file": "163_acquire_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "불 꺼진 랜턴",
+   "exact": true,
+   "ctx_floor": 10,
+   "ctx_pack": "20번구의 기적 BokGak",
+   "note": "노랑 이름판, 이름과 똑같이 못 읽어 한 번 읽기로 끝남(진단 12/22 073937_373)",
+   "moving": true
+  },
+  {
+   "file": "164_acquire_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "슬픈 봉제인형",
+   "exact": true,
+   "ctx_floor": 10,
+   "ctx_pack": "20번구의 기적 BokGak",
+   "note": "하늘색 이름판, 이름과 똑같이 못 읽어 한 번 읽기로 끝남(진단 12/22 073955_503)",
+   "moving": true
+  },
+  {
+   "file": "165_acquire_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "리뉴얼 굿즈",
+   "exact": true,
+   "ctx_floor": 10,
+   "ctx_pack": "20번구의 기적 BokGak",
+   "note": "하늘색 이름판, 이름과 똑같이 못 읽어 한 번 읽기로 끝남(진단 12/22 074037_563)",
+   "moving": true
+  },
+  {
+   "file": "166_acquire_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "기쁜 봉제인형",
+   "exact": true,
+   "ctx_floor": 10,
+   "ctx_pack": "20번구의 기적 BokGak",
+   "note": "노랑 이름판, 이름과 똑같이 못 읽어 한 번 읽기로 끝남(진단 12/22 074105_392)"
+  },
+  {
+   "file": "167_acquire_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "털방울 모자",
+   "exact": true,
+   "ctx_floor": 10,
+   "ctx_pack": "20번구의 기적 BokGak",
+   "note": "노랑 이름판, 이름과 똑같이 못 읽어 한 번 읽기로 끝남(진단 12/22 074040_208)",
+   "moving": true
+  },
+  {
+   "file": "168_acquire_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "고탄성강 신발",
+   "exact": true,
+   "ctx_floor": 12,
+   "ctx_pack": "3호선",
+   "note": "노랑 이름판, 이름과 똑같이 못 읽어 한 번 읽기로 끝남(진단 12/22 075417_947)",
+   "moving": true
+  },
+  {
+   "file": "169_acquire_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "박수 짝짝!",
+   "exact": true,
+   "ctx_floor": 13,
+   "ctx_pack": "핏물진 비린내",
+   "note": "하늘색 이름판, 이름과 똑같이 못 읽어 한 번 읽기로 끝남(진단 12/22 080404_126)",
+   "moving": true
+  },
+  {
+   "file": "170_acquire_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "회중시계 : 타입 E",
+   "exact": true,
+   "ctx_floor": 9,
+   "ctx_pack": "시간살인시간 BokGak",
+   "note": "노랑 이름판, 이름과 똑같이 못 읽어 한 번 읽기로 끝남(진단 12/22 073442_320)",
+   "moving": true
   }
  ]
 }
