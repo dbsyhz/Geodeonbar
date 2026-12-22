@@ -246,6 +246,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     ): DetectionResult {
         ocrCalls = 0
         ocrNanos = 0L
+        batchedText.clear()
         val t0 = System.nanoTime()
         val r = analyzeFrameInner(
             frame, safeLeft, safeRight, skipObsCheck, currentPackId, currentFloor, difficulty, frameMoving
@@ -382,6 +383,27 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             )
         }
         val pixelLooksPopup = popupPx.titleBrown >= POPUP_TITLE_BROWN_MIN && popupPx.plateFrac >= POPUP_PLATE_MIN
+        if (!pixelLooksPopup) {
+            // 팝업이 아니면 아래 순서대로 머리글을 하나씩 읽어 내려간다. 어느 화면에도 안 맞는
+            // 프레임(전투 연출 등)은 8번, 상점은 6번 OCR 을 돌려 한 장에 300ms 가 들었다
+            // (12/23 진단: 판 하나 동안 분석이 시간의 67% 를 차지, 그중 70% 가 그런 프레임).
+            // OCR 한 번마다 드는 고정 비용이 커서, 읽을 칸들을 한 장에 세로로 붙여 한 번에 읽는다.
+            val keys = mutableListOf(
+                OcrKey(rois.acquireHeader, true, null),
+                OcrKey(rois.packSelectHeader, true, null),
+                OcrKey(rois.mapFloorPack, true, null),
+                OcrKey(rois.shopHeader, true, null),
+                OcrKey(rois.shopPanel, true, null),
+                OcrKey(rois.deckHeader, true, null)
+            )
+            if (skipObsCheck) {
+                keys += OcrKey(rois.enterButton, true, null)
+                keys += OcrKey(rois.victoryHeader, false, redGoldBoostPaint)
+            } else {
+                keys += OcrKey(rois.obsHeader, false, null)
+            }
+            prefetchBatch(frame, keys)
+        }
         // 움직이는 화면에서는 픽셀만 믿지 않는다. 전투·컷신(불길 배경, 떠다니는 기프트 이름)이
         // 갈색 띠·단색 판 기준을 넘어 팝업으로 잡히고, 이름판 자리에 뜬 전투 글자나 아이콘으로
         // 기프트가 들어갔다(진단 21:08~22:16, 후보 185장 중 13장이 전투·컷신, 6개가 기록에 남음).
@@ -1056,7 +1078,22 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     private fun isExactName(text: String, gift: GiftData): Boolean {
         val read = NameMatcher.normalize(text.replace("\n", ""))
         if (read.length < 2) return false
-        return (listOf(gift.name) + gift.aliases).any { NameMatcher.normalize(it) == read }
+        if ((listOf(gift.name) + gift.aliases).any { NameMatcher.normalize(it) == read }) return true
+        // ㄹ/ㅌ 처럼 이 글꼴에서 늘 헷갈리는 글자만 다르면 똑같이 읽은 것으로 본다.
+        // 그렇게 모은 글자가 다른 기프트와 겹치면 인정하지 않는다.
+        val key = NameMatcher.confusableKey(text)
+        return key.length >= 3 && key == NameMatcher.confusableKey(gift.name) &&
+            (confusableCounts()[key] ?: 0) == 1
+    }
+
+    private var confusableCache: Pair<Int, Map<String, Int>>? = null
+
+    private fun confusableCounts(): Map<String, Int> {
+        val all = repository.allGiftsForNameMatch()
+        confusableCache?.let { (size, map) -> if (size == all.size) return map }
+        val map = all.groupingBy { NameMatcher.confusableKey(it.name) }.eachCount()
+        confusableCache = all.size to map
+        return map
     }
 
     private suspend fun recognizeRect(
@@ -1065,6 +1102,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         boostContrast: Boolean = false,
         customPaint: Paint? = null
     ): String {
+        batchedText[OcrKey(rect, boostContrast, customPaint)]?.let { return it }
         val prepared = prepareRoiForOcr(source, rect, boostContrast, customPaint) ?: return ""
         ocrCalls++
         val ocrStart = System.nanoTime()
@@ -1184,6 +1222,77 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     }
 
     private data class PreparedRoi(val bitmap: Bitmap, val scale: Float)
+
+    /** 한 프레임 안에서 같은 칸을 같은 필터로 읽는 요청. Paint 는 같은 객체인지로 비교한다. */
+    private class OcrKey(val rect: Rect, val boost: Boolean, val paint: Paint?) {
+        override fun equals(other: Any?) = other is OcrKey &&
+            other.rect == rect && other.boost == boost && other.paint === paint
+        override fun hashCode() = (rect.hashCode() * 31 + boost.hashCode()) * 31 + System.identityHashCode(paint)
+    }
+
+    /** 이번 프레임에서 한꺼번에 읽어 둔 칸의 글자. 프레임마다 비운다. */
+    private val batchedText = HashMap<OcrKey, String>()
+
+    /**
+     * 여러 칸을 각자 필터로 손본 뒤 세로로 이어 붙여 OCR 을 한 번만 돌리고, 줄마다 어느 칸에서
+     * 나왔는지 세로 위치로 나눠 [batchedText] 에 넣는다. 칸 사이는 검은 띠로 넉넉히 띄워
+     * 다른 칸 글자가 한 덩어리로 묶이지 않게 한다. 실패하면 아무것도 넣지 않아 예전처럼
+     * 칸마다 따로 읽게 된다.
+     */
+    private suspend fun prefetchBatch(frame: Bitmap, keys: List<OcrKey>) {
+        val parts = keys.mapNotNull { k ->
+            prepareRoiForOcr(frame, k.rect, k.boost, k.paint)?.let { k to it }
+        }
+        if (parts.isEmpty()) return
+        val gap = BATCH_GAP_PX
+        val width = parts.maxOf { it.second.bitmap.width }
+        val height = parts.sumOf { it.second.bitmap.height } + gap * (parts.size + 1)
+        val sheet = runCatching { Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888) }.getOrNull()
+        if (sheet == null) {
+            parts.forEach { it.second.bitmap.recycle() }
+            return
+        }
+        val bands = ArrayList<Pair<OcrKey, IntRange>>(parts.size)
+        Canvas(sheet).apply {
+            drawColor(Color.BLACK)
+            var y = gap
+            for ((k, prep) in parts) {
+                drawBitmap(prep.bitmap, 0f, y.toFloat(), null)
+                bands += k to (y until y + prep.bitmap.height)
+                y += prep.bitmap.height + gap
+                prep.bitmap.recycle()
+            }
+        }
+        ocrCalls++
+        val ocrStart = System.nanoTime()
+        val lines: List<Pair<String, Rect>> = try {
+            suspendCancellableCoroutine { cont ->
+                recognizer.process(InputImage.fromBitmap(sheet, 0))
+                    .addOnCompleteListener { task ->
+                        val out = if (task.isSuccessful) {
+                            task.result?.textBlocks.orEmpty().flatMap { b ->
+                                b.lines.mapNotNull { l -> l.boundingBox?.let { l.text to it } }
+                            }
+                        } else emptyList()
+                        sheet.recycle()
+                        if (cont.isActive) cont.resume(out)
+                    }
+            }
+        } finally {
+            ocrNanos += System.nanoTime() - ocrStart
+        }
+        val texts = HashMap<OcrKey, MutableList<String>>()
+        for ((text, box) in lines) {
+            val cy = box.centerY()
+            val band = bands.firstOrNull { cy in it.second } ?: continue
+            texts.getOrPut(band.first) { mutableListOf() }.add(text)
+        }
+        for ((k, _) in bands) {
+            val t = texts[k]?.joinToString("\n").orEmpty()
+            batchedText[k] = t
+            trace(k.rect, t, " (묶음)")
+        }
+    }
 
     /**
      * 단일 패스 ROI 크롭 + 그레이스케일(+선택적 대비 강조) + 최소 스케일링:
@@ -1445,6 +1554,9 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     private companion object {
         /** 획득 팝업 픽셀 판정(인식 성적표 124장 실측, acquirePopupPixels 참고) */
         const val POPUP_PLATE_MIN = 0.50f
+
+        /** 묶어 읽을 때 칸 사이 검은 띠 높이 */
+        const val BATCH_GAP_PX = 48
         const val POPUP_PLATE_PARTIAL_MIN = 0.15f
         const val POPUP_TITLE_BROWN_MIN = 0.45f
         /** 이벤트 보상 카드 이름판(아무 색)의 한 색 비율 하한 */

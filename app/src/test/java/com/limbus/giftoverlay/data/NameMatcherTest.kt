@@ -128,6 +128,13 @@ class NameMatcherTest {
         assertNull(NameMatcher.matchPackByPrefix(packs, "블랙", 11))
     }
 
+    @Test fun confusableKeyFoldsRieulTieut() {
+        assertEquals(NameMatcher.confusableKey("불 꺼진 랜턴"), NameMatcher.confusableKey("불 꺼진 랜련"))
+        assertEquals(NameMatcher.confusableKey("털방울 모자"), NameMatcher.confusableKey("렬방울 모자"))
+        assertEquals(NameMatcher.confusableKey("회중시계 : 타입 E"), NameMatcher.confusableKey("회중시계:라입E"))
+        assertTrue(NameMatcher.confusableKey("평등") != NameMatcher.confusableKey("담요"))
+    }
+
     @Test fun twoLineCardNameJoins() {
         assertEquals("어느 도서관의 어떤 책 속으로",
             NameMatcher.matchPack(packs, "어느 도서관의\n어떤 책 속으로", floor = 15)?.packName)
