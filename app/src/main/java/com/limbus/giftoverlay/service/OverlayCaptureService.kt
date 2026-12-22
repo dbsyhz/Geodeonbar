@@ -104,6 +104,9 @@ class OverlayCaptureService : Service() {
         /** 프레임 콜백 스로틀. 화면이 바뀌면 이 간격 안에서 바로 처리된다(기존 폴링 400ms 대기 제거). */
         private const val MIN_FRAME_INTERVAL_MS = 200L
 
+        /** 처리 중이라 잡아 둔 장을 못 볼 때 다시 들여다보는 간격 */
+        private const val HELD_RETRY_MS = 40L
+
         /** 어느 화면인지 못 알아본 프레임이 이만큼 연속되면 그때만 숨긴다. */
         /** 기록의 경과 시간만 갱신하는 최소 간격 */
         private const val RECORD_TOUCH_INTERVAL_MS = 30_000L
@@ -301,8 +304,18 @@ class OverlayCaptureService : Service() {
     // 프레임 콜백 전용 스레드 (60fps 로 들어오는 콜백을 메인 스레드에서 받지 않도록)
     private var captureThread: HandlerThread? = null
     private var captureHandler: Handler? = null
-    @Volatile
-    private var frameInFlight = false
+    @Volatile private var frameInFlight = false
+
+    /**
+     * 간격 제한이나 처리 중이라 버린 프레임 가운데 마지막 것. 화면이 멈추면 새 프레임이 아예
+     * 오지 않으므로, 움직임이 끝난 마지막 장을 버리면 멈춘 화면을 한 번도 못 본다.
+     * 획득 팝업이 떠오르는 도중 한 장만 읽고 다 뜬 팝업은 못 봐서 한 번 읽기로 끝나고
+     * 놓쳤다(제보 12/22: 흑염 파이프·메트로놈·부러진 창날·불 꺼진 랜턴·슬픈 봉제인형·
+     * 털방울 모자가 전부 보유 목록에서야 들어감). 버린 마지막 장을 잡아 두었다가
+     * 처리가 끝나면 본다. 캡처 스레드와 [captureLock] 안에서만 만진다.
+     */
+    private var heldImage: Image? = null
+    private val heldImageRunnable = Runnable { processHeldImage() }
     private var lastProcessedAtMs = 0L
     private var lastOrientationFixAtMs = 0L
 
@@ -602,15 +615,46 @@ class OverlayCaptureService : Service() {
             ?: return@OnImageAvailableListener
         val now = SystemClock.elapsedRealtime()
         if (frameInFlight || now - lastProcessedAtMs < MIN_FRAME_INTERVAL_MS) {
-            // 버퍼를 비우지 않으면 VirtualDisplay 가 프레임 생산을 멈춘다.
-            image.close()
+            // 지금은 못 보지만 마지막 장일 수 있으니 하나만 잡아 둔다. 앞서 잡아 둔 것은
+            // 닫는다(버퍼를 비우지 않으면 VirtualDisplay 가 프레임 생산을 멈춘다).
+            synchronized(captureLock) {
+                heldImage?.close()
+                heldImage = image
+            }
+            val wait = if (frameInFlight) HELD_RETRY_MS
+            else (MIN_FRAME_INTERVAL_MS - (now - lastProcessedAtMs)).coerceAtLeast(1L)
+            captureHandler?.let {
+                it.removeCallbacks(heldImageRunnable)
+                it.postDelayed(heldImageRunnable, wait)
+            }
             return@OnImageAvailableListener
         }
+        synchronized(captureLock) {
+            heldImage?.close()
+            heldImage = null
+        }
+        captureHandler?.removeCallbacks(heldImageRunnable)
+        startFrame(image, now)
+    }
+
+    /** 잡아 둔 마지막 장을 본다. 그 뒤로 새 프레임이 왔으면 그쪽이 이미 대신했다. */
+    private fun processHeldImage() {
+        if (frameInFlight) {
+            captureHandler?.postDelayed(heldImageRunnable, HELD_RETRY_MS)
+            return
+        }
+        val image = synchronized(captureLock) {
+            heldImage.also { heldImage = null }
+        } ?: return
+        startFrame(image, SystemClock.elapsedRealtime())
+    }
+
+    private fun startFrame(image: Image, now: Long) {
         val frame = try {
             copyImageToReusableBitmap(image)
         } finally {
             image.close()
-        } ?: return@OnImageAvailableListener
+        } ?: return
 
         lastProcessedAtMs = now
         frameInFlight = true
@@ -671,7 +715,10 @@ class OverlayCaptureService : Service() {
         synchronized(captureLock) {
             val oldReader = imageReader
             runCatching { oldReader?.setOnImageAvailableListener(null, null) }
-            val newReader = ImageReader.newInstance(capW, capH, PixelFormat.RGBA_8888, 2)
+            heldImage?.close()
+            heldImage = null
+            // 하나를 잡아 둔 채로도 새 프레임을 받을 수 있게 한 칸 더 둔다.
+            val newReader = ImageReader.newInstance(capW, capH, PixelFormat.RGBA_8888, 3)
             newReader.setOnImageAvailableListener(frameListener, captureHandler)
             imageReader = newReader
             // 해상도가 바뀌면 재사용 비트맵과 화면 해시를 초기화한다
@@ -981,8 +1028,8 @@ class OverlayCaptureService : Service() {
 
         if (update.newGiftIds.isNotEmpty()) {
             if (BuildConfig.DEBUG) {
-                val names = update.newGiftIds.mapNotNull { id -> repository.getAllPacks()
-                    .firstNotNullOfOrNull { p -> p.gifts.firstOrNull { it.id == id }?.name } }
+                val all = repository.allGiftsForNameMatch()
+                val names = update.newGiftIds.map { id -> all.firstOrNull { it.id == id }?.name ?: id }
                 DiagnosticLog.write(this, "기프트 추가: ${names.joinToString(", ")}" +
                     " (${result.screen}, ${update.giftFloor ?: "?"}층)")
             }
@@ -1194,6 +1241,11 @@ class OverlayCaptureService : Service() {
 
     private fun stopProjectionResources() {
         runCatching { imageReader?.setOnImageAvailableListener(null, null) }
+        captureHandler?.removeCallbacks(heldImageRunnable)
+        synchronized(captureLock) {
+            runCatching { heldImage?.close() }
+            heldImage = null
+        }
         runCatching { virtualDisplay?.release() }
         virtualDisplay = null
         runCatching { imageReader?.close() }

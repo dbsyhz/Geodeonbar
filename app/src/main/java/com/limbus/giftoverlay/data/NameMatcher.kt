@@ -26,6 +26,25 @@ object NameMatcher {
         return matchPackIn(if (pool.isEmpty()) packs else pool, ocrText)
     }
 
+    /**
+     * 마지막 수단: 앞 두 글자가 같고 길이가 비슷한 팩이 그 층에 딱 하나면 그 팩.
+     * 글꼴이 심하게 꾸며진 카드 이름은 앞 몇 글자만 맞게 읽힌다('블랙 컨슈머' → '블랙련머시',
+     * '블랙련로시'). 팩 선택 화면에서 이름을 하나도 못 맞춘 빈 칸에만 쓴다.
+     */
+    fun matchPackByPrefix(packs: List<PackData>, ocrText: String, floor: Int?): PackData? {
+        val pool = if (floor != null) packs.filter { it.floors.isEmpty() || floor in it.floors } else packs
+        val reads = ocrText.lines().map { normalize(it).trimStart { c -> c !in '가'..'힣' && !c.isLetterOrDigit() } }
+            .filter { it.length >= 4 && it[0] in '가'..'힣' && it[1] in '가'..'힣' }
+        for (read in reads) {
+            val hits = pool.filter { p ->
+                val n = normalize(p.packName)
+                n.length >= 4 && n.startsWith(read.substring(0, 2)) && kotlin.math.abs(n.length - read.length) <= 1
+            }
+            if (hits.size == 1) return hits[0]
+        }
+        return null
+    }
+
     fun matchPackIn(packs: List<PackData>, ocrText: String): PackData? {
         val cleaned = ocrText.replace(Regex("""\d{1,2}\s*층\s*탐사\s*중?"""), "")
         // 줄을 이어 붙인 글자도 본다. 카드 이름이 두 줄로 갈려 읽히면('6호선' / '염오',
@@ -70,7 +89,9 @@ object NameMatcher {
                         }
                     }
                     if (digitsDiffer) continue
-                    val dist = levenshtein(line, cand)
+                    // 끝에 딴 글자가 붙어 읽히면('넘처흐른람식력') 통째로 비교해서는 멀다.
+                    // 이름 길이만큼 잘라 가장 가까운 자리와도 비교한다.
+                    val dist = minOf(levenshtein(line, cand), windowDistance(line, cand))
                     val maxAllowed = if (cand.length <= 4) 1 else 2
                     if (dist <= maxAllowed && dist < bestScore) {
                         bestScore = dist
@@ -236,6 +257,16 @@ object NameMatcher {
      * 힐향도래→혈향도래 등)은 모두 글자 수가 같거나 하나 차이다.
      */
     internal fun longEnough(read: String, cand: String): Boolean = read.length * 10 >= cand.length * 6
+
+    /** [line] 안에서 [cand] 와 같은 길이로 자른 조각 가운데 가장 가까운 거리. 4글자 미만은 안 본다. */
+    private fun windowDistance(line: String, cand: String): Int {
+        if (cand.length < 4 || line.length <= cand.length) return Int.MAX_VALUE
+        var best = Int.MAX_VALUE
+        for (start in 0..line.length - cand.length) {
+            best = minOf(best, levenshtein(line.substring(start, start + cand.length), cand))
+        }
+        return best
+    }
 
     private val lineRegex = Regex("""(.?)호[선센션]""")
 
