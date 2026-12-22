@@ -421,34 +421,53 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             // 거의 늘 실패하므로(달궈진 놋쇠, 굴레, 백자연적 등) 파랑 성분부터 읽는다.
             val brightPlate = popupPx.plateFrac >= POPUP_PLATE_MIN &&
                 popupPx.plateHue in BRIGHT_PLATE_HUE_MIN..BRIGHT_PLATE_HUE_MAX
-            val order = if (brightPlate) listOf(1, 0, 2) else listOf(0, 1, 2)
+            // 보유 창 이름판과 같은 수를 먼저 쓴다. 판 색에서 가장 약한 성분만 보면 판은
+            // 어둡고 크림색 글자는 밝다(노랑·주황·연두는 파랑, 하늘색은 빨강). 하늘색 판은
+            // 파랑 성분 필터로는 판과 글자가 같이 밝아서 '평등' 을 '담요' 로, 노랑 판도
+            // 두 줄 이름(강제 얽힘 시퀀스 장치)을 똑같이는 못 읽었다(12/22 진단 9장).
+            val plateCh = plateWeakestChannel(frame, rois.acquireNamePlate)
+            val attempts = mutableListOf<suspend () -> String>()
+            if (plateCh >= 0) {
+                attempts += { recognizeRect(frame, rois.acquireNamePlate, customPaint = channelPaints[plateCh * 2 + 1]) }
+                attempts += { recognizeRect(frame, innerPlate(rois.acquireNamePlate), customPaint = channelPaints[plateCh * 2]) }
+            }
+            val old = if (brightPlate) listOf(1, 0, 2) else listOf(0, 1, 2)
+            for (a in old) attempts += when (a) {
+                0 -> ({ recognizeRect(frame, rois.acquireNamePlate, boostContrast = true) })
+                1 -> ({ recognizeRect(frame, rois.acquireNamePlate, customPaint = bluePlatePaint) })
+                else -> ({ recognizeRect(frame, rois.acquireNamePlate, boostContrast = false) })
+            }
             val plateTries = mutableListOf<String>()
-            for ((n, attempt) in order.withIndex()) {
-                val text = when (attempt) {
-                    0 -> recognizeRect(frame, rois.acquireNamePlate, boostContrast = true)
-                    1 -> recognizeRect(frame, rois.acquireNamePlate, customPaint = bluePlatePaint)
-                    else -> recognizeRect(frame, rois.acquireNamePlate, boostContrast = false)
-                }
+            // 맞췄지만 이름과 똑같이 읽지 못했으면 남은 수로 한 번 더 읽어 본다. 똑같이 읽으면
+            // 이 한 장으로 확정되어 두 번째 장을 기다리지 않는다. 똑같은 것이 끝내 없으면 처음
+            // 맞춘 것을 쓴다(그때는 예전처럼 두 번 읽어야 받는다).
+            var fuzzy: Triple<String, Int, Boolean>? = null   // id, 몇 번째 시도, 전체 목록에서 찾았나
+            var extraTries = 0
+            for ((n, attempt) in attempts.withIndex()) {
+                if (fuzzy != null && extraTries >= 1) break
+                if (fuzzy != null) extraTries++
+                val text = attempt()
                 plateTries += text
                 val gift = repository.matchGiftFromOcr(text, currentPackId, currentFloor, difficulty)
-                if (gift != null) {
-                    foundIds.add(gift.id)
-                    if (isExactName(text, gift)) exactIds.add(gift.id)
-                    via += if (n == 0) "이름" else "이름(${n + 1}차)"
-                    if (gift.id in exactIds) via += "·확정"
+                val hit: Pair<String, Boolean>? = when {
+                    gift != null -> gift.id to isExactName(text, gift)
+                    else -> repository.matchAnyGiftByName(text)?.let { (g, exact) -> g.id to exact }
+                }
+                val fromAll = gift == null
+                if (hit == null) continue
+                if (hit.second) {
+                    foundIds.clear()
+                    foundIds.add(hit.first)
+                    exactIds.add(hit.first)
+                    via += (if (n == 0) "이름" else "이름(${n + 1}차)") + (if (fromAll) "(전체)" else "") + "·확정"
+                    fuzzy = null
                     break
                 }
-                // 테마팩 고유 기프트가 아니면(공용·키워드 기프트) 기프트 전체에서 엄격하게 찾는다.
-                // 기록에 먹은 기프트를 전부 남기기 위해서다. 후보가 많아 그대로 같거나
-                // 한 글자만 다른 것이 하나뿐일 때만 받는다.
-                val any = repository.matchAnyGiftByName(text)
-                if (any != null) {
-                    foundIds.add(any.first.id)
-                    if (any.second) exactIds.add(any.first.id)
-                    via += (if (n == 0) "이름" else "이름(${n + 1}차)") + "(전체)"
-                    if (any.second) via += "·확정"
-                    break
-                }
+                if (fuzzy == null) fuzzy = Triple(hit.first, n, fromAll)
+            }
+            fuzzy?.let { (id, n, fromAll) ->
+                foundIds.add(id)
+                via += (if (n == 0) "이름" else "이름(${n + 1}차)") + if (fromAll) "(전체)" else ""
             }
             val plateText = plateTries.joinToString(" / ") { it.replace("\n", " ").trim() }
 
