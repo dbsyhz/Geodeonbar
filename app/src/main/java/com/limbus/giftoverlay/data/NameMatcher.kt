@@ -258,6 +258,33 @@ object NameMatcher {
      */
     internal fun longEnough(read: String, cand: String): Boolean = read.length * 10 >= cand.length * 6
 
+    /**
+     * 이 게임 글꼴에서 ML Kit 이 늘 헷갈리는 글자를 하나로 모은 비교용 글자.
+     * 'ㅌ' 을 'ㄹ' 로 읽고 그 밑 'ㅓ' 를 'ㅕ' 로 읽는다('랜턴'→'랜련', '털방울'→'렬방울',
+     * '타입'→'라입', 12/22 진단). 초성 ㄹ·ㅌ 을 ㄹ 로, 그 뒤 ㅕ 를 ㅓ 로 바꾸고 띄어쓰기·
+     * 문장부호를 뺀다. 2026-12 기프트 전체에서 이 글자로 겹치는 이름은 없다.
+     */
+    fun confusableKey(text: String): String {
+        val sb = StringBuilder(text.length)
+        for (ch in text) {
+            val o = ch.code
+            if (o in 0xAC00..0xD7A3) {
+                val v = o - 0xAC00
+                var ini = v / 588
+                var med = (v % 588) / 28
+                val fin = v % 28
+                if (ini == 5 || ini == 16) {          // ㄹ, ㅌ
+                    ini = 5
+                    if (med == 6) med = 4             // ㅕ → ㅓ
+                }
+                sb.append((0xAC00 + ini * 588 + med * 28 + fin).toChar())
+            } else if (ch.isLetterOrDigit()) {
+                sb.append(ch)
+            }
+        }
+        return sb.toString()
+    }
+
     /** [line] 안에서 [cand] 와 같은 길이로 자른 조각 가운데 가장 가까운 거리. 4글자 미만은 안 본다. */
     private fun windowDistance(line: String, cand: String): Int {
         if (cand.length < 4 || line.length <= cand.length) return Int.MAX_VALUE

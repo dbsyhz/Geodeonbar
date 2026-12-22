@@ -306,6 +306,21 @@ class OverlayCaptureService : Service() {
     private var captureHandler: Handler? = null
     @Volatile private var frameInFlight = false
 
+    /** 연달아 아무 화면도 못 알아본 프레임 수. 길어지면 프레임 간격을 늘린다. */
+    @Volatile private var unknownStreak = 0
+
+    /**
+     * 프레임 사이 최소 간격. 12/23 진단에서 판 하나 동안 분석 시간의 70% 가 아무 화면도 아닌
+     * 프레임(대부분 전투 연출)에 들었다. 그런 프레임이 6장 넘게 이어지면 0.5초, 20장 넘게
+     * 이어지면 0.8초마다 본다. 알아보는 화면이 나오면 바로 0.2초로 돌아간다. 화면이 멈추면
+     * 버린 마지막 장을 잡아 두었다가 보므로, 늦어도 이 간격 안에는 본다.
+     */
+    private fun minFrameIntervalMs(): Long = when {
+        unknownStreak >= 20 -> 800L
+        unknownStreak >= 6 -> 500L
+        else -> MIN_FRAME_INTERVAL_MS
+    }
+
     /**
      * 간격 제한이나 처리 중이라 버린 프레임 가운데 마지막 것. 화면이 멈추면 새 프레임이 아예
      * 오지 않으므로, 움직임이 끝난 마지막 장을 버리면 멈춘 화면을 한 번도 못 본다.
@@ -614,7 +629,8 @@ class OverlayCaptureService : Service() {
         val image = runCatching { reader.acquireLatestImage() }.getOrNull()
             ?: return@OnImageAvailableListener
         val now = SystemClock.elapsedRealtime()
-        if (frameInFlight || now - lastProcessedAtMs < MIN_FRAME_INTERVAL_MS) {
+        val minInterval = minFrameIntervalMs()
+        if (frameInFlight || now - lastProcessedAtMs < minInterval) {
             // 지금은 못 보지만 마지막 장일 수 있으니 하나만 잡아 둔다. 앞서 잡아 둔 것은
             // 닫는다(버퍼를 비우지 않으면 VirtualDisplay 가 프레임 생산을 멈춘다).
             synchronized(captureLock) {
@@ -622,7 +638,7 @@ class OverlayCaptureService : Service() {
                 heldImage = image
             }
             val wait = if (frameInFlight) HELD_RETRY_MS
-            else (MIN_FRAME_INTERVAL_MS - (now - lastProcessedAtMs)).coerceAtLeast(1L)
+            else (minInterval - (now - lastProcessedAtMs)).coerceAtLeast(1L)
             captureHandler?.let {
                 it.removeCallbacks(heldImageRunnable)
                 it.postDelayed(heldImageRunnable, wait)
@@ -824,6 +840,10 @@ class OverlayCaptureService : Service() {
             difficulty = runDifficulty,
             frameMoving = !frameStill
         )
+        // 어느 화면에도 안 맞는 프레임이 이어지면(전투 연출, 컷신) 덜 자주 본다.
+        // 팝업이 열리는 중인 프레임도 UNKNOWN 이지만 그때는 바로 다시 빨리 본다.
+        unknownStreak = if (result.screen == ScreenKind.UNKNOWN && !result.debugSummary.startsWith("획득 팝업"))
+            unknownStreak + 1 else 0
 
         // 디버그판: 기프트 후보가 나온 프레임을 남긴다(틀린 체크의 장면을 그대로 보려고).
         if (DiagnosticLog.enabled && result.newlyAcquiredGiftIds.isNotEmpty()) {
