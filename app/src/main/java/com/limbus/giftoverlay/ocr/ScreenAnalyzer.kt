@@ -426,17 +426,10 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             // 파랑 성분 필터로는 판과 글자가 같이 밝아서 '평등' 을 '담요' 로, 노랑 판도
             // 두 줄 이름(강제 얽힘 시퀀스 장치)을 똑같이는 못 읽었다(12/22 진단 9장).
             val plateCh = plateWeakestChannel(frame, rois.acquireNamePlate)
-            val attempts = mutableListOf<suspend () -> String>()
-            if (plateCh >= 0) {
-                attempts += { recognizeRect(frame, rois.acquireNamePlate, customPaint = channelPaints[plateCh * 2 + 1]) }
-                attempts += { recognizeRect(frame, innerPlate(rois.acquireNamePlate), customPaint = channelPaints[plateCh * 2]) }
-            }
-            val old = if (brightPlate) listOf(1, 0, 2) else listOf(0, 1, 2)
-            for (a in old) attempts += when (a) {
-                0 -> ({ recognizeRect(frame, rois.acquireNamePlate, boostContrast = true) })
-                1 -> ({ recognizeRect(frame, rois.acquireNamePlate, customPaint = bluePlatePaint) })
-                else -> ({ recognizeRect(frame, rois.acquireNamePlate, boostContrast = false) })
-            }
+            // 10: 약한 성분 반전(글자 검게), 11: 테두리 뺀 안쪽 약한 성분, 0·1·2: 예전 수
+            val attempts = mutableListOf<Int>()
+            if (plateCh >= 0) attempts += listOf(10, 11)
+            attempts += if (brightPlate) listOf(1, 0, 2) else listOf(0, 1, 2)
             val plateTries = mutableListOf<String>()
             // 맞췄지만 이름과 똑같이 읽지 못했으면 남은 수로 한 번 더 읽어 본다. 똑같이 읽으면
             // 이 한 장으로 확정되어 두 번째 장을 기다리지 않는다. 똑같은 것이 끝내 없으면 처음
@@ -446,7 +439,13 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             for ((n, attempt) in attempts.withIndex()) {
                 if (fuzzy != null && extraTries >= 1) break
                 if (fuzzy != null) extraTries++
-                val text = attempt()
+                val text = when (attempt) {
+                    10 -> recognizeRect(frame, rois.acquireNamePlate, customPaint = channelPaints[plateCh * 2 + 1])
+                    11 -> recognizeRect(frame, innerPlate(rois.acquireNamePlate), customPaint = channelPaints[plateCh * 2])
+                    0 -> recognizeRect(frame, rois.acquireNamePlate, boostContrast = true)
+                    1 -> recognizeRect(frame, rois.acquireNamePlate, customPaint = bluePlatePaint)
+                    else -> recognizeRect(frame, rois.acquireNamePlate, boostContrast = false)
+                }
                 plateTries += text
                 val gift = repository.matchGiftFromOcr(text, currentPackId, currentFloor, difficulty)
                 val hit: Pair<String, Boolean>? = when {
