@@ -231,7 +231,8 @@ class RecognitionReportTest {
             // 틀린 장면만 OCR 원문을 붙인다. 어디서 무엇을 잘못 읽었는지 보려고.
             val ocr = if (checks.values.any { !it }) " · OCR: " + trace.joinToString(" | ").take(3000) else ""
             val detail = (notes + listOf("[${r.debugSummary.take(300)}]")).joinToString(" · ") + ocr
-            results += CaseResult(file, c.getString("kind"), c.getString("device"), checks, detail, ms, trace.size, oneRead)
+            // OCR 횟수는 ML Kit 을 실제로 부른 횟수다(여러 칸을 한 장에 묶어 읽으면 1번).
+            results += CaseResult(file, c.getString("kind"), c.getString("device"), checks, detail, ms, r.ocrCalls, oneRead)
             // 신뢰도 측정: 기프트 이름을 읽는 장면은 OCR 마다 글자와 ML Kit 신뢰도를 남긴다
             if (c.getString("kind") in setOf("acquire", "owned", "none", "event")) {
                 val ok = checks.values.all { it }
@@ -333,13 +334,13 @@ class RecognitionReportTest {
             if (baseOne >= 0) " (기준 $baseOne%)" else "")
         sb.appendLine("- 에뮬레이터 시간(참고, 휴대폰 아님): 획득 장면 평균 ${acq.map { it.millis }.average().toLong()}ms")
         sb.appendLine()
-        sb.appendLine("| 종류 | 장면 | OCR 평균 | 기준 |")
-        sb.appendLine("|---|---|---|---|")
+        sb.appendLine("| 종류 | 장면 | OCR 평균 | 기준 | 에뮬레이터 ms |")
+        sb.appendLine("|---|---|---|---|---|")
         val kindsJson = JSONObject()
         byKind.forEach { (k, v) ->
             val avg = v.map { it.ocrCalls }.average()
             val b = base?.optJSONObject(k)?.optDouble("ocr", Double.NaN) ?: Double.NaN
-            sb.appendLine("| $k | ${v.size} | ${fmt(avg)} | ${if (b.isNaN()) "-" else fmt(b)} |")
+            sb.appendLine("| $k | ${v.size} | ${fmt(avg)} | ${if (b.isNaN()) "-" else fmt(b)} | ${v.map { it.millis }.average().toLong()} |")
             kindsJson.put(k, JSONObject().put("ocr", (avg * 10).toLong() / 10.0).put("n", v.size))
         }
         sb.appendLine()
