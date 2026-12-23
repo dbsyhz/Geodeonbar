@@ -129,7 +129,11 @@ class ScreenAnalyzer(private val repository: PackRepository) {
      */
     private val SHOP_WEAK_KEYWORDS = listOf("강화", "판매", "휴식", "회복")
 
-    private val BATTLE_SETUP_KEYWORDS = listOf("전투 인원", "전투인원", "전투 시작", "전투시작", "선택 초기화", "선택초기화")
+    // '투' 는 이 글꼴에서 '루' 로 읽히곤 한다(008: '총전루/인원/…/전루 시작').
+    private val BATTLE_SETUP_KEYWORDS = listOf(
+        "전투 인원", "전투인원", "전투 시작", "전투시작", "선택 초기화", "선택초기화",
+        "전루 인원", "전루인원", "전루 시작", "전루시작"
+    )
 
     /** 덱 편성 화면 좌측 목록의 머리글. 다른 화면에는 나오지 않는다. */
     private val DECK_SELECT_KEYWORDS = listOf("편성")
@@ -251,7 +255,6 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val r = analyzeFrameInner(
             frame, safeLeft, safeRight, skipObsCheck, currentPackId, currentFloor, difficulty, frameMoving
         )
-        lastScreen = r.screen
         return r.copy(
             analyzeMs = (System.nanoTime() - t0) / 1_000_000,
             ocrCalls = ocrCalls,
@@ -390,9 +393,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             // (12/23 진단: 판 하나 동안 분석이 시간의 67% 를 차지, 그중 70% 가 그런 프레임).
             // OCR 한 번마다 드는 고정 비용이 커서, 읽을 칸들을 한 장에 세로로 붙여 한 번에 읽는다.
             val keys = if (skipObsCheck) {
-                // 아래 판정 순서 그대로. 직전 화면이 이어질 가능성이 높으니 그 화면을 가르는
-                // 칸까지만 묶어 읽는다(전투·지도면 4칸, 팩 선택이면 2칸). 다른 화면으로 바뀌었으면
-                // 나머지 칸은 아래에서 하나씩 읽게 되므로 판정은 같고 그 장만 조금 느리다.
+                // 늘 같은 여덟 칸을 묶는다. 직전 화면에 맞춰 칸을 줄여 봤더니 붙인 그림 크기가
+                // 달라지며 같은 칸 글자가 다르게 읽혀 판정이 셋 틀렸다(전투 배치·지도 팩·팩 카드).
                 val ordered = listOf(
                     OcrKey(rois.acquireHeader, true, null),
                     OcrKey(rois.packSelectHeader, true, null),
@@ -403,15 +405,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     OcrKey(rois.shopPanel, true, null),
                     OcrKey(rois.deckHeader, true, null)
                 )
-                val upTo = when (lastScreen) {
-                    ScreenKind.PACK_SELECT -> 2
-                    ScreenKind.NODE_ENTER, ScreenKind.BATTLE_SETUP, ScreenKind.LOADING,
-                    ScreenKind.EVENT_SCENE -> 3
-                    ScreenKind.COMBAT, ScreenKind.DUNGEON_MAP -> 4
-                    ScreenKind.SHOP_OR_REST -> 6
-                    else -> ordered.size
-                }
-                ordered.take(upTo)
+                ordered
             } else {
                 listOf(
                     OcrKey(rois.acquireHeader, true, null),
@@ -661,13 +655,15 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             // BokGak)는 흑백으로 바꾸면 바탕과 밝기가 같아져 통째로 사라졌다(12/22).
             // 다섯 장을 다 못 맞췄으면 색을 살린 그림, 가장 약한 색 채널 그림으로 한 번씩 더 읽는다.
             // 팩 선택 화면에서만, 빈 칸이 있을 때만 돈다.
-            // 다시 읽는 건 이름을 못 맞춘 카드 칸만 잘라서, 두 그림을 한 장에 붙여 한 번에 읽는다.
             // 카드는 가운데를 기준으로 좌우 대칭으로 놓이므로, 글자가 보인 가장 바깥 칸까지가
-            // 카드가 있는 칸이다. 세 장짜리 화면에서 빈 양 끝 칸은 다시 읽지 않는다.
-            // (예전에는 다섯 장을 다 못 맞추면 띠 전체를 두 번 더 읽어 팩 선택 한 장에 0.4초가 들었다.)
-            val missing = missingPackColumns(frame, blocks, takenColumns, halfPhase)
-            if (missing.isNotEmpty()) {
-                addSlots(recognizeColumnsAgain(frame, stripRect, missing), laterPass = true)
+            // 카드가 있는 칸이다. 그 안에 이름을 못 맞춘 칸이 있을 때만 다시 읽는다. 예전에는
+            // 다섯 장을 다 못 맞추면 늘 띠 전체를 두 번 더 읽어서, 세 장·네 장짜리 화면은
+            // 매 프레임 0.4초가 들었다(12/23 진단). 칸만 잘라 붙여 읽어 봤더니 글자를 못 읽었다.
+            if (missingPackColumns(frame, blocks, takenColumns, halfPhase).isNotEmpty()) {
+                addSlots(recognizeTextBlocks(frame, stripRect, customPaint = plainPaint), laterPass = true)
+                if (missingPackColumns(frame, blocks, takenColumns, halfPhase).isNotEmpty()) {
+                    addSlots(recognizeWeakestChannelStrip(frame, stripRect), laterPass = true)
+                }
             }
             return DetectionResult(
                 screen = ScreenKind.PACK_SELECT,
@@ -1184,72 +1180,16 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         }
     }
 
-    /**
-     * 못 맞춘 카드 칸만 잘라 색 그대로 한 번, 가장 약한 성분으로 한 번 손본 그림을 세로로
-     * 붙여 OCR 을 한 번 돌린다. 글자 덩어리는 원본 좌표로 돌려준다.
-     */
-    private suspend fun recognizeColumnsAgain(
-        frame: Bitmap,
-        stripRect: Rect,
-        centers: List<Float>
-    ): List<Pair<String, Rect>> {
-        val pitch = ScreenLayoutCalculator.packColumnPitchPx(frame.width, frame.height)
-        // (그림, 원본 칸) — 그림은 칸을 scale 배 한 것
-        val parts = mutableListOf<Triple<Bitmap, Rect, Float>>()
-        for (cx in centers) {
-            val r = Rect(
-                (cx - pitch / 2f).toInt().coerceIn(0, frame.width - 1), stripRect.top,
-                (cx + pitch / 2f).toInt().coerceIn(1, frame.width), stripRect.bottom
-            )
-            if (r.width() < 8 || r.height() < 8) continue
-            prepareRoiForOcr(frame, r, false, plainPaint)?.let { parts += Triple(it.bitmap, r, it.scale) }
-            weakestChannelBitmap(frame, r)?.let { parts += Triple(it, r, 1f) }
-        }
-        if (parts.isEmpty()) return emptyList()
-        val gap = BATCH_GAP_PX
-        val width = parts.maxOf { it.first.width }
-        val height = parts.sumOf { it.first.height } + gap * (parts.size + 1)
-        val sheet = runCatching { Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888) }.getOrNull()
-        if (sheet == null) {
-            parts.forEach { it.first.recycle() }
-            return emptyList()
-        }
-        val bands = ArrayList<Pair<IntRange, Triple<Int, Rect, Float>>>()
-        Canvas(sheet).apply {
-            drawColor(Color.BLACK)
-            var y = gap
-            for ((bmp, r, scale) in parts) {
-                drawBitmap(bmp, 0f, y.toFloat(), null)
-                bands += (y until y + bmp.height) to Triple(y, r, scale)
-                y += bmp.height + gap
-                bmp.recycle()
-            }
-        }
-        ocrCalls++
-        val start = System.nanoTime()
-        val found: List<Pair<String, Rect>> = try {
-            suspendCancellableCoroutine { cont ->
-                recognizer.process(InputImage.fromBitmap(sheet, 0)).addOnCompleteListener { task ->
-                    val out = if (task.isSuccessful) task.result?.textBlocks.orEmpty()
-                        .mapNotNull { b -> b.boundingBox?.let { b.text to it } } else emptyList()
-                    sheet.recycle()
-                    if (cont.isActive) cont.resume(out)
-                }
+    /** 띠 전체를 가장 약한 성분 흑백으로 읽는다. 상자는 원본 좌표. */
+    private suspend fun recognizeWeakestChannelStrip(frame: Bitmap, rect: Rect): List<Pair<String, Rect>> {
+        val bmp = weakestChannelBitmap(frame, rect) ?: return emptyList()
+        try {
+            return recognizeTextBlocks(bmp, Rect(0, 0, bmp.width, bmp.height), customPaint = plainPaint).map { (t, r) ->
+                t to Rect(r.left + rect.left, r.top + rect.top, r.right + rect.left, r.bottom + rect.top)
             }
         } finally {
-            ocrNanos += System.nanoTime() - start
+            bmp.recycle()
         }
-        val out = mutableListOf<Pair<String, Rect>>()
-        for ((text, box) in found) {
-            val band = bands.firstOrNull { box.centerY() in it.first } ?: continue
-            val (top, r, scale) = band.second
-            out += text to Rect(
-                r.left + (box.left / scale).toInt(), r.top + ((box.top - top) / scale).toInt(),
-                r.left + (box.right / scale).toInt(), r.top + ((box.bottom - top) / scale).toInt()
-            )
-        }
-        ocrTrace?.add("blocks again: " + out.joinToString(" | ") { "${it.second.centerX()}:'${it.first.replace("\n", "/")}'" })
-        return out
     }
 
     private fun weakestChannelBitmap(source: Bitmap, rect: Rect): Bitmap? {
@@ -1337,9 +1277,6 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             other.rect == rect && other.boost == boost && other.paint === paint
         override fun hashCode() = (rect.hashCode() * 31 + boost.hashCode()) * 31 + System.identityHashCode(paint)
     }
-
-    /** 직전 프레임의 판정. 묶어 읽을 칸을 고르는 데만 쓴다. */
-    private var lastScreen: ScreenKind = ScreenKind.UNKNOWN
 
     /** 이번 프레임에서 한꺼번에 읽어 둔 칸의 글자. 프레임마다 비운다. */
     private val batchedText = HashMap<OcrKey, String>()
