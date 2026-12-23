@@ -311,12 +311,12 @@ class OverlayCaptureService : Service() {
 
     /**
      * 프레임 사이 최소 간격. 12/23 진단에서 판 하나 동안 분석 시간의 70% 가 아무 화면도 아닌
-     * 프레임(대부분 전투 연출)에 들었다. 그런 프레임이 6장 넘게 이어지면 0.5초, 20장 넘게
-     * 이어지면 0.8초마다 본다. 알아보는 화면이 나오면 바로 0.2초로 돌아간다. 화면이 멈추면
+     * 프레임(대부분 전투 연출)에 들었다. 그런 프레임(전투 화면 포함)이 6장 넘게 이어지면 0.5초, 20장 넘게
+     * 이어지면 1초마다 본다. 알아보는 화면이 나오면 바로 0.2초로 돌아간다. 화면이 멈추면
      * 버린 마지막 장을 잡아 두었다가 보므로, 늦어도 이 간격 안에는 본다.
      */
     private fun minFrameIntervalMs(): Long = when {
-        unknownStreak >= 20 -> 800L
+        unknownStreak >= 20 -> 1000L
         unknownStreak >= 6 -> 500L
         else -> MIN_FRAME_INTERVAL_MS
     }
@@ -842,8 +842,10 @@ class OverlayCaptureService : Service() {
         )
         // 어느 화면에도 안 맞는 프레임이 이어지면(전투 연출, 컷신) 덜 자주 본다.
         // 팝업이 열리는 중인 프레임도 UNKNOWN 이지만 그때는 바로 다시 빨리 본다.
-        unknownStreak = if (result.screen == ScreenKind.UNKNOWN && !result.debugSummary.startsWith("획득 팝업"))
-            unknownStreak + 1 else 0
+        // 전투 화면도 읽을 것이 없으니 같이 센다(12/23 진단: 전투 2,790장에 584초).
+        val quiet = (result.screen == ScreenKind.UNKNOWN && !result.debugSummary.startsWith("획득 팝업")) ||
+            result.screen == ScreenKind.COMBAT
+        unknownStreak = if (quiet) unknownStreak + 1 else 0
 
         // 디버그판: 기프트 후보가 나온 프레임을 남긴다(틀린 체크의 장면을 그대로 보려고).
         if (DiagnosticLog.enabled && result.newlyAcquiredGiftIds.isNotEmpty()) {

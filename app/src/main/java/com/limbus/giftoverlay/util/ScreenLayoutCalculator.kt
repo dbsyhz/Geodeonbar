@@ -114,6 +114,8 @@ object ScreenLayoutCalculator {
     const val PACK_FRAME_HEIGHT_RATIO = 0.613f
 
     /** 칸 하나의 가로 폭. 카드가 몇 장이든 이 값은 변하지 않는다. */
+    fun packColumnPitchPx(width: Int, height: Int): Float = packColumnWidthPx(width, height)
+
     private fun packColumnWidthPx(width: Int, height: Int): Float =
         GameFrame(width, height).h * 16f / 9f / PACK_COLUMN_COUNT
 

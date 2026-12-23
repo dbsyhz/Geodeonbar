@@ -129,7 +129,11 @@ class ScreenAnalyzer(private val repository: PackRepository) {
      */
     private val SHOP_WEAK_KEYWORDS = listOf("강화", "판매", "휴식", "회복")
 
-    private val BATTLE_SETUP_KEYWORDS = listOf("전투 인원", "전투인원", "전투 시작", "전투시작", "선택 초기화", "선택초기화")
+    // '투' 는 이 글꼴에서 '루' 로 읽히곤 한다(008: '총전루/인원/…/전루 시작').
+    private val BATTLE_SETUP_KEYWORDS = listOf(
+        "전투 인원", "전투인원", "전투 시작", "전투시작", "선택 초기화", "선택초기화",
+        "전루 인원", "전루인원", "전루 시작", "전루시작"
+    )
 
     /** 덱 편성 화면 좌측 목록의 머리글. 다른 화면에는 나오지 않는다. */
     private val DECK_SELECT_KEYWORDS = listOf("편성")
@@ -388,6 +392,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             // 프레임(전투 연출 등)은 8번, 상점은 6번 OCR 을 돌려 한 장에 300ms 가 들었다
             // (12/23 진단: 판 하나 동안 분석이 시간의 67% 를 차지, 그중 70% 가 그런 프레임).
             // OCR 한 번마다 드는 고정 비용이 커서, 읽을 칸들을 한 장에 세로로 붙여 한 번에 읽는다.
+            // 붙이는 칸과 순서를 바꾸지 않는다. 그림이 달라지면 같은 칸도 글자가 다르게
+            // 읽혀 판정이 바뀐다(칸을 줄이거나 순서를 바꿔 봤더니 전투 배치·지도 팩이 틀렸다).
             val keys = mutableListOf(
                 OcrKey(rois.acquireHeader, true, null),
                 OcrKey(rois.packSelectHeader, true, null),
@@ -640,11 +646,15 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             // BokGak)는 흑백으로 바꾸면 바탕과 밝기가 같아져 통째로 사라졌다(12/22).
             // 다섯 장을 다 못 맞췄으면 색을 살린 그림, 가장 약한 색 채널 그림으로 한 번씩 더 읽는다.
             // 팩 선택 화면에서만, 빈 칸이 있을 때만 돈다.
-            if (detectedSlots.size < 5) {
+            // 카드는 가운데를 기준으로 좌우 대칭으로 놓이므로, 글자가 보인 가장 바깥 칸까지가
+            // 카드가 있는 칸이다. 그 안에 이름을 못 맞춘 칸이 있을 때만 다시 읽는다. 예전에는
+            // 다섯 장을 다 못 맞추면 늘 띠 전체를 두 번 더 읽어서, 세 장·네 장짜리 화면은
+            // 매 프레임 0.4초가 들었다(12/23 진단). 칸만 잘라 붙여 읽어 봤더니 글자를 못 읽었다.
+            if (missingPackColumns(frame, blocks, takenColumns, halfPhase).isNotEmpty()) {
                 addSlots(recognizeTextBlocks(frame, stripRect, customPaint = plainPaint), laterPass = true)
-            }
-            if (detectedSlots.size < 5) {
-                addSlots(recognizeWeakestChannel(frame, stripRect), laterPass = true)
+                if (missingPackColumns(frame, blocks, takenColumns, halfPhase).isNotEmpty()) {
+                    addSlots(recognizeWeakestChannelStrip(frame, stripRect), laterPass = true)
+                }
             }
             return DetectionResult(
                 screen = ScreenKind.PACK_SELECT,
@@ -1132,36 +1142,65 @@ class ScreenAnalyzer(private val repository: PackRepository) {
 
     private val plainPaint = Paint(Paint.FILTER_BITMAP_FLAG)
 
-    /**
-     * 픽셀마다 R·G·B 가운데 가장 작은 값으로 만든 흑백 그림을 읽는다. 흰 글자·흰 테두리는 세
-     * 채널이 다 높아 밝게 남고, 빨강·파랑처럼 진한 바탕은 한 채널이 낮아 어둡게 빠진다.
-     * 같은 밝기의 색 바탕 위 글자를 떼어 내려고 쓴다. 상자 좌표는 원본 기준으로 돌려준다.
-     */
-    private suspend fun recognizeWeakestChannel(source: Bitmap, rect: Rect): List<Pair<String, Rect>> {
-        val left = rect.left.coerceIn(0, source.width)
-        val top = rect.top.coerceIn(0, source.height)
-        val w = (rect.right.coerceIn(left, source.width) - left)
-        val h = (rect.bottom.coerceIn(top, source.height) - top)
-        if (w < 8 || h < 8) return emptyList()
-        val bmp = runCatching { Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888) }.getOrNull()
-            ?: return emptyList()
+    /** 카드가 있어야 하는데 이름을 못 맞춘 칸의 가운데 x(px). */
+    private fun missingPackColumns(
+        frame: Bitmap,
+        blocks: List<Pair<String, Rect>>,
+        takenCenters: Set<Float>,
+        halfPhase: Boolean
+    ): List<Float> {
+        val pitch = ScreenLayoutCalculator.packColumnPitchPx(frame.width, frame.height)
+        if (pitch <= 0f) return emptyList()
+        val mid = frame.width / 2f
+        val phase = if (halfPhase) 0.5f else 0f
+        val seen = blocks.filter { it.first.trim().length >= 2 }.map { it.second.exactCenterX() } +
+            takenCenters.map { it * frame.width }
+        if (seen.isEmpty()) return emptyList()
+        // 칸 위치는 가운데에서 (정수 + phase) 칸만큼 떨어진 곳이다. 본 칸 가운데 가장 먼 거리까지 좌우 모두.
+        val maxPos = seen.maxOf { x -> kotlin.math.abs(kotlin.math.round((x - mid) / pitch - phase) + phase) }
+        val positions = mutableListOf<Float>()
+        var j = -kotlin.math.ceil(maxPos + phase).toInt() - 1
+        while (j <= kotlin.math.ceil(maxPos).toInt() + 1) {
+            val pos = j + phase
+            if (kotlin.math.abs(pos) <= maxPos + 0.01f) positions += mid + pos * pitch
+            j++
+        }
+        return positions.filter { px ->
+            px > 0 && px < frame.width &&
+                takenCenters.none { kotlin.math.abs(it * frame.width - px) < pitch * 0.3f }
+        }
+    }
+
+    /** 띠 전체를 가장 약한 성분 흑백으로 읽는다. 상자는 원본 좌표. */
+    private suspend fun recognizeWeakestChannelStrip(frame: Bitmap, rect: Rect): List<Pair<String, Rect>> {
+        val bmp = weakestChannelBitmap(frame, rect) ?: return emptyList()
         try {
-            val row = IntArray(w)
-            for (y in 0 until h) {
-                source.getPixels(row, 0, w, left, top + y, w, 1)
-                for (i in 0 until w) {
-                    val px = row[i]
-                    val m = minOf((px shr 16) and 0xFF, (px shr 8) and 0xFF, px and 0xFF)
-                    row[i] = (0xFF shl 24) or (m shl 16) or (m shl 8) or m
-                }
-                bmp.setPixels(row, 0, w, 0, y, w, 1)
-            }
-            return recognizeTextBlocks(bmp, Rect(0, 0, w, h), customPaint = plainPaint).map { (t, r) ->
-                t to Rect(r.left + left, r.top + top, r.right + left, r.bottom + top)
+            return recognizeTextBlocks(bmp, Rect(0, 0, bmp.width, bmp.height), customPaint = plainPaint).map { (t, r) ->
+                t to Rect(r.left + rect.left, r.top + rect.top, r.right + rect.left, r.bottom + rect.top)
             }
         } finally {
             bmp.recycle()
         }
+    }
+
+    private fun weakestChannelBitmap(source: Bitmap, rect: Rect): Bitmap? {
+        val left = rect.left.coerceIn(0, source.width)
+        val top = rect.top.coerceIn(0, source.height)
+        val w = (rect.right.coerceIn(left, source.width) - left)
+        val h = (rect.bottom.coerceIn(top, source.height) - top)
+        if (w < 8 || h < 8) return null
+        val bmp = runCatching { Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888) }.getOrNull() ?: return null
+        val row = IntArray(w)
+        for (y in 0 until h) {
+            source.getPixels(row, 0, w, left, top + y, w, 1)
+            for (i in 0 until w) {
+                val px = row[i]
+                val m = minOf((px shr 16) and 0xFF, (px shr 8) and 0xFF, px and 0xFF)
+                row[i] = (0xFF shl 24) or (m shl 16) or (m shl 8) or m
+            }
+            bmp.setPixels(row, 0, w, 0, y, w, 1)
+        }
+        return bmp
     }
 
     private suspend fun recognizeTextBlocks(
