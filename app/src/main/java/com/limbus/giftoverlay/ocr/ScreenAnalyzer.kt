@@ -392,30 +392,21 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             // 프레임(전투 연출 등)은 8번, 상점은 6번 OCR 을 돌려 한 장에 300ms 가 들었다
             // (12/23 진단: 판 하나 동안 분석이 시간의 67% 를 차지, 그중 70% 가 그런 프레임).
             // OCR 한 번마다 드는 고정 비용이 커서, 읽을 칸들을 한 장에 세로로 붙여 한 번에 읽는다.
-            val keys = if (skipObsCheck) {
-                // 늘 같은 여덟 칸을 묶는다. 직전 화면에 맞춰 칸을 줄여 봤더니 붙인 그림 크기가
-                // 달라지며 같은 칸 글자가 다르게 읽혀 판정이 셋 틀렸다(전투 배치·지도 팩·팩 카드).
-                val ordered = listOf(
-                    OcrKey(rois.acquireHeader, true, null),
-                    OcrKey(rois.packSelectHeader, true, null),
-                    OcrKey(rois.enterButton, true, null),
-                    OcrKey(rois.mapFloorPack, true, null),
-                    OcrKey(rois.victoryHeader, false, redGoldBoostPaint),
-                    OcrKey(rois.shopHeader, true, null),
-                    OcrKey(rois.shopPanel, true, null),
-                    OcrKey(rois.deckHeader, true, null)
-                )
-                ordered
+            // 붙이는 칸과 순서를 바꾸지 않는다. 그림이 달라지면 같은 칸도 글자가 다르게
+            // 읽혀 판정이 바뀐다(칸을 줄이거나 순서를 바꿔 봤더니 전투 배치·지도 팩이 틀렸다).
+            val keys = mutableListOf(
+                OcrKey(rois.acquireHeader, true, null),
+                OcrKey(rois.packSelectHeader, true, null),
+                OcrKey(rois.mapFloorPack, true, null),
+                OcrKey(rois.shopHeader, true, null),
+                OcrKey(rois.shopPanel, true, null),
+                OcrKey(rois.deckHeader, true, null)
+            )
+            if (skipObsCheck) {
+                keys += OcrKey(rois.enterButton, true, null)
+                keys += OcrKey(rois.victoryHeader, false, redGoldBoostPaint)
             } else {
-                listOf(
-                    OcrKey(rois.acquireHeader, true, null),
-                    OcrKey(rois.obsHeader, false, null),
-                    OcrKey(rois.packSelectHeader, true, null),
-                    OcrKey(rois.mapFloorPack, true, null),
-                    OcrKey(rois.shopHeader, true, null),
-                    OcrKey(rois.shopPanel, true, null),
-                    OcrKey(rois.deckHeader, true, null)
-                )
+                keys += OcrKey(rois.obsHeader, false, null)
             }
             prefetchBatch(frame, keys)
         }
