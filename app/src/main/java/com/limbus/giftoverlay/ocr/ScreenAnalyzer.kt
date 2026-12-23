@@ -255,6 +255,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val r = analyzeFrameInner(
             frame, safeLeft, safeRight, skipObsCheck, currentPackId, currentFloor, difficulty, frameMoving
         )
+        updateCombatHold(frame, r)
         return r.copy(
             analyzeMs = (System.nanoTime() - t0) / 1_000_000,
             ocrCalls = ocrCalls,
@@ -387,6 +388,10 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             )
         }
         val pixelLooksPopup = popupPx.titleBrown >= POPUP_TITLE_BROWN_MIN && popupPx.plateFrac >= POPUP_PLATE_MIN
+        // 전투 중이면 OCR 없이 넘어간다. 팝업 기미가 조금이라도 있으면 그냥 끝까지 본다.
+        if (!pixelLooksPopup && popupPx.plateFrac < POPUP_PLATE_PARTIAL_MIN && combatHoldMatches(frame)) {
+            return DetectionResult(screen = ScreenKind.COMBAT, debugSummary = COMBAT_HOLD_SUMMARY)
+        }
         if (!pixelLooksPopup) {
             // 팝업이 아니면 아래 순서대로 머리글을 하나씩 읽어 내려간다. 어느 화면에도 안 맞는
             // 프레임(전투 연출 등)은 8번, 상점은 6번 OCR 을 돌려 한 장에 300ms 가 들었다
@@ -1269,6 +1274,66 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         override fun hashCode() = (rect.hashCode() * 31 + boost.hashCode()) * 31 + System.identityHashCode(paint)
     }
 
+    /**
+     * 전투 중 멈춤. OCR 로 전투 화면을 확인한 순간 왼쪽 위 WAVE·TURN 상자와 오른쪽 위
+     * '« MAX' 버튼 자리를 작은 흑백 그림으로 떠 둔다. 다음 프레임부터 두 자리가 그대로면 전투가
+     * 이어지는 것으로 보고 OCR 을 하나도 안 돌린다(12/23 진단: 전투 2,790장에 584초).
+     * 전투가 끝나 보상·승리 화면으로 바뀌거나 연출로 화면 장식이 사라지면 자리가 달라지니
+     * 바로 예전처럼 끝까지 본다. 혹시 몰라 [COMBAT_HOLD_MAX_MS] 마다 한 번은 OCR 로 다시 확인한다.
+     * 자리가 어긋나는 기기(다른 화면비)에서는 그냥 맞지 않아 멈추지 않을 뿐 틀리지는 않는다.
+     */
+    private class CombatHold(val left: IntArray, val right: IntArray, val atMs: Long)
+
+    private var combatHold: CombatHold? = null
+
+    private fun hudRects(frame: Bitmap): Pair<Rect, Rect> {
+        val w = frame.width
+        val h = frame.height
+        return Rect((w * 0.045f).toInt(), (h * 0.035f).toInt(), (w * 0.13f).toInt(), (h * 0.16f).toInt()) to
+            Rect((w * 0.815f).toInt(), (h * 0.035f).toInt(), (w * 0.90f).toInt(), (h * 0.10f).toInt())
+    }
+
+    /** [rect] 를 32×8 흑백으로 줄인 값 */
+    private fun hudThumb(frame: Bitmap, rect: Rect): IntArray {
+        val out = IntArray(HUD_THUMB_W * HUD_THUMB_H)
+        val rw = rect.width().coerceAtLeast(1)
+        val rh = rect.height().coerceAtLeast(1)
+        for (ty in 0 until HUD_THUMB_H) for (tx in 0 until HUD_THUMB_W) {
+            val x = (rect.left + (tx + 0.5f) * rw / HUD_THUMB_W).toInt().coerceIn(0, frame.width - 1)
+            val y = (rect.top + (ty + 0.5f) * rh / HUD_THUMB_H).toInt().coerceIn(0, frame.height - 1)
+            val px = frame.getPixel(x, y)
+            out[ty * HUD_THUMB_W + tx] = (((px shr 16) and 0xFF) * 3 + ((px shr 8) and 0xFF) * 6 + (px and 0xFF)) / 10
+        }
+        return out
+    }
+
+    private fun meanDiff(a: IntArray, b: IntArray): Int {
+        var sum = 0
+        for (i in a.indices) sum += kotlin.math.abs(a[i] - b[i])
+        return sum / a.size
+    }
+
+    private fun combatHoldMatches(frame: Bitmap): Boolean {
+        val hold = combatHold ?: return false
+        if (android.os.SystemClock.elapsedRealtime() - hold.atMs > COMBAT_HOLD_MAX_MS) return false
+        val (l, r) = hudRects(frame)
+        return meanDiff(hudThumb(frame, l), hold.left) <= HUD_MATCH_MAX_DIFF &&
+            meanDiff(hudThumb(frame, r), hold.right) <= HUD_MATCH_MAX_DIFF
+    }
+
+    private fun updateCombatHold(frame: Bitmap, r: DetectionResult) {
+        when {
+            r.debugSummary == COMBAT_HOLD_SUMMARY -> Unit
+            r.screen == ScreenKind.COMBAT -> {
+                val (l, rt) = hudRects(frame)
+                combatHold = CombatHold(hudThumb(frame, l), hudThumb(frame, rt), android.os.SystemClock.elapsedRealtime())
+            }
+            // 연출로 장식이 잠깐 사라진 프레임(UNKNOWN)에는 떠 둔 그림을 버리지 않는다.
+            r.screen == ScreenKind.UNKNOWN -> Unit
+            else -> combatHold = null
+        }
+    }
+
     /** 이번 프레임에서 한꺼번에 읽어 둔 칸의 글자. 프레임마다 비운다. */
     private val batchedText = HashMap<OcrKey, String>()
 
@@ -1593,6 +1658,13 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     private companion object {
         /** 획득 팝업 픽셀 판정(인식 성적표 124장 실측, acquirePopupPixels 참고) */
         const val POPUP_PLATE_MIN = 0.50f
+
+        const val COMBAT_HOLD_SUMMARY = "전투 중 (OCR 쉼)"
+        const val COMBAT_HOLD_MAX_MS = 5_000L
+        const val HUD_THUMB_W = 32
+        const val HUD_THUMB_H = 8
+        /** 0~255 흑백 평균 차이. TURN 숫자가 바뀌는 정도는 넘지 않는다. */
+        const val HUD_MATCH_MAX_DIFF = 14
 
         /** 묶어 읽을 때 칸 사이 검은 띠 높이 */
         const val BATCH_GAP_PX = 48
