@@ -1,7 +1,7 @@
 # OCR 입력 그림
 
-- 실행: https://github.com/dbsyhz/Geodeonbar/actions/runs/51355176196
-- 코드: perf/fast-paths @ 8bf2961
+- 실행: https://github.com/dbsyhz/Geodeonbar/actions/runs/51363279653
+- 코드: perf/fast-paths @ 7a58dd6
 - 장면: 전부 · 범위: fail
 
 장면마다 폴더 하나. 그림은 OCR 에 실제로 넣은 것(잘라내고 흑백·대비 처리한 뒤).
