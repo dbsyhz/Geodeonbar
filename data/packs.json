@@ -132,6 +132,7 @@
     {"pack_id": "pack_fc6dc1f5", "pack_name": "거미집 : 엄지", "aliases": ["거미집:엄지"], "floors_normal": [], "floors_hard": [11, 12, 13, 14, 15], "pack_image": "pack_icons/거미집 _ 엄지.png", "gifts": ["9256"]},
     {"pack_id": "pack_3fbdb741", "pack_name": "거미집 : 검지", "aliases": ["거미집:검지"], "floors_normal": [], "floors_hard": [11, 12, 13, 14, 15], "pack_image": "pack_icons/거미집 _ 검지.png", "gifts": ["9257"]},
     {"pack_id": "pack_5d7b7425", "pack_name": "거미집 : 중지", "aliases": ["거미집:중지"], "floors_normal": [], "floors_hard": [11, 12, 13, 14, 15], "pack_image": "pack_icons/거미집 _ 중지.png", "gifts": ["9258"]},
-    {"pack_id": "pack_9ae83daf", "pack_name": "거미집 : 약지", "aliases": ["거미집:약지"], "floors_normal": [], "floors_hard": [11, 12, 13, 14, 15], "pack_image": "pack_icons/거미집 _ 약지.png", "gifts": ["9259"]}
+    {"pack_id": "pack_9ae83daf", "pack_name": "거미집 : 약지", "aliases": ["거미집:약지"], "floors_normal": [], "floors_hard": [11, 12, 13, 14, 15], "pack_image": "pack_icons/거미집 _ 약지.png", "gifts": ["9259"]},
+    {"pack_id": "pack_33723469", "pack_name": "뽕.황", "aliases": [], "floors_normal": [], "floors_hard": [3, 4, 5, 6, 7, 8, 9, 10], "pack_image": "pack_icons/뽕.황.png", "gifts": ["9242"], "hidden": true}
   ]
 }

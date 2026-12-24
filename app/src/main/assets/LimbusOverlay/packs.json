@@ -1,5 +1,5 @@
 {
-  "version": 18,
+  "version": 19,
   "source": "https://limbustrack.com/ko/theme-packs",
   "packs": [
     {
@@ -5312,6 +5312,44 @@
         14,
         15
       ]
+    },
+    {
+      "pack_id": "pack_33723469",
+      "pack_name": "뽕.황",
+      "aliases": [],
+      "floors": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "gifts": [
+        {
+          "id": "gift_5308f888",
+          "name": "봉이 인형",
+          "aliases": [
+            "봉이인형"
+          ],
+          "icon": "icons/egogift_9242.png"
+        }
+      ],
+      "pack_image": "pack_icons/뽕.황.png",
+      "floors_normal": [],
+      "floors_hard": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "hidden": true
     }
   ],
   "floors_source": "game static data via theme id; dungeonIdx 0=normal, 1=hard (+2 -> 6-10F, +3 -> 11-15F)"

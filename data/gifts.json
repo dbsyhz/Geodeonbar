@@ -243,7 +243,7 @@
     {"id": "9239", "name": "분홍빛 꽃잎다발", "name_en": "Pink Bouquet", "tier": 4, "keyword": "침잠", "icon": "icons/egogift_9239.png"},
     {"id": "9240", "name": "로열 젤리 퍼퓸", "name_en": "Royal Jelly Perfume", "tier": 3, "keyword": "화상", "pack_key": "gift_518615f9", "aliases": ["로열젤리퍼퓸"], "icon": "icons/로열 젤리 퍼퓸.png"},
     {"id": "9241", "name": "아직 따뜻한 커피", "name_en": "Still-warm Coffee", "tier": 3, "keyword": "공통", "pack_key": "gift_3d288971", "aliases": ["아직따뜻한커피"], "icon": "icons/아직 따뜻한 커피.png"},
-    {"id": "9242", "name": "봉이 인형", "name_en": "Bongy Plush", "tier": 4, "keyword": "공통", "icon": "icons/egogift_9242.png"},
+    {"id": "9242", "name": "봉이 인형", "name_en": "Bongy Plush", "tier": 4, "keyword": "공통", "icon": "icons/egogift_9242.png", "pack_key": "gift_5308f888", "aliases": ["봉이인형"]},
     {"id": "9243", "name": "시험 추출 : 홍염살", "name_en": "Trial Extraction : A.B.S", "tier": 3, "keyword": "화상", "pack_key": "gift_f7ebcbae", "aliases": ["시험추출홍염살"], "icon": "icons/시험 추출 _ 홍염살.png"},
     {"id": "9244", "name": "시험 추출 : 초롱", "name_en": "Trial Extraction : Lantern", "tier": 3, "keyword": "파열", "pack_key": "gift_f53791c6", "aliases": ["시험추출초롱"], "icon": "icons/시험 추출 _ 초롱.png"},
     {"id": "9245", "name": "변형 추출 : AEDD", "name_en": "Modified Extraction : AEDD", "tier": 3, "keyword": "충전", "pack_key": "gift_09985eee", "aliases": ["변형추출AEDD"], "icon": "icons/변형 추출 _ AEDD.png"},
