@@ -1,7 +1,7 @@
 # OCR 입력 그림
 
-- 실행: https://github.com/dbsyhz/Geodeonbar/actions/runs/51372721240
-- 코드: perf/combat-hold @ c402cc2
+- 실행: https://github.com/dbsyhz/Geodeonbar/actions/runs/51557855727
+- 코드: perf/shop-hold @ 41ad47e
 - 장면: 전부 · 범위: fail
 
 장면마다 폴더 하나. 그림은 OCR 에 실제로 넣은 것(잘라내고 흑백·대비 처리한 뒤).
