@@ -2505,6 +2505,78 @@
    "ctx_pack": "시간살인시간 BokGak",
    "note": "노랑 이름판, 이름과 똑같이 못 읽어 한 번 읽기로 끝남(진단 12/22 073442_320)",
    "moving": true
+  },
+  {
+   "file": "171_acquire_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "흑염 파이프",
+   "exact": true,
+   "ctx_floor": 3,
+   "ctx_pack": "탄환이 찍은 마침표",
+   "moving": true,
+   "note": "상점에서 산 팝업이 한 장만 보이고 닫혀 놓침(진단 12/24 214234_537)"
+  },
+  {
+   "file": "172_acquire_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "닳고 닳은 숫돌",
+   "exact": true,
+   "ctx_floor": 1,
+   "ctx_pack": "신앙과 침식",
+   "moving": true,
+   "note": "상점에서 산 팝업이 한 장만 보이고 닫혀 놓침(진단 12/24 212512_109)"
+  },
+  {
+   "file": "173_acquire_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "네뷸라이저",
+   "exact": true,
+   "ctx_floor": 3,
+   "ctx_pack": "탄환이 찍은 마침표",
+   "moving": true,
+   "note": "상점에서 산 팝업이 한 장만 보이고 닫혀 놓침(진단 12/24 214259_489)"
+  },
+  {
+   "file": "174_acquire_moving_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "acquire",
+   "screen": [
+    "GIFT_ACQUIRE"
+   ],
+   "acquire": "감합된 톱니바퀴",
+   "exact": true,
+   "ctx_floor": 2,
+   "ctx_pack": "헬스치킨",
+   "moving": true,
+   "note": "상점에서 산 팝업이 한 장만 보이고 닫혀 놓침(진단 12/24 213621_974)"
   }
  ]
 }
