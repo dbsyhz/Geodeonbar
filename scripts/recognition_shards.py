@@ -35,18 +35,23 @@ def pick(labels: Path, cases: str) -> list[dict]:
 
 
 def plan(rows: list[dict], shards: int) -> list[dict]:
-    cost = lambda r: SECONDS.get(r["kind"], 7)
+    # 같은 사진을 두 가지 정답으로 쓰는 장면이 있다(덱 편성: 판 전 / 판 중). 시험은 파일 이름으로
+    # 고르므로 같은 사진은 한 대에 묶는다.
+    cost: dict[str, float] = {}
+    for r in rows:
+        cost[r["file"]] = cost.get(r["file"], 0) + SECONDS.get(r["kind"], 7)
+    files = list(cost)
     if shards <= 0:
-        shards = -(-sum(map(cost, rows)) // TARGET_SEC)
-    n = int(max(1, min(shards, MAX_SHARDS, len(rows))))
+        shards = -(-sum(cost.values()) // TARGET_SEC)
+    n = int(max(1, min(shards, MAX_SHARDS, len(files))))
     bins = [[0.0, []] for _ in range(n)]
     # 오래 걸리는 장면부터, 지금 가장 덜 찬 대에 넣는다
-    for i in sorted(range(len(rows)), key=lambda i: -cost(rows[i])):
+    for i in sorted(range(len(files)), key=lambda i: -cost[files[i]]):
         b = min(bins, key=lambda b: b[0])
-        b[0] += cost(rows[i])
+        b[0] += cost[files[i]]
         b[1].append(i)
     # 한 대 안에서는 원래 순서대로 돌린다
-    return [{"id": k + 1, "cases": ",".join(rows[i]["file"] for i in sorted(b[1]))} for k, b in enumerate(bins)]
+    return [{"id": k + 1, "cases": ",".join(files[i] for i in sorted(b[1]))} for k, b in enumerate(bins)]
 
 
 def pct(vals) -> str:
@@ -61,18 +66,19 @@ def avg(vals) -> float:
 
 
 def merge(rows: list[dict], folder: Path, baseline: dict, subset: str) -> tuple[str, bool]:
-    got: dict[str, dict] = {}
+    key = lambda c: (c["file"], c["kind"])
+    got: dict[tuple, dict] = {}
     twice = []
     times = []
     for f in sorted(folder.rglob("report.json")):
         cases = json.loads(f.read_text(encoding="utf-8"))["cases"]
         times.append(sum(c["ms"] for c in cases) / 60000)
         for c in cases:
-            if c["file"] in got:
+            if key(c) in got:
                 twice.append(c["file"])
-            got[c["file"]] = c
-    missing = [r["file"] for r in rows if r["file"] not in got]
-    res = [got[r["file"]] for r in rows if r["file"] in got]
+            got[key(c)] = c
+    missing = [r["file"] for r in rows if key(r) not in got]
+    res = [got[key(r)] for r in rows if key(r) in got]
     out = ["# 인식 성적표", ""]
     if missing:
         out += [f"> **장면 {len(missing)}장이 안 돌았습니다. 이 성적표로 합치지 말 것.** 실패한 조각만 다시 돌립니다"
