@@ -540,7 +540,9 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     screen = ScreenKind.GIFT_ACQUIRE,
                     newlyAcquiredGiftIds = foundIds,
                     exactGiftIds = exactIds,
-                    debugSummary = "획득 감지: ${foundIds.size}개 ($via)"
+                    debugSummary = "획득 감지: ${foundIds.size}개 ($via)" +
+                        // 똑같이 못 읽은 것은 무엇으로 읽혔는지 남긴다(놓친 까닭을 로그로 알 수 있게)
+                        (if (exactIds.isEmpty()) " | 이름판='$plateText'" else "")
                 )
             }
 
