@@ -46,7 +46,7 @@ class NameMatcherTest {
 
     @Test fun hiddenPackIsRecognizedButOnlyWhenReadExactly() {
         val withHidden = Gson().fromJson(
-            """{"packs":[{"pack_id":"pack_h","pack_name":"뽕.황","floors":[3,4,5,6,7,8,9,10],"hidden":true}]}""",
+            """{"packs":[{"pack_id":"pack_h","pack_name":"뽕.황","aliases":[],"gifts":[],"floors":[3,4,5,6,7,8,9,10],"hidden":true}]}""",
             PackConfig::class.java
         ).packs.let { packs.filter { p -> p.packName != "뽕.황" } + it }
         val hidden = withHidden.last()

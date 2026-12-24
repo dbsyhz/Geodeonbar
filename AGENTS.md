@@ -47,6 +47,10 @@ git clone --depth 1 -b ocr-dump https://github.com/dbsyhz/Geodeonbar.git ocrdump
 pack_registry·asset_hashes)을 만든다. 그 파일들은 설치된 앱과 PC판이 지금 모양 그대로
 받아 쓰므로 손으로 고치지 않는다. 데이터 검사가 원본과 다르면 막는다.
 
+**히든 팩**은 `data/packs.json` 줄에 `"hidden": true` 를 적는다(폼에서 "히든" 체크). 앱의 루트
+프리셋 목록에만 안 나오고 인식·기록은 그대로다. 이름이 네 글자 이하면 글자가 그대로 맞을
+때만 인식한다. v1.4.1 까지의 앱은 이 표시를 몰라 루트 프리셋에도 보인다.
+
 **상태 판단은 테스트로 고정한다.** 층·팩·보유·오버레이 표시·난이도 규칙은
 `service/RunTracker.kt`, 기록 층 배치는 `data/GiftPlacement.kt` 에 있다. 고치면
 `RunTrackerTest` / `GiftPlacementTest` 에 화면 순서를 하나 더 넣는다.
