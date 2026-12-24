@@ -72,6 +72,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val detectedFloor: Int? = null,
         val detectedPackId: String? = null,
         val visiblePackSlots: List<DetectedPackSlot> = emptyList(),
+        /** 팩 선택 화면에서 카드는 있는데 이름을 못 읽은 칸 수(진단용) */
+        val missedPackColumns: Int = 0,
         val newlyAcquiredGiftIds: Set<String> = emptySet(),
         /**
          * newlyAcquiredGiftIds 중 이름판 글자가 기프트 이름과 그대로 같은 것.
@@ -679,14 +681,27 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 if (missingPackColumns(frame, blocks, takenColumns, halfPhase).isNotEmpty()) {
                     addSlots(recognizeWeakestChannelStrip(frame, stripRect), laterPass = true)
                 }
+                // 장기 전투 팩은 이름 위에 청록 빗금(82,164,158)이 겹친다. 어두운 빨강
+                // 글자(거미집 : 엄지, 136,57,60)는 위 세 그림에서 모두 빗금보다 어두워
+                // '0쩝멤지' 로 읽혔다(12/25 02:51). 빨강 성분만 보면 글자가 빗금보다 밝다.
+                if (missingPackColumns(frame, blocks, takenColumns, halfPhase).isNotEmpty()) {
+                    addSlots(recognizeTextBlocks(frame, stripRect, customPaint = channelPaints[0]), laterPass = true)
+                }
             }
+            val missed = missingPackColumns(frame, blocks, takenColumns, halfPhase).size
             return DetectionResult(
                 screen = ScreenKind.PACK_SELECT,
                 detectedFloor = packSelectFloor,
                 visiblePackSlots = detectedSlots,
+                missedPackColumns = missed,
                 debugSummary = "${packSelectFloor}층 테마팩 선택 화면 " +
                     "(${detectedSlots.size}팩 인식, 글자 ${bannerCenters.size}개, " +
-                    (if (halfPhase) "짝수 장 배치" else "홀수 장 배치") + ")"
+                    (if (halfPhase) "짝수 장 배치" else "홀수 장 배치") + ")" +
+                    // 못 읽은 카드가 있으면 읽은 것을 적어 어느 팩인지 가릴 수 있게 한다
+                    (if (missed > 0) " | 못 읽은 칸 ${missed}개, 읽은 팩=" +
+                        detectedSlots.sortedBy { it.centerXRatio }
+                            .joinToString(",") { repository.getPackById(it.packId)?.packName ?: it.packId }
+                    else "")
             )
         }
 
