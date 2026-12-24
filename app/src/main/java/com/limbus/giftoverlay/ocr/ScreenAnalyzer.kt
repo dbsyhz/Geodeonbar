@@ -10,6 +10,7 @@ import android.graphics.Rect
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
+import com.limbus.giftoverlay.data.IconMatcher
 import com.limbus.giftoverlay.data.NameMatcher
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.model.Difficulty
@@ -516,6 +517,22 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             fuzzy?.let { (id, n, fromAll) ->
                 foundIds.add(id)
                 via += (if (n == 0) "이름" else "이름(${n + 1}차)") + if (fromAll) "(전체)" else ""
+                // 상점에서 산 팝업은 한 장만 보이고 닫히곤 한다. 두 번째 장을 기다리면 놓치므로
+                // (12/24 진단: 닳고 닳은 숫돌 등 3개), 근거가 하나 더 있으면 이 한 장으로 확정한다.
+                val gift = repository.resolveGift(id)
+                val all = repository.allGiftsForNameMatch()
+                if (gift != null && plateTries.any { NameMatcher.isNearExact(gift, all, it) }) {
+                    exactIds.add(id)
+                    via += "·한 글자 차이 확정"
+                } else {
+                    // 짧거나 더 많이 틀린 이름은 팝업 그림까지 그 기프트일 때만.
+                    val score = runCatching { repository.popupArtScore(frame, rois.acquireIconArt, id) }.getOrNull()
+                    if (score != null && score >= IconMatcher.POPUP_ART_MIN) {
+                        exactIds.add(id)
+                        via += "·그림 확정"
+                    }
+                    via += " 그림=" + (score?.let { "%.2f".format(it) } ?: "없음")
+                }
             }
             val plateText = plateTries.joinToString(" / ") { it.replace("\n", " ").trim() }
 
@@ -540,7 +557,9 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     screen = ScreenKind.GIFT_ACQUIRE,
                     newlyAcquiredGiftIds = foundIds,
                     exactGiftIds = exactIds,
-                    debugSummary = "획득 감지: ${foundIds.size}개 ($via)"
+                    debugSummary = "획득 감지: ${foundIds.size}개 ($via)" +
+                        // 똑같이 못 읽은 것은 무엇으로 읽혔는지 남긴다(놓친 까닭을 로그로 알 수 있게)
+                        (if (fuzzy != null) " | 이름판='$plateText'" else "")
                 )
             }
 

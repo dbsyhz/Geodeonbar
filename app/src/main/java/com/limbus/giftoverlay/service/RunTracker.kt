@@ -129,6 +129,13 @@ class RunTracker(
     private val acquireVotes = LinkedHashMap<String, Int>()
     private var acquireCommitted = false
 
+    /**
+     * 처음 본 기프트가 두 번째 확인을 기다리는 중인지. 화면이 멈춰 있으면 다음 판정이 2초
+     * 뒤라, 서비스가 이걸 보고 곧바로 한 번 더 본다. 두 번 보고도 안 받은 것은 세지 않는다.
+     */
+    var awaitingSecondLook = false
+        private set
+
     val hasEnteredFloor: Boolean get() = state.currentFloor != null || state.currentPackId != null
     val inDungeon: Boolean get() = hasEnteredFloor || state.acquiredGiftIds.isNotEmpty()
 
@@ -251,6 +258,7 @@ class RunTracker(
         /** newlyAcquired 중 이름판 글자가 이름과 그대로 같은 것. 한 번만 읽어도 받는다. */
         exactAcquired: Collection<String> = emptyList()
     ): Update {
+        awaitingSecondLook = false
         if (screen == ScreenKind.RUN_CLEAR) {
             val hadData = inDungeon
             clearRun()
@@ -361,6 +369,10 @@ class RunTracker(
 
         // 이번에 처음 본 것만 추린다. 보유 목록 동기화는 지금까지 모은 것을 통째로 돌려준다.
         val fresh = accepted.distinct().filterNot { it in state.acquiredGiftIds }
+        awaitingSecondLook = newlyAcquired.any { id ->
+            id !in accepted && id !in state.acquiredGiftIds &&
+                !(screen == ScreenKind.START_OBSERVE && plan.hasObservedGifts)
+        }
         val giftFloor = state.currentFloor
         val giftPackId = state.currentPackId
         if (fresh.isNotEmpty()) state = state.copy(acquiredGiftIds = state.acquiredGiftIds + fresh)

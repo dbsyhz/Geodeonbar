@@ -898,6 +898,11 @@ class OverlayCaptureService : Service() {
         }
 
         applyDetection(result, frameStill)
+        // 처음 본 기프트가 한 번 더 확인되기를 기다린다. 멈춘 화면이라고 2초를 쉬지 않는다
+        // (12/24 진단: 보유 목록에서 흑염 파이프가 2초 늦게 들어감).
+        if (tracker.awaitingSecondLook) {
+            nextForcedAnalyzeAtMs = minOf(nextForcedAnalyzeAtMs, now + SETTLE_RECHECK_MS)
+        }
         tracker.updateDifficulty(currentPlan())
 
         // 판정이 상태에 어떻게 반영됐는지까지 남긴다. 읽은 값과 그 결과로

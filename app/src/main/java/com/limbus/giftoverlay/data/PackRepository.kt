@@ -566,6 +566,12 @@ class PackRepository(private val context: Context) {
         difficulty: Difficulty = Difficulty.UNKNOWN
     ): GiftData? = iconMatcher.match(slotBitmap, currentPackId, floor, difficulty, upTo = false)
 
+    /** 획득 팝업의 그림이 이 기프트의 아이콘과 같은 정도(0~1). 기기에 아이콘이 없으면 null. */
+    fun popupArtScore(frame: Bitmap, art: android.graphics.Rect, giftId: String): Float? {
+        val icon = resolveGift(giftId)?.let { loadGiftIcon(it) } ?: return null
+        return iconMatcher.popupArtScore(frame, art, icon)
+    }
+
     /** 보유 목록 전용 아이콘 대조. 지나온 층 전체를 본다. */
     fun matchOwnedIconByFloor(
         slotBitmap: Bitmap,
