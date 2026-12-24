@@ -1,4 +1,0 @@
-# 175_pack_select_phone.jpg (pack_select) 틀림
-01_0_626_2340x205: '드래그/랙랜/Spiders/The/MagiSTO Bus/'우미다게판/즉결처형의시간/M/LINE 2/2호선증착역'
-02_0_626_2340x205: '드래그/블랙'련#모/Spiders/|0쩝멤지/The/Magic/Hel BuS/'우미다 게판/즉결처형의시간/M/LINE 2/2호선종착의'
-03_0_0_2340x205: '드래그/T블랙련머/Spiders/0접업지이/'우,미다 게판/즉결처형의시간/M/S'
