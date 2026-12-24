@@ -1,0 +1,4 @@
+# 176_pack_select_phone.jpg (pack_select) 틀림
+01_0_626_2340x205: '드래그/Spiders/0절업지/The House of/Spiders/미집검자/Sniders/The House of/Spiders/꺼미집약자/MG/LINE 2/2호선종착역'
+02_0_626_2340x205: '드래그/Spiders/|이점엄지/The House of/Spiders/꺼미집검자/The Hse매/|0집중자이/The House of/Spiders/꺼미집악지./M/LINE 2/2호센종착의'
+03_0_0_2340x205: '드래그/Spider/메어집업지/The House of/Spider/The House of/Spiders/거미집:의지/M'
