@@ -34,6 +34,12 @@ class IconMatcher(
         /** 겹쳐 보기: 아이콘을 줄이는 크기와 상하좌우로 흔들어 보는 폭(줄인 픽셀) */
         private const val ART_SIZE = 48
         private const val ART_JITTER = 2
+
+        /**
+         * 획득 팝업 그림이 이만큼 같아야 이름으로 고른 기프트가 맞다고 본다. 맞는 기프트는 대부분
+         * 0.9 를 넘고, 틀린 기프트가 넘는 것은 그림이 원래 닮은 잔영끼리와 시계끼리뿐이다.
+         */
+        const val POPUP_ART_MIN = 0.85f
     }
 
     private class IconFeature(val spatial: FloatArray, val hist: FloatArray)

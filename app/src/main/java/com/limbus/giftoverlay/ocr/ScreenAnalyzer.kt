@@ -10,6 +10,7 @@ import android.graphics.Rect
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
+import com.limbus.giftoverlay.data.IconMatcher
 import com.limbus.giftoverlay.data.NameMatcher
 import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.model.Difficulty
@@ -526,7 +527,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                 } else {
                     // 짧거나 더 많이 틀린 이름은 팝업 그림까지 그 기프트일 때만.
                     val score = runCatching { repository.popupArtScore(frame, rois.acquireIconArt, id) }.getOrNull()
-                    if (score != null && score >= POPUP_ART_MIN) {
+                    if (score != null && score >= IconMatcher.POPUP_ART_MIN) {
                         exactIds.add(id)
                         via += "·그림 확정"
                     }
@@ -1676,12 +1677,6 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     private companion object {
         /** 획득 팝업 픽셀 판정(인식 성적표 124장 실측, acquirePopupPixels 참고) */
         const val POPUP_PLATE_MIN = 0.50f
-
-        /**
-         * 획득 팝업 그림이 이만큼 같아야 이름으로 고른 기프트가 맞다고 본다. 맞는 기프트는 대부분
-         * 0.9 를 넘고, 틀린 기프트가 넘는 것은 그림이 원래 닮은 잔영끼리와 시계끼리뿐이다.
-         */
-        const val POPUP_ART_MIN = 0.85f
 
         const val COMBAT_HOLD_SUMMARY = "전투 중 (OCR 쉼)"
         const val COMBAT_HOLD_MAX_MS = 5_000L

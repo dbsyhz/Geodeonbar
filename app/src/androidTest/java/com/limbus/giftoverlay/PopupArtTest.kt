@@ -5,9 +5,9 @@ import android.graphics.BitmapFactory
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.limbus.giftoverlay.data.IconMatcher
 import com.limbus.giftoverlay.data.NameMatcher
 import com.limbus.giftoverlay.data.PackRepository
-import com.limbus.giftoverlay.ocr.ScreenAnalyzer
 import com.limbus.giftoverlay.util.ScreenLayoutCalculator
 import org.json.JSONObject
 import org.junit.Assert.assertTrue
@@ -31,7 +31,7 @@ class PopupArtTest {
         val labels = JSONObject(
             inst.context.assets.open("testdata/labels.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
         ).getJSONArray("cases")
-        report("## 획득 팝업 그림 겹쳐 보기 (기준 ${ScreenAnalyzer.POPUP_ART_MIN})")
+        report("## 획득 팝업 그림 겹쳐 보기 (기준 ${IconMatcher.POPUP_ART_MIN})")
         var total = 0
         var passed = 0
         val wrong = mutableListOf<String>()
@@ -52,7 +52,7 @@ class PopupArtTest {
             val score = repo.popupArtScore(bmp, art, gift.id)
             val ms = (System.nanoTime() - t0) / 1_000_000
             total++
-            if (score != null && score >= ScreenAnalyzer.POPUP_ART_MIN) passed++
+            if (score != null && score >= IconMatcher.POPUP_ART_MIN) passed++
             // 이름이 가장 비슷한 것들과, 골고루 뽑은 다른 것들
             val key = NameMatcher.normalize(name)
             val others = all.filter { it.name != name }
@@ -63,7 +63,7 @@ class PopupArtTest {
             report("- $file $name ${"%.3f".format(score ?: -1f)} (${ms}ms) · 다른 것 최고 " +
                 "${"%.3f".format(worst?.first ?: -1f)} ${worst?.second}")
             // 잔영은 기록하지 않고, 그림이 원래 거의 같다
-            if (worst != null && worst.first >= ScreenAnalyzer.POPUP_ART_MIN && "잔영" !in name) {
+            if (worst != null && worst.first >= IconMatcher.POPUP_ART_MIN && "잔영" !in name) {
                 wrong += "$name → ${worst.second}"
             }
             bmp.recycle()
