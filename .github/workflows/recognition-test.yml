@@ -4,6 +4,9 @@ name: Recognition Test
 # 에뮬레이터에서 실제 ScreenAnalyzer 에 넣고 정답과 비교한다. 결과는 이 실행의
 # Summary 와 recognition-report 아티팩트에 남는다. 직접 실행할 때만 돈다.
 #
+# 장면을 많으면 6대에 나눠 동시에 돌리고 마지막에 합친다(scripts/recognition_shards.py).
+# 한 대가 안 켜져 빠진 장면이 있으면 실패로 끝난다. 그때는 gh run rerun <id> --failed.
+#
 # cases 에 파일 이름 앞부분을 넣으면 그 장면만 돈다(예: 048,067,101). 고치는 동안은
 # 틀린 장면만 빠르게 돌리고, 다 고친 뒤 전체를 한 번 돌린다.
 # OCR 에 넣은 그림은 ocr-dump 브랜치에 실행마다 덮어 올린다(dump 로 범위 선택).
@@ -26,14 +29,104 @@ on:
         default: RecognitionReportTest
         type: choice
         options: [RecognitionReportTest, OcrExperimentTest, KeywordMarkCheckTest, CombatHoldTest, PopupArtTest]
+      shards:
+        description: '몇 대로 나눌지 (0 이면 장면 수에 맞춰, 많아야 6)'
+        required: false
+        default: '0'
 
 permissions:
   contents: write
 
+env:
+  IN_CASES: ${{ inputs.cases }}
+  TEST_CLASS: ${{ inputs.test || 'RecognitionReportTest' }}
+  DUMP: ${{ inputs.dump || 'fail' }}
+
 jobs:
-  report:
+  plan:
+    name: 장면 나누기
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Checkout labels
+        uses: actions/checkout@v4
+        with:
+          ref: testdata
+          path: testdata
+          sparse-checkout: labels.json
+          sparse-checkout-cone-mode: false
+
+      - name: Split cases
+        id: plan
+        env:
+          IN_SHARDS: ${{ inputs.shards }}
+        run: |
+          cases=$(printf '%s' "$IN_CASES" | tr -s ' ,' ',' | sed 's/^,//; s/,$//' | tr -cd '0-9A-Za-z_,.-')
+          if [ "$TEST_CLASS" = RecognitionReportTest ]; then
+            shards=$(python3 scripts/recognition_shards.py plan testdata/labels.json --cases "$cases" --shards "${IN_SHARDS:-0}")
+          else
+            shards="[{\"id\": 1, \"cases\": \"$cases\"}]"
+          fi
+          echo "$shards"
+          echo "shards=$shards" >> "$GITHUB_OUTPUT"
+
+  unit:
+    name: 단위 테스트
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Download Korean font (KOTRA Bold)
+        run: |
+          mkdir -p app/src/main/res/font
+          python3 -m pip install --quiet fonttools
+          curl -fSL --retry 3 "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-10-21@1.1/KOTRA_BOLD-Bold.woff" -o /tmp/kotra_bold.woff
+          python3 - << 'PYEOF'
+          from fontTools.ttLib import TTFont
+
+          def convert_woff_to_ttf(src, dst):
+              font = TTFont(src)
+              font.flavor = None
+              cmap = font.getBestCmap() or {}
+              assert 0xAC00 in cmap, f"Hangul glyphs missing in {src}"
+              font.save(dst)
+              print(f"Converted {src} -> {dst} (glyphs={len(cmap)})")
+
+          convert_woff_to_ttf("/tmp/kotra_bold.woff", "app/src/main/res/font/limbus_title.ttf")
+          PYEOF
+          ls -lh app/src/main/res/font/
+
+      - name: Unit tests
+        run: gradle testDebugUnitTest --no-daemon
+
+  shard:
+    name: 에뮬레이터 ${{ matrix.shard.id }}
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    env:
+      CASES: ${{ matrix.shard.cases }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -75,33 +168,19 @@ jobs:
           PYEOF
           ls -lh app/src/main/res/font/
 
-      - name: Unit tests
-        run: gradle testDebugUnitTest --no-daemon
-
-      - name: Read inputs
-        env:
-          IN_CASES: ${{ inputs.cases }}
-          IN_DUMP: ${{ inputs.dump }}
-          IN_TEST: ${{ inputs.test }}
-        run: |
-          cases=$(printf '%s' "$IN_CASES" | tr -s ' ,' ',' | sed 's/^,//; s/,$//' | tr -cd '0-9A-Za-z_,.-')
-          echo "CASES=$cases" >> "$GITHUB_ENV"
-          echo "DUMP=${IN_DUMP:-fail}" >> "$GITHUB_ENV"
-          echo "TEST_CLASS=$(printf '%s' "${IN_TEST:-RecognitionReportTest}" | tr -cd 'A-Za-z')" >> "$GITHUB_ENV"
-          echo "장면: ${cases:-전부} · 그림 저장: ${IN_DUMP:-fail}"
-
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Run recognition report on emulator
+      - name: Run on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           arch: x86_64
           target: google_apis
+          cores: 4
           ram-size: 4096M
           disk-size: 6G
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
@@ -110,20 +189,77 @@ jobs:
             adb logcat -G 8M || true
             adb logcat -c || true
             gradle connectedDebugAndroidTest --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=com.limbus.giftoverlay.$TEST_CLASS -Pandroid.testInstrumentationRunnerArguments.dump="$DUMP" ${CASES:+-Pandroid.testInstrumentationRunnerArguments.cases="$CASES"} || touch test-failed
-            adb logcat -d -v raw -s GDB_REPORT:I > recognition-report.md || true
-            adb pull /sdcard/Android/data/com.limbus.giftoverlay/files/recognition-report/ocr ocr-dump || echo "OCR 입력 그림 없음" 
+            mkdir -p out
+            adb logcat -d -v raw -s GDB_REPORT:I > out/log.txt || true
+            adb pull /sdcard/Android/data/com.limbus.giftoverlay/files/recognition-report out/ || echo "성적표 파일 없음"
+            cp -r app/build/outputs/androidTest-results out/ || true
+
+      - name: Upload shard result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard.id }}
+          path: out/
+          overwrite: true
+          if-no-files-found: ignore
+
+      - name: Fail if the test failed
+        run: if [ -f test-failed ]; then echo "::error::테스트 실행이 실패했습니다"; exit 1; fi
+
+  report:
+    name: 성적표
+    needs: [plan, unit, shard]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Checkout labels
+        uses: actions/checkout@v4
+        with:
+          ref: testdata
+          path: testdata
+          sparse-checkout: |
+            labels.json
+            speed_baseline.json
+          sparse-checkout-cone-mode: false
+
+      - name: Download shard results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          path: shards
 
       - name: Publish report
+        env:
+          UNIT: ${{ needs.unit.result }}
+          SHARD: ${{ needs.shard.result }}
+        run: |
+          ok=1
+          mkdir -p shards
+          find shards -name log.txt -exec cat {} + | grep -v '^--------- beginning of' > log.txt || true
+          if [ "$TEST_CLASS" = RecognitionReportTest ]; then
+            cases=$(printf '%s' "$IN_CASES" | tr -s ' ,' ',' | sed 's/^,//; s/,$//' | tr -cd '0-9A-Za-z_,.-')
+            python3 scripts/recognition_shards.py merge testdata/labels.json shards --cases "$cases" --baseline testdata/speed_baseline.json > report.md || ok=0
+            cat report.md
+            grep '^CONF|' log.txt | sort || true
+          else
+            cp log.txt report.md
+            cat report.md
+          fi
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          [ "$UNIT" = success ] || { echo "::error::단위 테스트가 실패했습니다"; ok=0; }
+          [ "$SHARD" = success ] || { echo "::error::실패한 에뮬레이터가 있습니다"; ok=0; }
+          [ $ok = 1 ]
+
+      - name: Collect OCR input images
         if: always()
         run: |
-          if [ -s recognition-report.md ]; then
-            grep -v '^--------- beginning of' recognition-report.md > report.md || true
-            cat report.md >> "$GITHUB_STEP_SUMMARY"
-            cat report.md
-          else
-            echo "성적표가 없습니다. 테스트 로그를 확인하세요." >> "$GITHUB_STEP_SUMMARY"
-          fi
-          if [ -f test-failed ]; then echo "::error::테스트 실행이 실패했습니다"; exit 1; fi
+          mkdir -p shards
+          find shards -type d -path '*recognition-report/ocr' | while read -r d; do
+            mkdir -p ocr-dump && cp -r "$d"/. ocr-dump/
+          done
 
       - name: Publish OCR input images
         if: always() && hashFiles('ocr-dump/**') != ''
@@ -150,7 +286,7 @@ jobs:
             echo
             echo "- 실행: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             echo "- 코드: ${{ github.ref_name }} @ ${GITHUB_SHA::7}"
-            echo "- 장면: ${CASES:-전부} · 범위: $DUMP"
+            echo "- 장면: ${IN_CASES:-전부} · 범위: $DUMP"
             echo
             echo "장면마다 폴더 하나. 그림은 OCR 에 실제로 넣은 것(잘라내고 흑백·대비 처리한 뒤)."
             echo "파일 이름은 '순번_x_y_폭x높이', 읽은 글자는 trace.txt."
@@ -166,8 +302,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: recognition-report
+          overwrite: true
           path: |
             report.md
-            app/build/outputs/androidTest-results/
-            app/build/reports/androidTests/
+            log.txt
+            shards/
           if-no-files-found: ignore
