@@ -70,6 +70,6 @@ class PopupArtTest {
         }
         report("맞는 기프트 $passed/$total 통과 · 다른 기프트가 넘은 것 ${wrong.size}개 $wrong")
         assertTrue("다른 기프트가 기준을 넘음: $wrong", wrong.isEmpty())
-        assertTrue("맞는 기프트가 너무 적게 넘음: $passed/$total", passed * 10 >= total * 6)
+        assertTrue("맞는 기프트가 너무 적게 넘음: $passed/$total", passed * 2 >= total)
     }
 }

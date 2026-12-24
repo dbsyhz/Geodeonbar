@@ -36,10 +36,10 @@ class IconMatcher(
         private const val ART_JITTER = 2
 
         /**
-         * 획득 팝업 그림이 이만큼 같아야 이름으로 고른 기프트가 맞다고 본다. 맞는 기프트는 대부분
-         * 0.9 를 넘고, 틀린 기프트가 넘는 것은 그림이 원래 닮은 잔영끼리와 시계끼리뿐이다.
+         * 획득 팝업 그림이 이만큼 같아야 이름으로 고른 기프트가 맞다고 본다. 맞는 기프트의 6할이
+         * 넘고, 틀린 기프트가 넘는 것은 그림이 원래 닮은 잔영끼리뿐이다(시계끼리 최고 0.89).
          */
-        const val POPUP_ART_MIN = 0.85f
+        const val POPUP_ART_MIN = 0.90f
     }
 
     private class IconFeature(val spatial: FloatArray, val hist: FloatArray)
@@ -105,7 +105,7 @@ class IconMatcher(
      * [art] 는 아이콘이 그려지는 정사각형이다. 거기에 아이콘 파일을 그대로 겹쳐, 아이콘이
      * 불투명한 곳의 색만 견준다. 테두리·등급 막대·속성 마크·배경이 끼지 않아 [match] 의 8x8
      * 특징보다 훨씬 잘 갈린다(팝업 160여 장: 맞는 기프트 중앙값 0.96, 틀린 조합 8만여 개 중
-     * 0.85 를 넘은 것은 잔영끼리와 시계끼리뿐). 어느 기프트인지 고르는 데가 아니라 이름으로
+     * 0.90 을 넘은 것은 잔영끼리뿐). 어느 기프트인지 고르는 데가 아니라 이름으로
      * 고른 하나가 맞는지 보는 데만 쓴다.
      */
     fun popupArtScore(frame: Bitmap, art: Rect, icon: Bitmap): Float {
