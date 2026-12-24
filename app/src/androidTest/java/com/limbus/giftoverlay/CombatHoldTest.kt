@@ -62,6 +62,20 @@ class CombatHoldTest {
             check("$name 은 쉬지 않음", notHeld && (want == null || r.screen == want),
                 "${r.screen} OCR ${r.ocrCalls}번 '${r.debugSummary.take(60)}'")
         }
+        // 상점도 같은 식
+        val shop1 = run("034_shop_phone.jpg")
+        check("상점 첫 장은 OCR 로 확인", shop1.screen == ScreenKind.SHOP_OR_REST && shop1.ocrCalls > 0, "${shop1.screen} OCR ${shop1.ocrCalls}번")
+        val shop2 = run("034_shop_phone.jpg")
+        check("같은 상점 화면은 OCR 없이 상점", shop2.screen == ScreenKind.SHOP_OR_REST && shop2.ocrCalls == 0,
+            "${shop2.screen} OCR ${shop2.ocrCalls}번 '${shop2.debugSummary}'")
+        for ((name, want) in listOf("005_owned_phone.jpg" to ScreenKind.OWNED_LIST, "002_acquire_phone.jpg" to ScreenKind.GIFT_ACQUIRE,
+                "001_map_phone.jpg" to ScreenKind.DUNGEON_MAP, "035_shop_phone.jpg" to ScreenKind.SHOP_OR_REST)) {
+            run("034_shop_phone.jpg")
+            val r = run(name)
+            check("상점 뒤 $name 은 쉬지 않음", !r.debugSummary.contains("OCR 쉼") || name == "035_shop_phone.jpg",
+                "${r.screen} OCR ${r.ocrCalls}번 '${r.debugSummary.take(60)}'")
+            check("상점 뒤 $name 판정", r.screen == want, "${r.screen}")
+        }
         report("- 결과: ${if (fails.isEmpty()) "모두 통과" else "실패 ${fails.size}개: ${fails.joinToString()}"}")
         assertTrue(fails.joinToString(), fails.isEmpty())
     }

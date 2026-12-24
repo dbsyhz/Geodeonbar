@@ -389,8 +389,14 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         }
         val pixelLooksPopup = popupPx.titleBrown >= POPUP_TITLE_BROWN_MIN && popupPx.plateFrac >= POPUP_PLATE_MIN
         // 전투 중이면 OCR 없이 넘어간다. 팝업 기미가 조금이라도 있으면 그냥 끝까지 본다.
-        if (!pixelLooksPopup && popupPx.plateFrac < POPUP_PLATE_PARTIAL_MIN && combatHoldMatches(frame)) {
-            return DetectionResult(screen = ScreenKind.COMBAT, debugSummary = COMBAT_HOLD_SUMMARY)
+        shopRects = listOf(rois.shopHeader, rois.shopPanel)
+        if (!pixelLooksPopup && popupPx.plateFrac < POPUP_PLATE_PARTIAL_MIN) {
+            if (combatHoldMatches(frame)) {
+                return DetectionResult(screen = ScreenKind.COMBAT, debugSummary = COMBAT_HOLD_SUMMARY)
+            }
+            if (shopHoldMatches(frame)) {
+                return DetectionResult(screen = ScreenKind.SHOP_OR_REST, debugSummary = SHOP_HOLD_SUMMARY)
+            }
         }
         if (!pixelLooksPopup) {
             // 팝업이 아니면 아래 순서대로 머리글을 하나씩 읽어 내려간다. 어느 화면에도 안 맞는
@@ -1321,7 +1327,35 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             meanDiff(hudThumb(frame, r), hold.right) <= HUD_MATCH_MAX_DIFF
     }
 
+    /**
+     * 상점·쉼터도 같은 식으로 쉰다. 상점 결과에는 화면 종류 말고 실린 것이 없어서 그대로 다시
+     * 써도 된다(12/23 진단: 상점 2,557장에 522초). 왼쪽 위 제목과 왼쪽 버튼 묶음 두 자리가
+     * 그대로면 상점이다. 획득 팝업·보유 목록은 이보다 먼저 픽셀로 거르고, 강화·합성 창처럼
+     * 화면이 어두워지면 자리가 달라져 끝까지 본다.
+     */
+    private class ShopHold(val rects: List<Rect>, val thumbs: List<IntArray>, val atMs: Long)
+
+    private var shopHold: ShopHold? = null
+    private var shopRects: List<Rect> = emptyList()
+
+    private fun shopHoldMatches(frame: Bitmap): Boolean {
+        val hold = shopHold ?: return false
+        if (android.os.SystemClock.elapsedRealtime() - hold.atMs > COMBAT_HOLD_MAX_MS) return false
+        if (hold.rects != shopRects) return false
+        return hold.rects.indices.all { meanDiff(hudThumb(frame, hold.rects[it]), hold.thumbs[it]) <= HUD_MATCH_MAX_DIFF }
+    }
+
+    private fun updateShopHold(frame: Bitmap, r: DetectionResult) {
+        when {
+            r.debugSummary == SHOP_HOLD_SUMMARY -> Unit
+            r.screen == ScreenKind.SHOP_OR_REST && shopRects.isNotEmpty() ->
+                shopHold = ShopHold(shopRects, shopRects.map { hudThumb(frame, it) }, android.os.SystemClock.elapsedRealtime())
+            else -> shopHold = null
+        }
+    }
+
     private fun updateCombatHold(frame: Bitmap, r: DetectionResult) {
+        updateShopHold(frame, r)
         when {
             r.debugSummary == COMBAT_HOLD_SUMMARY -> Unit
             r.screen == ScreenKind.COMBAT -> {
@@ -1660,6 +1694,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         const val POPUP_PLATE_MIN = 0.50f
 
         const val COMBAT_HOLD_SUMMARY = "전투 중 (OCR 쉼)"
+        const val SHOP_HOLD_SUMMARY = "상점/쉼터 (OCR 쉼)"
         const val COMBAT_HOLD_MAX_MS = 5_000L
         const val HUD_THUMB_W = 32
         const val HUD_THUMB_H = 8
