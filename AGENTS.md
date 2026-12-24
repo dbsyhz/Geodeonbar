@@ -111,6 +111,10 @@ git config user.email "120664939+dbsyhz@users.noreply.github.com"
 4. main 에 반영한다
 5. Actions 에서 `Release Geodeonbar APK` 를 main 으로 직접 실행하고 태그 이름
    (`v<버전>`)을 넣는다. `gh workflow run release.yml --ref main -f tag=v<버전>`
+6. 같은 커밋의 디버그판을 확인한다. main 에 올리면 `Build Geodeonbar APK` 가 저절로
+   돌며 `Geodeonbar-debug.apk` 를 아티팩트로 남긴다. 성공했는지 보고 사용자에게만
+   링크를 준다. **디버그판은 릴리스 페이지, 릴리스 노트, README 에 올리거나 적지
+   않는다.** 그 커밋의 빌드가 없으면 `gh workflow run build-apk.yml --ref main` 으로 돌린다
 
 태그가 없으면 워크플로가 main 최신 커밋에 태그를 만들고, 서명된 APK 를 빌드해
 릴리스까지 올린다. 태그가 `versionName` 과 다르면 멈춘다. 태그가 이미 있으면
