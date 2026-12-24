@@ -1,0 +1,4 @@
+# 155_pack_select_phone.jpg (pack_select) 통과
+01_0_626_2340x205: '드래그/|5호선염오/HIlIPHIH/핏물진비린내/M/LINE 2/|2호선종착역/Masquerade/4호선-제4 구간/'5호선 회상r'
+02_0_626_2340x205: '드래그/|6호선4업오/HIIPAIH/핏물진비린내/M/LINE 2/2호선종착역/Masquerade/4호선- 제4 구간|/호선회상'
+03_0_0_2340x205: '드래그/핏물진 비린내/M/ISquera'

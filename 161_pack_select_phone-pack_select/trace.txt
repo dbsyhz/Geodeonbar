@@ -1,0 +1,4 @@
+# 161_pack_select_phone.jpg (pack_select) 통과
+01_0_626_2340x205: '드래그/in District/HIII/벽력섬전/넘처흐른람식력/HOIPADH/독선적인 오만/육참골단 BokGak'
+02_0_626_2340x205: '드래그/in District/20번구의 기적Bokc)/벽력섬전/넘쳐흐람식력/BOIIPHNH/독선적인 오만/육참골단 BokGak'
+03_0_0_2340x205: '드래그/1VUULU드/irn District/BokGh/벽력섬전/넘처흐른 람식/독선적인 오만/육찹을단 BokGak'
