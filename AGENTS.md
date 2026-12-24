@@ -106,8 +106,10 @@ git config user.email "120664939+dbsyhz@users.noreply.github.com"
 
 1. `app/build.gradle.kts` 의 `versionCode` / `versionName` 을 올린다
 2. `docs/release-notes/v<버전>.md` 를 쓴다
-3. main 에 반영한다
-4. Actions 에서 `Release Geodeonbar APK` 를 main 으로 직접 실행하고 태그 이름
+3. `README.md` 를 갱신한다. 최신 버전 숫자를 바꾸고, 이번에 새로 생기거나 달라진
+   기능을 "쓰는 법" 과 "기능" 에 반영한다. 없어진 기능의 설명은 지운다
+4. main 에 반영한다
+5. Actions 에서 `Release Geodeonbar APK` 를 main 으로 직접 실행하고 태그 이름
    (`v<버전>`)을 넣는다. `gh workflow run release.yml --ref main -f tag=v<버전>`
 
 태그가 없으면 워크플로가 main 최신 커밋에 태그를 만들고, 서명된 APK 를 빌드해
