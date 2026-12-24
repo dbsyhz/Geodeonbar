@@ -956,7 +956,7 @@ class OverlayCaptureService : Service() {
         val packId = runState.currentPackId ?: return ids
         val (keep, blocked) = ids.partition { id ->
             val owners = runCatching { repository.getPackIdsOfGift(id) }.getOrDefault(emptySet())
-            owners.isEmpty() || packId in owners
+            owners.isEmpty() || packId in owners || repository.isHiddenPackGift(id)
         }
         if (blocked.isNotEmpty()) {
             DiagnosticLog.write(this, "획득 막음(이 팩에서 못 나오는 고유 기프트): " +
@@ -1643,7 +1643,8 @@ class OverlayCaptureService : Service() {
         // 어느 층에 적을지는 GiftPlacement 가 정한다(여러 팩에 든 기프트, 이전 층 것).
         var updated = record
         val placed = GiftPlacement.place(
-            record.floors, floor, packIdForFloor, newGiftIds, repository::getPackIdsOfGift
+            record.floors, floor, packIdForFloor, newGiftIds, repository::getPackIdsOfGift,
+            neverDrop = repository::isHiddenPackGift
         )
         val dropped = newGiftIds.filterNot { id -> placed.values.any { id in it } }
         if (dropped.isNotEmpty()) {

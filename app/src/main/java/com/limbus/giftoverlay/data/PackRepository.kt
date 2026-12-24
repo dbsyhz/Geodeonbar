@@ -401,6 +401,15 @@ class PackRepository(private val context: Context) {
      */
     fun getPackIdsOfGift(giftId: String): Set<String> = giftOwners()[giftId].orEmpty()
 
+    /**
+     * 히든 팩에서만 나오는 기프트인지. 히든 팩은 루트에 짜 둘 수 없어서, 이름을 못 읽으면 그 층에
+     * 짜 둔 다른 팩으로 남는다. 그때 '이 팩에서 못 나오는 기프트' 라고 버리면 안 된다.
+     */
+    fun isHiddenPackGift(giftId: String): Boolean {
+        val owners = getPackIdsOfGift(giftId)
+        return owners.isNotEmpty() && owners.all { getPackById(it)?.hidden == true }
+    }
+
     @Volatile private var giftOwnersCache: Pair<PackConfig, Map<String, Set<String>>>? = null
 
     private fun giftOwners(): Map<String, Set<String>> {

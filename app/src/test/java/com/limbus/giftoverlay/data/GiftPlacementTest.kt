@@ -48,6 +48,20 @@ class GiftPlacementTest {
         assertEquals(mapOf(2 to listOf("gift_bokonly")), placed)
     }
 
+    @Test fun hiddenPackGiftIsKeptEvenIfPackWasMisread() {
+        // 뽕.황 이름을 못 읽어 그 층에 짜 둔 다른 팩으로 남아도 봉이 인형은 적는다.
+        val hiddenOwners: (String) -> Set<String> = { setOf("pack_hidden") }
+        val lost = GiftPlacement.place(listOf(FloorEntry(4, other)), 4, other, listOf("gift_bongi"), hiddenOwners)
+        assertEquals(emptyMap<Int, List<String>>(), lost)
+        val kept = GiftPlacement.place(listOf(FloorEntry(4, other)), 4, other, listOf("gift_bongi"), hiddenOwners) { true }
+        assertEquals(mapOf(4 to listOf("gift_bongi")), kept)
+        // 팩을 제대로 읽은 층이 있으면 그 층에 적는다
+        val placed = GiftPlacement.place(
+            listOf(FloorEntry(4, "pack_hidden"), FloorEntry(5, other)), 5, other, listOf("gift_bongi"), hiddenOwners
+        ) { true }
+        assertEquals(mapOf(4 to listOf("gift_bongi")), placed)
+    }
+
     @Test fun unknownCurrentPackKeepsUnplayedGiftHere() {
         // 지금 층 팩을 아직 못 읽었으면 가릴 수 없으니 지금 층에 둔다.
         val placed = GiftPlacement.place(listOf(FloorEntry(1, other)), 2, null, listOf("gift_unplayed"), { setOf("pack_x") })
