@@ -44,6 +44,22 @@ class NameMatcherTest {
         assertEquals("시간살인시간 BokGak", p?.packName)
     }
 
+    @Test fun spiderHousePacksAreNotMixedUp() {
+        fun read(t: String) = NameMatcher.matchPack(packs, t, floor = 14)?.packName
+        for (finger in listOf("엄지", "검지", "중지", "약지")) {
+            assertEquals("거미집 : $finger", read("14층 탐사 중\n거미집 : $finger"))
+        }
+        // 합성 화면에서 실제로 읽힌 글자
+        assertEquals("거미집 : 검지", read("꺼미집검자"))
+        assertEquals("거미집 : 약지", read("꺼미집약자"))
+        // 한 글자가 틀리면 자모가 가까운 쪽
+        assertEquals("거미집 : 엄지", read("거미집업지"))
+        assertEquals("거미집 : 중지", read("거미집종지"))
+        // 넷 모두와 똑같이 멀면 고르지 않는다(예전에는 늘 엄지였다)
+        assertNull(read("거미집:의지"))
+        assertNull(read("거미집지"))
+    }
+
     @Test fun hiddenPackIsRecognizedButOnlyWhenReadExactly() {
         val withHidden = Gson().fromJson(
             """{"packs":[{"pack_id":"pack_h","pack_name":"뽕.황","aliases":[],"gifts":[],"floors":[3,4,5,6,7,8,9,10],"hidden":true}]}""",
