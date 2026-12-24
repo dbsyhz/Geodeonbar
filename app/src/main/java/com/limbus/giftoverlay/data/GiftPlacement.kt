@@ -16,7 +16,8 @@ import com.limbus.giftoverlay.model.FloorEntry
  *     아직 못 읽었을 때도 이쪽을 먼저 본다)
  *  3. 그래도 없으면 → 버린다. 테마팩 고유 기프트는 그 팩에서만 나오므로, 이번 판에
  *     지나온 어느 팩에도 없는 고유 기프트는 오대조다(사용자 결정). 단, 지금 층 팩을 아직
- *     못 읽었으면 가릴 수 없으니 지금 층에 둔다.
+ *     못 읽었으면 가릴 수 없으니 지금 층에 둔다. 히든 팩에서만 나오는 기프트([neverDrop])도
+ *     지금 층에 둔다. 히든 팩은 이름을 못 읽으면 루트에 짜 둔 다른 팩으로 남기 때문이다.
  */
 object GiftPlacement {
 
@@ -25,7 +26,8 @@ object GiftPlacement {
         currentFloor: Int,
         currentPackId: String?,
         giftIds: Collection<String>,
-        ownersOf: (String) -> Set<String>
+        ownersOf: (String) -> Set<String>,
+        neverDrop: (String) -> Boolean = { false }
     ): Map<Int, List<String>> {
         val out = LinkedHashMap<Int, MutableList<String>>()
         for (giftId in giftIds) {
@@ -35,7 +37,7 @@ object GiftPlacement {
             } else {
                 floors.filter { it.floor != currentFloor && it.packId in owners }
                     .maxByOrNull { it.floor }?.floor
-                    ?: if (currentPackId == null) currentFloor else null
+                    ?: if (currentPackId == null || neverDrop(giftId)) currentFloor else null
             }
             if (floor != null) out.getOrPut(floor) { mutableListOf() }.add(giftId)
         }
