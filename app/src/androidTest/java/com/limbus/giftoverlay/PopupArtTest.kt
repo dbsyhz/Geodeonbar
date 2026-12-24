@@ -15,7 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 획득 팝업 그림과 아이콘 파일을 겹쳐 보는 점수. 맞는 기프트는 대부분 기준을 넘고, 이름이
+ * 획득 팝업 그림과 아이콘 파일을 겹쳐 보는 점수. 맞는 기프트는 절반 넘게 기준을 넘고, 이름이
  * 비슷해서 헷갈릴 만한 다른 기프트는 하나도 넘지 않아야 한다. 결과는 logcat GDB_REPORT.
  */
 @RunWith(AndroidJUnit4::class)
