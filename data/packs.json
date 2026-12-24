@@ -128,6 +128,10 @@
     {"pack_id": "pack_a732c7bb", "pack_name": "2호선 - 종착역", "aliases": ["2호선-종착역"], "floors_normal": [], "floors_hard": [11, 12, 13, 14, 15], "pack_image": "pack_icons/2호선 - 종착역.png", "gifts": ["9306"]},
     {"pack_id": "pack_84147315", "pack_name": "6호선 - 애증", "aliases": ["6호선-애증"], "floors_normal": [], "floors_hard": [11, 12, 13, 14, 15], "pack_image": "pack_icons/6호선 - 애증.png", "gifts": ["9305"]},
     {"pack_id": "pack_5fc7ecbb", "pack_name": "6호선 - 회상", "aliases": ["6호선-회상"], "floors_normal": [], "floors_hard": [11, 12, 13, 14, 15], "pack_image": "pack_icons/6호선 - 회상.png", "gifts": ["9304"]},
-    {"pack_id": "pack_5d7e68b9", "pack_name": "6호선 - 염오", "aliases": ["6호선-염오"], "floors_normal": [], "floors_hard": [11, 12, 13, 14, 15], "pack_image": "pack_icons/6호선 - 염오.png", "gifts": ["9303"]}
+    {"pack_id": "pack_5d7e68b9", "pack_name": "6호선 - 염오", "aliases": ["6호선-염오"], "floors_normal": [], "floors_hard": [11, 12, 13, 14, 15], "pack_image": "pack_icons/6호선 - 염오.png", "gifts": ["9303"]},
+    {"pack_id": "pack_fc6dc1f5", "pack_name": "거미집 : 엄지", "aliases": ["거미집:엄지"], "floors_normal": [], "floors_hard": [11, 12, 13, 14, 15], "pack_image": "pack_icons/거미집 _ 엄지.png", "gifts": ["9256"]},
+    {"pack_id": "pack_3fbdb741", "pack_name": "거미집 : 검지", "aliases": ["거미집:검지"], "floors_normal": [], "floors_hard": [11, 12, 13, 14, 15], "pack_image": "pack_icons/거미집 _ 검지.png", "gifts": ["9257"]},
+    {"pack_id": "pack_5d7b7425", "pack_name": "거미집 : 중지", "aliases": ["거미집:중지"], "floors_normal": [], "floors_hard": [11, 12, 13, 14, 15], "pack_image": "pack_icons/거미집 _ 중지.png", "gifts": ["9258"]},
+    {"pack_id": "pack_9ae83daf", "pack_name": "거미집 : 약지", "aliases": ["거미집:약지"], "floors_normal": [], "floors_hard": [11, 12, 13, 14, 15], "pack_image": "pack_icons/거미집 _ 약지.png", "gifts": ["9259"]}
   ]
 }

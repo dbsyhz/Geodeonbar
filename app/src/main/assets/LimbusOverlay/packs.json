@@ -1,5 +1,5 @@
 {
-  "version": 14,
+  "version": 18,
   "source": "https://limbustrack.com/ko/theme-packs",
   "packs": [
     {
@@ -5172,6 +5172,138 @@
         }
       ],
       "pack_image": "pack_icons/6호선 - 염오.png",
+      "floors_normal": [],
+      "floors_hard": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    {
+      "pack_id": "pack_fc6dc1f5",
+      "pack_name": "거미집 : 엄지",
+      "aliases": [
+        "거미집:엄지"
+      ],
+      "floors": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "gifts": [
+        {
+          "id": "gift_d8ee83a7",
+          "name": "불완전한 예지안",
+          "aliases": [
+            "불완전한예지안"
+          ],
+          "icon": "icons/egogift_9256.png"
+        }
+      ],
+      "pack_image": "pack_icons/거미집 _ 엄지.png",
+      "floors_normal": [],
+      "floors_hard": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    {
+      "pack_id": "pack_3fbdb741",
+      "pack_name": "거미집 : 검지",
+      "aliases": [
+        "거미집:검지"
+      ],
+      "floors": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "gifts": [
+        {
+          "id": "gift_c7388492",
+          "name": "남겨진 신탁",
+          "aliases": [
+            "남겨진신탁"
+          ],
+          "icon": "icons/egogift_9257.png"
+        }
+      ],
+      "pack_image": "pack_icons/거미집 _ 검지.png",
+      "floors_normal": [],
+      "floors_hard": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    {
+      "pack_id": "pack_5d7b7425",
+      "pack_name": "거미집 : 중지",
+      "aliases": [
+        "거미집:중지"
+      ],
+      "floors": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "gifts": [
+        {
+          "id": "gift_6231343c",
+          "name": "앙갚음 장부 : 번외",
+          "aliases": [
+            "앙갚음장부번외"
+          ],
+          "icon": "icons/egogift_9258.png"
+        }
+      ],
+      "pack_image": "pack_icons/거미집 _ 중지.png",
+      "floors_normal": [],
+      "floors_hard": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    {
+      "pack_id": "pack_9ae83daf",
+      "pack_name": "거미집 : 약지",
+      "aliases": [
+        "거미집:약지"
+      ],
+      "floors": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "gifts": [
+        {
+          "id": "gift_c1d4f6f2",
+          "name": "작품이 된 마에스트로 링",
+          "aliases": [
+            "작품이된마에스트로링"
+          ],
+          "icon": "icons/egogift_9259.png"
+        }
+      ],
+      "pack_image": "pack_icons/거미집 _ 약지.png",
       "floors_normal": [],
       "floors_hard": [
         11,
