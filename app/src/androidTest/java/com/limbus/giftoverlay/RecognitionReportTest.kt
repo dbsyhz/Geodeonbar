@@ -24,8 +24,8 @@ import java.io.File
  * ScreenAnalyzer 에 넣고 정답과 비교한다. 정답률이 낮아도 실패시키지 않는다.
  * 숫자를 재는 것이 목적이기 때문이다. 자료가 없거나 분석 중 예외가 나면 실패한다.
  *
- * 결과는 앱 외부 파일 폴더의 recognition-report/ 에 report.md, report.json 으로 남기고,
- * logcat 태그 GDB_REPORT 로도 찍는다.
+ * 결과는 앱 외부 파일 폴더의 recognition-report/report.json 에 남긴다. 워크플로가 장면을 여러
+ * 에뮬레이터에 나눠 돌리고, scripts/recognition_shards.py 가 모아 성적표를 만든다.
  *
  * 실행 인자(-e 이름 값):
  *  - cases: 돌릴 장면의 파일 이름 앞부분을 쉼표로. 예) "048,067,101". 비우면 전부.
@@ -243,126 +243,25 @@ class RecognitionReportTest {
             }
         }
 
-        val baseline = runCatching {
-            JSONObject(testAssets.open("testdata/speed_baseline.json").bufferedReader(Charsets.UTF_8).use { it.readText() })
-        }.getOrNull()
-        val md = buildReport(results, baseline, only)
+        // 성적표는 나눠 돌린 결과를 모아 scripts/recognition_shards.py 가 만든다.
         val json = JSONObject().apply {
             put("cases", JSONArray().apply {
                 results.forEach { r ->
                     put(JSONObject().apply {
                         put("file", r.file); put("kind", r.kind); put("device", r.device)
                         put("ms", r.millis); put("detail", r.detail)
+                        put("ocr", r.ocrCalls); put("one_read", r.oneRead ?: JSONObject.NULL)
                         put("checks", JSONObject(r.checks as Map<*, *>))
                     })
                 }
             })
         }
-        File(outDir, "report.md").writeText(md, Charsets.UTF_8)
         File(outDir, "report.json").writeText(json.toString(1), Charsets.UTF_8)
-        md.lines().forEach { Log.i(TAG, it) }
-        Log.i(TAG, "saved to ${outDir.absolutePath}")
-    }
-
-    private fun buildReport(results: List<CaseResult>, baseline: JSONObject?, subset: List<String>): String {
-        fun pct(ok: Int, n: Int) = if (n == 0) "-" else "${ok * 100 / n}% ($ok/$n)"
-        val sb = StringBuilder()
-        sb.appendLine("# 인식 성적표")
-        sb.appendLine()
-        if (subset.isNotEmpty()) {
-            sb.appendLine("> 일부 장면만 돌림: ${subset.joinToString(", ")}. 전체 정답률과 비교하지 말 것.")
-            sb.appendLine()
-        }
-        val allChecks = results.flatMap { it.checks.values }
-        sb.appendLine("- 장면 ${results.size}장, 검사 ${allChecks.size}개, 통과 ${pct(allChecks.count { it }, allChecks.size)}")
-        sb.appendLine("- 한 장 분석 시간: 평균 ${results.map { it.millis }.average().toLong()}ms, 최대 ${results.maxOf { it.millis }}ms")
-        sb.appendLine()
-        sb.appendLine("## 검사별")
-        sb.appendLine()
-        sb.appendLine("| 검사 | 전체 | 폰 | 폴드 |")
-        sb.appendLine("|---|---|---|---|")
-        val keys = results.flatMap { it.checks.keys }.distinct()
-        for (k in keys) {
-            fun row(dev: String?): String {
-                val v = results.filter { dev == null || it.device == dev }.mapNotNull { it.checks[k] }
-                return pct(v.count { it }, v.size)
-            }
-            sb.appendLine("| ${LABEL[k] ?: k} | ${row(null)} | ${row("phone")} | ${row("fold")} |")
-        }
-        sb.appendLine()
-        sb.appendLine("## 화면 종류별 (모든 검사 통과한 장면)")
-        sb.appendLine()
-        sb.appendLine("| 종류 | 통과 |")
-        sb.appendLine("|---|---|")
-        results.groupBy { it.kind }.toSortedMap().forEach { (k, v) ->
-            sb.appendLine("| $k | ${pct(v.count { r -> r.checks.values.all { it } }, v.size)} |")
-        }
-        sb.appendLine()
-        appendSpeed(sb, results, baseline)
-        sb.appendLine("## 틀린 장면")
-        sb.appendLine()
-        val fails = results.filter { r -> r.checks.values.any { !it } }
-        if (fails.isEmpty()) sb.appendLine("없음")
-        fails.forEach { sb.appendLine("- `${it.file}` ${it.detail}") }
-        return sb.toString()
-    }
-
-    /**
-     * 속도. 에뮬레이터(소프트웨어 렌더링, x86)의 시간은 휴대폰과 수십 배 달라 참고만 한다.
-     * 기기와 상관없는 지표 두 가지를 본다.
-     *  - 장면당 OCR 횟수: 휴대폰에서 시간의 대부분이 OCR 이다
-     *  - 획득을 한 번 읽기로 확정한 비율: 아니면 다음 프레임(0.2초+분석 시간)을 더 기다린다
-     * testdata/speed_baseline.json 이 있으면 그 값과 나란히 보인다.
-     */
-    private fun appendSpeed(sb: StringBuilder, results: List<CaseResult>, baseline: JSONObject?) {
-        val byKind = results.groupBy { it.kind }.toSortedMap()
-        val acq = results.filter { it.kind == "acquire" }
-        val acqOcr = if (acq.isEmpty()) 0.0 else acq.map { it.ocrCalls }.average()
-        val reads = acq.mapNotNull { it.oneRead }
-        val oneReadPct = if (reads.isEmpty()) 0 else reads.count { it } * 100 / reads.size
-        val base = baseline?.optJSONObject("kinds")
-        fun fmt(v: Double) = "%.1f".format(v)
-        fun vs(now: Double, key: String): String {
-            val b = base?.optJSONObject(key)?.optDouble("ocr", Double.NaN) ?: Double.NaN
-            return if (b.isNaN()) "" else " (기준 ${fmt(b)})"
-        }
-        sb.appendLine("## 속도")
-        sb.appendLine()
-        sb.appendLine("- 획득 팝업 장면당 OCR: 평균 ${fmt(acqOcr)}번${vs(acqOcr, "acquire")}, 최대 ${acq.maxOfOrNull { it.ocrCalls } ?: 0}번")
-        val baseOne = baseline?.optInt("one_read_pct", -1) ?: -1
-        sb.appendLine("- 획득을 한 번 읽기로 확정: ${reads.count { it }}/${reads.size} ($oneReadPct%)" +
-            if (baseOne >= 0) " (기준 $baseOne%)" else "")
-        sb.appendLine("- 에뮬레이터 시간(참고, 휴대폰 아님): 획득 장면 평균 ${acq.map { it.millis }.average().toLong()}ms")
-        sb.appendLine()
-        sb.appendLine("| 종류 | 장면 | OCR 평균 | 기준 | 에뮬레이터 ms |")
-        sb.appendLine("|---|---|---|---|---|")
-        val kindsJson = JSONObject()
-        byKind.forEach { (k, v) ->
-            val avg = v.map { it.ocrCalls }.average()
-            val b = base?.optJSONObject(k)?.optDouble("ocr", Double.NaN) ?: Double.NaN
-            sb.appendLine("| $k | ${v.size} | ${fmt(avg)} | ${if (b.isNaN()) "-" else fmt(b)} | ${v.map { it.millis }.average().toLong()} |")
-            kindsJson.put(k, JSONObject().put("ocr", (avg * 10).toLong() / 10.0).put("n", v.size))
-        }
-        sb.appendLine()
-        // 기준을 새로 잡을 때 이 줄을 testdata/speed_baseline.json 으로 옮긴다
-        sb.appendLine("SPEED_JSON " + JSONObject().put("kinds", kindsJson).put("one_read_pct", oneReadPct).toString())
-        sb.appendLine()
+        val all = results.flatMap { it.checks.values }
+        Log.i(TAG, "장면 ${results.size}장, 검사 ${all.size}개 중 ${all.count { it }}개 통과")
     }
 
     companion object {
         private const val TAG = "GDB_REPORT"
-        private val LABEL = mapOf(
-            "screen" to "화면 판정",
-            "screen_not" to "엉뚱한 화면 아님",
-            "floor" to "층",
-            "pack" to "현재 팩",
-            "packs" to "팩 선택 칸",
-            "acquire" to "획득 기프트 맞힘",
-            "acquire_exact" to "획득 이름 똑같이 읽음",
-            "acquire_none" to "획득 아닌데 안 잡음",
-            "acquire_extra" to "엉뚱한 기프트 안 섞임",
-            "owned_include" to "보유 목록에서 찾음",
-            "owned_exclude" to "보유 목록 오대조 없음"
-        )
     }
 }
