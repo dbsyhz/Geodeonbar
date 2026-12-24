@@ -1,6 +1,7 @@
 package com.limbus.giftoverlay
 
 import com.limbus.giftoverlay.records.KeywordMark
+import com.limbus.giftoverlay.records.TierMark
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
@@ -203,6 +204,7 @@ internal fun RouteWizardActivity.createObserveCell(gift: ObservationGift, gen: I
 
     attachFlameWithIdentityFrame(frame)
     KeywordMark.attach(frame, packRepository.keywordOf(gift.asGiftData()))
+    TierMark.attach(frame, packRepository.tierOf(gift.asGiftData()))
     frame.setOnClickListener { toggleObserved(gift.id, refs) }
 
     loadObserveIcon(gift) { bmp ->
@@ -309,6 +311,7 @@ internal fun RouteWizardActivity.renderObservedStrip() {
         cell.addView(iv)
         attachFlameWithIdentityFrame(cell)
         KeywordMark.attach(cell, packRepository.keywordOf(gift.asGiftData()))
+        TierMark.attach(cell, packRepository.tierOf(gift.asGiftData()))
         cell.setOnClickListener { toggleObserved(id, null) }
         loadObserveIcon(gift) { bmp ->
             if (gen == renderGeneration && currentStep == STEP_OBSERVE) {

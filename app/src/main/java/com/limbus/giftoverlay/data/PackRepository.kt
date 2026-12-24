@@ -105,7 +105,9 @@ class PackRepository(private val context: Context) {
         val version: Int = 0,
         val names: Map<String, String> = emptyMap(),
         /** 게임 번호 → 키워드(화상·출혈 …). '공통' 은 없다. 예전 파일에는 이 칸이 없다. */
-        val keywords: Map<String, String>? = null
+        val keywords: Map<String, String>? = null,
+        /** 게임 번호 → 등급("1"~"5", "EX"). 예전 파일에는 이 칸이 없다. */
+        val tiers: Map<String, String>? = null
     )
 
     /** 이름(정규화) → 게임 번호. 테마팩 기프트는 id 가 옛 번호라 이름으로 게임 번호를 찾는다. */
@@ -220,15 +222,20 @@ class PackRepository(private val context: Context) {
      * 기프트의 키워드(화상·출혈·진동·파열·침잠·호흡·충전·참격·관통·타격). 공통이거나
      * 모르면 null. id 가 'g<게임 번호>' 나 게임 번호면 그대로, 테마팩 기프트면 이름으로 찾는다.
      */
-    fun keywordOf(gift: GiftData): String? {
+    fun keywordOf(gift: GiftData): String? = lookupByGameId(gift, giftNames.keywords)
+
+    /** 기프트의 등급("1"~"5", "EX"). 모르면 null. */
+    fun tierOf(gift: GiftData): String? = lookupByGameId(gift, giftNames.tiers)
+
+    private fun lookupByGameId(gift: GiftData, table: Map<String, String>?): String? {
+        if (table == null) return null
         val names = giftNames
-        val keywords = names.keywords ?: return null
         val raw = gift.id.removePrefix(COMMON_GIFT_PREFIX)
-        if (raw.isNotEmpty() && raw.all { it.isDigit() }) keywords[raw]?.let { return it }
+        if (raw.isNotEmpty() && raw.all { it.isDigit() }) table[raw]?.let { return it }
         val byName = gameIdByName?.takeIf { it.first === names }?.second
             ?: names.names.entries.associate { (id, n) -> NameMatcher.normalize(n) to id }
                 .also { gameIdByName = names to it }
-        return byName[NameMatcher.normalize(gift.name)]?.let { keywords[it] }
+        return byName[NameMatcher.normalize(gift.name)]?.let { table[it] }
     }
 
     /** 기록에 적힌 id 로 기프트를 찾는다. 테마팩 기프트, 아니면 'g<게임 id>'. */

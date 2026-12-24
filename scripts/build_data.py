@@ -149,7 +149,10 @@ def build_all() -> dict[str, str]:
     # 키워드: 기프트 틀 오른쪽 아래 마크용. '공통' 은 마크가 없으니 뺀다.
     names_json = {"version": 0, "names": {gid: gifts[gid]["name"] for gid in sorted(gifts, key=int)},
                   "keywords": {gid: gifts[gid]["keyword"] for gid in sorted(gifts, key=int)
-                               if gifts[gid].get("keyword") and gifts[gid]["keyword"] != "공통"}}
+                               if gifts[gid].get("keyword") and gifts[gid]["keyword"] != "공통"},
+                  # 등급: 기프트 틀 왼쪽 위 숫자용. 글자로 적는다("1"~"5", "EX").
+                  "tiers": {gid: str(gifts[gid]["tier"]) for gid in sorted(gifts, key=int)
+                            if gifts[gid].get("tier") is not None}}
     registry = {"order": pack_ids}
     return {
         "packs.json": json.dumps(packs_json, ensure_ascii=False, indent=2),

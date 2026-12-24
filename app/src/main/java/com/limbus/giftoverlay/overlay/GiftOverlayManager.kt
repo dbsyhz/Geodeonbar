@@ -1,6 +1,7 @@
 package com.limbus.giftoverlay.overlay
 
 import com.limbus.giftoverlay.records.KeywordMark
+import com.limbus.giftoverlay.records.TierMark
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
@@ -531,6 +532,7 @@ class GiftOverlayManager(
 
             // 키워드 마크(오른쪽 아래). 공통 기프트는 붙지 않는다.
             KeywordMark.attach(cell, repository.keywordOf(gift))
+            TierMark.attach(cell, repository.tierOf(gift))
 
             val bmp = repository.loadGiftIcon(gift)
             if (bmp != null) {

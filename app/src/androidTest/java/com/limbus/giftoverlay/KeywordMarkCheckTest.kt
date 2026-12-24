@@ -14,6 +14,7 @@ import com.limbus.giftoverlay.data.PackRepository
 import com.limbus.giftoverlay.records.ChamferFillDrawable
 import com.limbus.giftoverlay.records.IdentityFrameDrawable
 import com.limbus.giftoverlay.records.KeywordMark
+import com.limbus.giftoverlay.records.TierMark
 import com.limbus.giftoverlay.util.LimbusButtonEffects
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,8 +40,9 @@ class KeywordMarkCheckTest {
         val withKw = gifts.count { repo.keywordOf(it) != null }
         report("## 키워드 마크 점검")
         report("- 테마팩 기프트 ${gifts.size}개 중 키워드 찾음 $withKw")
+        report("- 등급 찾음 ${gifts.count { repo.tierOf(it) != null }}, 분포 ${gifts.groupingBy { repo.tierOf(it) }.eachCount()}")
         val sample = gifts.first { repo.keywordOf(it) != null }
-        report("- 표본: ${sample.name} → ${repo.keywordOf(sample)}")
+        report("- 표본: ${sample.name} → ${repo.keywordOf(sample)} ${repo.tierOf(sample)}등급")
 
         val density = ctx.resources.displayMetrics.density
         val size = (54 * density).toInt()
@@ -55,6 +57,7 @@ class KeywordMarkCheckTest {
             val frame = IdentityFrameDrawable(density, fillCorners = false)
             wiz.foreground = wiz.foreground?.let { LayerDrawable(arrayOf(it, frame)) } ?: frame
             KeywordMark.attach(wiz, repo.keywordOf(sample))
+            TierMark.attach(wiz, repo.tierOf(sample))
             measureAndCheck("루트 만들기 칸", wiz, size, outDir)
 
             // 기록 칸
@@ -63,6 +66,7 @@ class KeywordMarkCheckTest {
                 foreground = IdentityFrameDrawable(density, fillCorners = false)
             }
             KeywordMark.attach(rec, repo.keywordOf(sample))
+            TierMark.attach(rec, repo.tierOf(sample))
             measureAndCheck("기록 칸", rec, size, outDir)
         }
     }
@@ -80,6 +84,12 @@ class KeywordMarkCheckTest {
             val r = Color.red(c); val g = Color.green(c); val b = Color.blue(c)
             if (maxOf(r, g, b) - minOf(r, g, b) > 60) colored++
         }
+        var tierPx = 0
+        for (y in 0 until size / 2) for (x in 0 until size / 2) {
+            val c = bmp.getPixel(x, y)
+            if (Color.red(c) > 200 && Color.green(c) > 130 && Color.blue(c) < 90) tierPx++
+        }
+        report("- $label: 왼쪽 위 등급 숫자 픽셀 $tierPx")
         report("- $label: 오른쪽 아래 색 픽셀 $colored, foreground=${v.foreground?.javaClass?.simpleName}")
         File(outDir, "kw_${label.replace(' ', '_')}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
