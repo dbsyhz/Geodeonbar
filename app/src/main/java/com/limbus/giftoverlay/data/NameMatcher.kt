@@ -92,7 +92,13 @@ object NameMatcher {
                     // 끝에 딴 글자가 붙어 읽히면('넘처흐른람식력') 통째로 비교해서는 멀다.
                     // 이름 길이만큼 잘라 가장 가까운 자리와도 비교한다.
                     val dist = minOf(levenshtein(line, cand), windowDistance(line, cand))
-                    val maxAllowed = if (cand.length <= 4) 1 else 2
+                    val maxAllowed = when {
+                        // 아주 드물게 나오는 팩('뽕.황' 0.02%)이라, 두 글자 잡음을 비슷하다고
+                        // 받으면 진짜보다 가짜가 훨씬 많다. 짧은 이름은 그대로 읽어야 한다.
+                        pack.hidden && cand.length <= 4 -> 0
+                        cand.length <= 4 -> 1
+                        else -> 2
+                    }
                     if (dist <= maxAllowed && dist < bestScore) {
                         bestScore = dist
                         bestFuzzyPack = pack

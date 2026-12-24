@@ -387,7 +387,7 @@ class RouteWizardActivity : AppCompatActivity() {
     }
 
     internal fun getAvailablePacksForCurrentStep(): List<PackData> {
-        val all = packRepository.getAllPacks()
+        val all = packRepository.getAllPacks().filterNot { it.hidden }
         return when {
             currentStep <= earlyLast() -> {
                 val excluded = (1 until currentStep).mapNotNull { earlyPlans[it]?.packId }.toSet()

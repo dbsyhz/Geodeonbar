@@ -19,7 +19,9 @@ data class PackData(
     @SerializedName("floors_normal") private val floorsNormalRaw: List<Int>? = null,
     @SerializedName("floors_hard") private val floorsHardRaw: List<Int>? = null,
     @SerializedName("gifts") val gifts: List<GiftData> = emptyList(),
-    @SerializedName("pack_image") val packImage: String? = null
+    @SerializedName("pack_image") val packImage: String? = null,
+    /** 히든 팩. 미리 고를 수 없으니 루트 프리셋 목록에만 안 나온다. 인식·기록은 똑같이 한다. */
+    @SerializedName("hidden") val hidden: Boolean = false
 ) {
     val floorsNormal: List<Int> get() = floorsNormalRaw ?: emptyList()
     val floorsHard: List<Int> get() = floorsHardRaw ?: emptyList()

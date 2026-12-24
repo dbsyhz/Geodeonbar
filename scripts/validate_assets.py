@@ -89,6 +89,8 @@ def check_packs():
         for key in ("floors", "floors_normal", "floors_hard"):
             if key in p and not is_int_list(p[key]):
                 fail(f"{where}: {key} 가 숫자 목록이 아닙니다")
+        if not isinstance(p.get("hidden", False), bool):
+            fail(f"{where}: hidden 이 true/false 가 아닙니다")
         if not isinstance(p.get("gifts", []), list):
             fail(f"{where}: gifts 가 목록이 아닙니다")
             continue

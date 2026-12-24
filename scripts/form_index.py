@@ -59,6 +59,7 @@ def main(out: Path):
     pack_rows = [{
         "n": p["pack_name"], "id": p["pack_id"], "fn": p["floors_normal"], "fh": p["floors_hard"],
         "g": [by_id[x]["name"] for x in p["gifts"]], "c": chap["by_pack"].get(p["pack_name"], "기타"),
+        **({"h": True} if p.get("hidden") else {}),
     } for p in packs]
     (out / "giftindex.json").write_text(json.dumps({
         "cols": COLS, "rows": rows, "season": obs["season"], "chapters": chap["order"],

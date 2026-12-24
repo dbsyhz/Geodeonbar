@@ -44,6 +44,23 @@ class NameMatcherTest {
         assertEquals("시간살인시간 BokGak", p?.packName)
     }
 
+    @Test fun hiddenPackIsRecognizedButOnlyWhenReadExactly() {
+        val withHidden = Gson().fromJson(
+            """{"packs":[{"pack_id":"pack_h","pack_name":"뽕.황","floors":[3,4,5,6,7,8,9,10],"hidden":true}]}""",
+            PackConfig::class.java
+        ).packs.let { packs.filter { p -> p.packName != "뽕.황" } + it }
+        val hidden = withHidden.last()
+        assertTrue(hidden.hidden)
+        assertEquals("뽕.황", NameMatcher.matchPack(withHidden, "3층 탐사 중\n뽕.황", floor = 3)?.packName)
+        assertEquals("뽕.황", NameMatcher.matchPack(withHidden, "8층 탐사 중\n뽕 황", floor = 8)?.packName)
+        // 두 글자 잡음을 비슷하다고 받지 않는다
+        for (noise in listOf("상황", "당황", "황금", "뽕나", "공황")) {
+            assertTrue(noise, NameMatcher.matchPack(withHidden, "3층 탐사 중\n$noise", floor = 3)?.packName != "뽕.황")
+        }
+        // 히든 표시가 없는 팩은 false 로 읽힌다(예전 packs.json 도 마찬가지)
+        assertTrue(packs.filter { it.packName != "뽕.황" }.none { it.hidden })
+    }
+
     @Test fun nonsenseMatchesNothing() {
         assertNull(NameMatcher.matchGift(packs, "가나다라마바사아자차카타파하"))
         assertNull(NameMatcher.matchGift(packs, "a"))

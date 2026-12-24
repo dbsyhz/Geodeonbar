@@ -14,6 +14,7 @@
    팩에 들어가는 기프트에는 pack_key(gift_ + sha1(이름) 앞 8자리)와 별칭을 붙인다(있으면 그대로).
    올린 아이콘은 긴 변 128px PNG 로 icons/<이름>.png(팩 기프트) 또는 icons/egogift_<번호>.png.
 2. 팩: 새 팩은 data/packs.json 맨 끝에 붙이고 팩 그림을 높이 360px 로 맞춰 pack_icons/ 에 둔다.
+   폼에서 '히든' 을 체크했으면 "hidden": true 를 적는다(앱의 루트 프리셋 목록에만 안 나온다).
    이미 있는 팩이면 기프트 번호만 더한다. 장을 골랐으면 PackChapters.kt 표에도 넣는다(릴리스 필요).
 3. 관측: 관측창에 띄울 기프트는 observation.json 의 gifts 와 키워드 묶음에 더한다. 시즌도 바꾼다.
 4. 마지막에 scripts/build_data.py 를 돌린다. 모순이 있으면 거기서 멈춘다.
@@ -170,9 +171,13 @@ def apply(sub: dict, assets: Path | None, saigo: Path | None, dry: bool) -> list
             "floors_hard": sorted(set(pack.get("floors_hard", []))),
             "pack_image": img, "gifts": [],
         }
+        if pack.get("hidden"):
+            target["hidden"] = True
         packs.append(target)
-        log.append(f"새 팩: {name} ({target['pack_id']}) 일반 {target['floors_normal']} 하드 {target['floors_hard']}")
-        if pack.get("chapter") and pack["chapter"] != "기타":
+        log.append(f"새 팩: {name} ({target['pack_id']}) 일반 {target['floors_normal']} 하드 {target['floors_hard']}"
+                   + (" · 히든(루트 프리셋에 안 나옴)" if pack.get("hidden") else ""))
+        # 장은 루트 프리셋 목록에서만 쓴다
+        if not pack.get("hidden") and pack.get("chapter") and pack["chapter"] != "기타":
             add_chapter(name, pack["chapter"], log, dry)
     elif pack and pack.get("mode") == "existing":
         target = next((p for p in packs if p["pack_name"] == pack["pack_name"]), None)

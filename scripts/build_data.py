@@ -114,6 +114,8 @@ def build_all() -> dict[str, str]:
             "pack_image": p["pack_image"],
             "floors_normal": p["floors_normal"],
             "floors_hard": p["floors_hard"],
+            # 히든 팩: 앱의 루트 프리셋 목록에만 안 나온다. 히든일 때만 적는다.
+            **({"hidden": True} if p.get("hidden") else {}),
         })
     pack_ids = [p["pack_id"] for p in out_packs]
     if len(set(pack_ids)) != len(pack_ids):
