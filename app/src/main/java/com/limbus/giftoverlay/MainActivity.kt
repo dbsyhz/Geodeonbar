@@ -516,8 +516,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun checkGitHubAutoUpdate() {
         uiScope.launch {
-            val res = withContext(Dispatchers.IO) { runCatching { repository.syncFromGitHub() }.getOrNull() } ?: return@launch
-            if (res.updated) {
+            val res = withContext(Dispatchers.IO) { runCatching { repository.syncFromGitHub() }.getOrNull() }
+            if (res?.updated == true) {
                 runCatching {
                     startService(
                         Intent(this@MainActivity, OverlayCaptureService::class.java)
@@ -526,6 +526,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 binding.tvStatus.text = "데이터 업데이트 완료 (v${res.version})"
             }
+            withContext(Dispatchers.IO) { runCatching { repository.downloadCommonGiftIcons() } }
         }
     }
 

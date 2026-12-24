@@ -352,6 +352,35 @@ class PackRepository(private val context: Context) {
         return SyncResult(false, config.version, config.packs.size, 0)
     }
 
+    /**
+     * 기기에 없는 통상 기프트 아이콘을 받는다(전부 해서 5MB 안팎, 받은 것은 다시 안 받는다).
+     * 획득 팝업 그림을 아이콘과 겹쳐 확인하는데, 아이콘이 없으면 그 확인을 못 해서
+     * 이름이 짧은 통상 기프트를 놓친다. 오래 걸릴 수 있어 [syncFromGitHub] 와 따로 부른다.
+     */
+    fun downloadCommonGiftIcons(): Int {
+        val bundled = runCatching {
+            context.assets.list("LimbusOverlay/icons")?.toSet().orEmpty()
+        }.getOrDefault(emptySet())
+        val base = GitHubClient.RAW_BASES.first()
+        var downloaded = 0
+        var consecutiveMiss = 0
+        for (gift in allGiftsForNameMatch()) {
+            if (!gift.id.startsWith(COMMON_GIFT_PREFIX)) continue
+            val rel = gift.icon.orEmpty()
+            val localFile = safeDataFile(rel) ?: continue
+            if (localFile.exists() || localFile.name in bundled) continue
+            if (GitHubClient.downloadBinary("$base/icons/${localFile.name}", localFile)) {
+                downloaded++
+                consecutiveMiss = 0
+            } else if (++consecutiveMiss >= 5) {
+                break   // 인터넷이 끊겼다. 다음에 앱을 켤 때 이어서 받는다.
+            }
+        }
+        // 전에 못 받아 포기해 둔 것도 이제 있을 수 있다.
+        if (downloaded > 0) failedGiftRemote.clear()
+        return downloaded
+    }
+
     /** GitHub Releases 최신 태그가 지금 버전보다 높으면 업데이트 정보를 돌려준다. */
     fun checkLatestRelease(currentVersionName: String): ReleaseInfo? =
         GitHubClient.checkLatestRelease(currentVersionName)
