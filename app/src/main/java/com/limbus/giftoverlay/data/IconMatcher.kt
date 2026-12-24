@@ -2,12 +2,14 @@ package com.limbus.giftoverlay.data
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Rect
 import com.limbus.giftoverlay.model.Difficulty
 import com.limbus.giftoverlay.model.GiftData
 import com.limbus.giftoverlay.model.PackData
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
@@ -28,6 +30,10 @@ class IconMatcher(
         private const val FEATURE_CACHE_MAGIC = 0x47444246 // "GDBF"
         private const val FEATURE_SPATIAL_LEN = 64 * 3
         private const val FEATURE_HIST_LEN = 64
+
+        /** 겹쳐 보기: 아이콘을 줄이는 크기와 상하좌우로 흔들어 보는 폭(줄인 픽셀) */
+        private const val ART_SIZE = 48
+        private const val ART_JITTER = 2
     }
 
     private class IconFeature(val spatial: FloatArray, val hist: FloatArray)
@@ -85,6 +91,89 @@ class IconMatcher(
             return null
         }
         return matchGiftByIcon(slotBitmap, all, 0.72f, 0.05f)
+    }
+
+    /**
+     * 획득 팝업의 그림이 [icon] 과 같은 그림인지. 1 이면 똑같다.
+     *
+     * [art] 는 아이콘이 그려지는 정사각형이다. 거기에 아이콘 파일을 그대로 겹쳐, 아이콘이
+     * 불투명한 곳의 색만 견준다. 테두리·등급 막대·속성 마크·배경이 끼지 않아 [match] 의 8x8
+     * 특징보다 훨씬 잘 갈린다(팝업 160여 장: 맞는 기프트 중앙값 0.96, 틀린 조합 8만여 개 중
+     * 0.85 를 넘은 것은 잔영끼리와 시계끼리뿐). 어느 기프트인지 고르는 데가 아니라 이름으로
+     * 고른 하나가 맞는지 보는 데만 쓴다.
+     */
+    fun popupArtScore(frame: Bitmap, art: Rect, icon: Bitmap): Float {
+        val n = ART_SIZE
+        val big = n + 2 * ART_JITTER
+        // 아이콘 파일은 여백이 잘려 있다. 긴 변에 맞춰 가운데 놓는다.
+        val side = maxOf(icon.width, icon.height)
+        val iconPx = boxDown(icon, -(side - icon.width) / 2f, -(side - icon.height) / 2f, side.toFloat(), n)
+        val padX = art.width() * ART_JITTER.toFloat() / n
+        val padY = art.height() * ART_JITTER.toFloat() / n
+        val framePx = boxDown(frame, art.left - padX, art.top - padY, maxOf(art.width() + 2 * padX, art.height() + 2 * padY), big)
+
+        val idx = (0 until n * n).filter { iconPx[it * 4 + 3] > 200f }.toIntArray()
+        if (idx.size < n) return 0f
+        val a = FloatArray(idx.size * 3) { iconPx[idx[it / 3] * 4 + it % 3] }
+        if (!normalize(a)) return 0f
+        val b = FloatArray(a.size)
+        var best = 0f
+        for (dy in 0..2 * ART_JITTER) for (dx in 0..2 * ART_JITTER) {
+            for (k in idx.indices) {
+                val at = ((idx[k] / n + dy) * big + idx[k] % n + dx) * 4
+                for (c in 0..2) b[k * 3 + c] = framePx[at + c]
+            }
+            if (!normalize(b)) continue
+            var dot = 0f
+            for (i in a.indices) dot += a[i] * b[i]
+            if (dot > best) best = dot
+        }
+        return best
+    }
+
+    /** 평균을 빼고 길이를 1 로 맞춘다. 한 색뿐이면 false. */
+    private fun normalize(v: FloatArray): Boolean {
+        var sum = 0.0
+        for (x in v) sum += x
+        val mean = (sum / v.size).toFloat()
+        var sq = 0.0
+        for (i in v.indices) { v[i] -= mean; sq += v[i] * v[i] }
+        val norm = sqrt(sq).toFloat()
+        if (norm < 1f) return false
+        for (i in v.indices) v[i] /= norm
+        return true
+    }
+
+    /**
+     * [src] 의 정사각형(left, top, side)을 n x n 칸으로 나눠 칸마다 평균 낸 r,g,b,a(0~255).
+     * 색은 투명도로 가중한다. 그림 밖은 투명으로 본다.
+     */
+    private fun boxDown(src: Bitmap, left: Float, top: Float, side: Float, n: Int): FloatArray {
+        val x0 = left.toInt().coerceIn(0, src.width - 1)
+        val y0 = top.toInt().coerceIn(0, src.height - 1)
+        val x1 = (left + side).toInt().coerceIn(x0 + 1, src.width)
+        val y1 = (top + side).toInt().coerceIn(y0 + 1, src.height)
+        val w = x1 - x0
+        val px = IntArray(w * (y1 - y0))
+        src.getPixels(px, 0, w, x0, y0, w, y1 - y0)
+        val out = FloatArray(n * n * 4)
+        val cell = side / n
+        for (gy in 0 until n) for (gx in 0 until n) {
+            val fx0 = (left + gx * cell).roundToInt()
+            val fy0 = (top + gy * cell).roundToInt()
+            val fx1 = maxOf(fx0 + 1, (left + (gx + 1) * cell).roundToInt())
+            val fy1 = maxOf(fy0 + 1, (top + (gy + 1) * cell).roundToInt())
+            var r = 0f; var g = 0f; var b = 0f; var a = 0f
+            for (y in maxOf(fy0, y0) until minOf(fy1, y1)) for (x in maxOf(fx0, x0) until minOf(fx1, x1)) {
+                val p = px[(y - y0) * w + x - x0]
+                val al = Color.alpha(p).toFloat()
+                r += Color.red(p) * al; g += Color.green(p) * al; b += Color.blue(p) * al; a += al
+            }
+            val o = (gy * n + gx) * 4
+            if (a > 0f) { out[o] = r / a; out[o + 1] = g / a; out[o + 2] = b / a }
+            out[o + 3] = a / ((fx1 - fx0) * (fy1 - fy0))
+        }
+        return out
     }
 
     /**

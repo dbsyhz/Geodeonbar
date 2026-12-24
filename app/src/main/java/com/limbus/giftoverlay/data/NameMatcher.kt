@@ -177,6 +177,32 @@ object NameMatcher {
     }
 
     /**
+     * 이름과 똑같이 읽은 것이나 다름없는지. 획득 이름판은 이름 하나뿐이라, 다섯 글자 이상에서
+     * 한 글자의 자모 하나만 틀리고(닳→닮, 뷸→불, 톱→톰) 다른 모든 기프트 이름과는 세 글자
+     * 이상 다르면 다른 기프트를 잘못 읽은 것일 수 없다. 숫자·영문이 다르면 인정하지 않는다
+     * (제 1종/5종, 타입 E/L).
+     */
+    fun isNearExact(gift: GiftData, all: List<GiftData>, ocrText: String): Boolean {
+        val read = normalize(ocrText.replace("\n", ""))
+        if (read.length < 5) return false
+        if ((listOf(gift.name) + gift.aliases).none { oneJamoOff(normalize(it), read) }) return false
+        return all.none { g ->
+            g.id != gift.id && normalize(g.name) != normalize(gift.name) &&
+                (listOf(g.name) + g.aliases).any { levenshtein(normalize(it), read) < 3 }
+        }
+    }
+
+    /** 길이가 같고, 한 글자만 다르고, 그 글자도 초성·중성·종성 중 하나만 다른지 */
+    private fun oneJamoOff(a: String, b: String): Boolean {
+        if (a.length != b.length) return false
+        val at = a.indices.filter { a[it] != b[it] }.singleOrNull() ?: return false
+        val x = a[at].code - 0xAC00
+        val y = b[at].code - 0xAC00
+        if (x !in 0 until 11172 || y !in 0 until 11172) return false
+        return listOf(x / 588 != y / 588, x % 588 / 28 != y % 588 / 28, x % 28 != y % 28).count { it } == 1
+    }
+
+    /**
      * 엄격한 대조. 기호·공백을 뺀 글자가 이름(별칭)과 그대로 같으면 (기프트, true).
      * 아니면 다섯 글자 이상인 이름 중 한 글자만 다른 것이 딱 하나일 때 (기프트, false).
      * 여러 줄로 읽혔으면 줄을 이어 붙인 글자로 본다(이름판은 이름 하나뿐이다).

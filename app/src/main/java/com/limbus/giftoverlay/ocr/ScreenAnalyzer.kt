@@ -516,6 +516,22 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             fuzzy?.let { (id, n, fromAll) ->
                 foundIds.add(id)
                 via += (if (n == 0) "이름" else "이름(${n + 1}차)") + if (fromAll) "(전체)" else ""
+                // 상점에서 산 팝업은 한 장만 보이고 닫히곤 한다. 두 번째 장을 기다리면 놓치므로
+                // (12/24 진단: 닳고 닳은 숫돌 등 3개), 근거가 하나 더 있으면 이 한 장으로 확정한다.
+                val gift = repository.resolveGift(id)
+                val all = repository.allGiftsForNameMatch()
+                if (gift != null && plateTries.any { NameMatcher.isNearExact(gift, all, it) }) {
+                    exactIds.add(id)
+                    via += "·한 글자 차이 확정"
+                } else {
+                    // 짧거나 더 많이 틀린 이름은 팝업 그림까지 그 기프트일 때만.
+                    val score = runCatching { repository.popupArtScore(frame, rois.acquireIconArt, id) }.getOrNull()
+                    if (score != null && score >= POPUP_ART_MIN) {
+                        exactIds.add(id)
+                        via += "·그림 확정"
+                    }
+                    via += " 그림=" + (score?.let { "%.2f".format(it) } ?: "없음")
+                }
             }
             val plateText = plateTries.joinToString(" / ") { it.replace("\n", " ").trim() }
 
@@ -542,7 +558,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
                     exactGiftIds = exactIds,
                     debugSummary = "획득 감지: ${foundIds.size}개 ($via)" +
                         // 똑같이 못 읽은 것은 무엇으로 읽혔는지 남긴다(놓친 까닭을 로그로 알 수 있게)
-                        (if (exactIds.isEmpty()) " | 이름판='$plateText'" else "")
+                        (if (fuzzy != null) " | 이름판='$plateText'" else "")
                 )
             }
 
@@ -1660,6 +1676,12 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     private companion object {
         /** 획득 팝업 픽셀 판정(인식 성적표 124장 실측, acquirePopupPixels 참고) */
         const val POPUP_PLATE_MIN = 0.50f
+
+        /**
+         * 획득 팝업 그림이 이만큼 같아야 이름으로 고른 기프트가 맞다고 본다. 맞는 기프트는 대부분
+         * 0.9 를 넘고, 틀린 기프트가 넘는 것은 그림이 원래 닮은 잔영끼리와 시계끼리뿐이다.
+         */
+        const val POPUP_ART_MIN = 0.85f
 
         const val COMBAT_HOLD_SUMMARY = "전투 중 (OCR 쉼)"
         const val COMBAT_HOLD_MAX_MS = 5_000L

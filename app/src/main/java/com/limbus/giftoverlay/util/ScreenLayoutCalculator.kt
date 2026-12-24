@@ -355,6 +355,8 @@ object ScreenLayoutCalculator {
         val acquireNamePlate: Rect,
         /** 획득 팝업의 큰 기프트 아이콘. 이름이 읽히지 않을 때 직접 대조한다. */
         val acquireIcon: Rect,
+        /** 획득 팝업에서 아이콘 그림이 그려지는 정사각형. 아이콘 파일을 그대로 겹쳐 볼 때 쓴다. */
+        val acquireIconArt: Rect,
         val obsHeader: Rect,
         val obsSlots: List<Rect>,
         val giftListHeader: Rect,
@@ -559,6 +561,14 @@ object ScreenLayoutCalculator {
             h * 0.529f
         )
 
+        // 3-3) 타일 안에 아이콘 그림이 놓이는 자리. 팝업 160여 장에서 아이콘 파일을 겹쳐 재 보면
+        //      항상 같은 자리, 같은 크기(높이의 18.5%)다.
+        val artCx = cx - refW * 0.2193f
+        val acquireIconArt = clampRect(
+            artCx - h * 0.0925f, h * (0.388f - 0.0925f),
+            artCx + h * 0.0925f, h * (0.388f + 0.0925f)
+        )
+
         // 4) 시작 기프트 관측 화면 우측 패널 ('선택한 E.G.O 기프트' 및 3슬롯) - 우측 기준
         val rightAnchor = w - safeRight.toFloat()
         val obsHeader = clampRect(
@@ -634,6 +644,7 @@ object ScreenLayoutCalculator {
             acquireName = acquireName,
             acquireNamePlate = acquireNamePlate,
             acquireIcon = acquireIcon,
+            acquireIconArt = acquireIconArt,
             obsHeader = obsHeader,
             obsSlots = obsSlots,
             giftListHeader = giftListHeader,

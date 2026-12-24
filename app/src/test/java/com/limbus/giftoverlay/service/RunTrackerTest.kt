@@ -286,6 +286,28 @@ class RunTrackerTest {
         assertTrue(see(ScreenKind.OWNED_LIST, gifts = listOf("gift_b")).newGiftIds.isEmpty())
     }
 
+    @Test fun asksForQuickSecondLookOnlyWhileUnconfirmed() {
+        startRun()
+        see(ScreenKind.DUNGEON_MAP, floor = 3, pack = "pack_x")
+        assertFalse(tracker.awaitingSecondLook)
+        // 보유 목록에서 처음 본 기프트: 2초를 쉬지 말고 곧 다시 본다
+        see(ScreenKind.OWNED_LIST, gifts = listOf("gift_1"))
+        assertTrue(tracker.awaitingSecondLook)
+        see(ScreenKind.OWNED_LIST, gifts = listOf("gift_1"))
+        assertFalse(tracker.awaitingSecondLook)
+        // 이미 받은 것만 보이면 쉰다(보유 목록을 오래 열어 둬도 계속 읽지 않는다)
+        see(ScreenKind.OWNED_LIST, gifts = listOf("gift_1"))
+        assertFalse(tracker.awaitingSecondLook)
+        // 비슷하게만 읽은 획득 팝업도 마찬가지. 똑같이 읽었으면 바로 받으니 기다릴 것이 없다
+        see(ScreenKind.GIFT_ACQUIRE, gifts = listOf("gift_2"))
+        assertTrue(tracker.awaitingSecondLook)
+        see(ScreenKind.DUNGEON_MAP, floor = 3, pack = "pack_x")
+        assertFalse(tracker.awaitingSecondLook)
+        tracker.apply(ScreenKind.GIFT_ACQUIRE, listOf("gift_3"), null, null, plan, exactAcquired = listOf("gift_3"))
+        assertFalse(tracker.awaitingSecondLook)
+        assertTrue("gift_3" in tracker.state.acquiredGiftIds)
+    }
+
     @Test fun removeGiftUnchecks() {
         startRun()
         see(ScreenKind.GIFT_ACQUIRE, gifts = listOf("gift_1"))
