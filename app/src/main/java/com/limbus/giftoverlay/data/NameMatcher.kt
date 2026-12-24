@@ -66,7 +66,7 @@ object NameMatcher {
 
         var bestExactPack: PackData? = null
         var bestExactLen = 0
-        var bestFuzzyPack: PackData? = null
+        val fuzzy = mutableListOf<Triple<PackData, String, String>>()   // 가장 가까운 팩들(팩, 줄, 이름)
         var bestScore = Int.MAX_VALUE
 
         for (pack in packs) {
@@ -99,14 +99,43 @@ object NameMatcher {
                         cand.length <= 4 -> 1
                         else -> 2
                     }
-                    if (dist <= maxAllowed && dist < bestScore) {
-                        bestScore = dist
-                        bestFuzzyPack = pack
-                    }
+                    if (dist > maxAllowed || dist > bestScore) continue
+                    if (dist < bestScore) fuzzy.clear()
+                    bestScore = dist
+                    fuzzy += Triple(pack, line, cand)
                 }
             }
         }
-        return bestExactPack ?: bestFuzzyPack
+        return bestExactPack ?: closestPack(fuzzy)
+    }
+
+    /**
+     * 똑같이 비슷한 팩이 여럿이면 자모로 더 가까운 하나. 그래도 같으면 고르지 않는다.
+     * '거미집 : 엄지/검지/중지/약지' 는 한 글자만 달라 '거미집의지' 가 넷 모두와 한 글자
+     * 차이인데, 목록 순서로 먼저인 엄지를 골라 엉뚱한 팩이 됐다(12/25).
+     */
+    private fun closestPack(hits: List<Triple<PackData, String, String>>): PackData? {
+        val byPack = hits.groupBy { it.first.packId }
+        if (byPack.size <= 1) return hits.firstOrNull()?.first
+        val scored = byPack.values
+            .map { v -> v.first().first to v.minOf { jamoDistance(it.second, it.third) } }
+            .sortedBy { it.second }
+        return if (scored[0].second < scored[1].second) scored[0].first else null
+    }
+
+    /** 초성·중성·종성으로 풀어 잰 거리. 줄이 더 길면 이름 길이만큼 잘라 가장 가까운 자리로 잰다. */
+    private fun jamoDistance(line: String, name: String): Int {
+        fun split(s: String) = buildString {
+            for (c in s) {
+                val v = c.code - 0xAC00
+                if (v !in 0 until 11172) append(c).append('\u0000').append('\u0000')
+                else append('\u1100' + v / 588).append('\u1161' + v % 588 / 28).append('\u11A7' + v % 28)
+            }
+        }
+        val target = split(name)
+        val whole = levenshtein(split(line), target)
+        return if (line.length <= name.length) whole
+        else minOf(whole, line.windowed(name.length).minOf { levenshtein(split(it), target) })
     }
 
     /**

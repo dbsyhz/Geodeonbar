@@ -274,6 +274,9 @@ class OverlayCaptureService : Service() {
     /** 팩 추천 진단 줄을 남긴 마지막 층(층마다 한 번만) */
     private var lastPackPlanLogFloor: Int? = null
 
+    /** 못 읽은 카드가 있어 이미 남긴 팩 선택 화면(층 + 읽은 팩). 같은 화면을 거듭 남기지 않는다. */
+    private var savedPackMissKey = ""
+
     /** 다음 프레임에서 오버레이를 다시 그린다(기록에서 기프트를 뺐을 때). */
     @Volatile private var forceOverlayRefresh = false
 
@@ -848,7 +851,12 @@ class OverlayCaptureService : Service() {
         unknownStreak = if (quiet) unknownStreak + 1 else 0
 
         // 디버그판: 기프트 후보가 나온 프레임을 남긴다(틀린 체크의 장면을 그대로 보려고).
-        if (DiagnosticLog.enabled && result.newlyAcquiredGiftIds.isNotEmpty()) {
+        // 멈춘 팩 선택 화면에서 못 읽은 카드가 있으면 그 화면도 남긴다(어느 팩인지 보려고).
+        val packMissKey = if (frameStill && result.missedPackColumns > 0)
+            "${result.detectedFloor}:" + result.visiblePackSlots.map { it.packId }.sorted() else ""
+        val newPackMiss = packMissKey.isNotEmpty() && packMissKey != savedPackMissKey
+        if (newPackMiss) savedPackMissKey = packMissKey
+        if (DiagnosticLog.enabled && (result.newlyAcquiredGiftIds.isNotEmpty() || newPackMiss)) {
             // 원본 크기 그대로 남긴다. 줄인 그림은 이름판 글자가 뭉개져 오독을 재현할 수 없었다
             // (12/21 '평등'→'담요': 1280px 로는 '을' 한 글자만 읽힘).
             val small = runCatching { bitmap.copy(Bitmap.Config.ARGB_8888, false) }.getOrNull()
