@@ -15,8 +15,8 @@ android {
         minSdk = 29
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 35
-        versionCode = 17
-        versionName = "1.4.2"
+        versionCode = 18
+        versionName = "1.4.3"
     }
 
     val keystorePath = System.getenv("SIGNING_KEYSTORE_PATH")
