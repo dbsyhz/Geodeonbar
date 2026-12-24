@@ -14,8 +14,8 @@ import android.view.View
 import com.limbus.giftoverlay.R
 
 /**
- * 기프트 틀 왼쪽 위에 붙이는 등급 숫자(Ⅰ~Ⅴ). 게임 화면과 같은 자리다.
- * EX 등급은 그림이 없어 붙이지 않는다. 높이를 맞추고 폭은 숫자마다 다르다.
+ * 기프트 틀 왼쪽 위에 붙이는 등급 숫자(Ⅰ~Ⅴ, EX). 게임 화면과 같은 자리다.
+ * 높이를 맞추고 폭은 숫자마다 다르다.
  * 오른쪽 아래는 [KeywordMark], 오른쪽 위는 목표 별 자리라 겹치지 않는다.
  */
 object TierMark {
@@ -31,6 +31,7 @@ object TierMark {
         "3" to R.drawable.tier_3,
         "4" to R.drawable.tier_4,
         "5" to R.drawable.tier_5,
+        "EX" to R.drawable.tier_ex,
     )
 
     private val cache = HashMap<String, Bitmap>()
