@@ -1,6 +1,6 @@
 # OCR 입력 그림
 
-- 실행: https://github.com/dbsyhz/Geodeonbar/actions/runs/51611698260
+- 실행: https://github.com/dbsyhz/Geodeonbar/actions/runs/51611719728
 - 코드: ci/split-recognition @ 04264bd
 - 장면: 전부 · 범위: fail
 
