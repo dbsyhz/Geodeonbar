@@ -158,7 +158,7 @@ internal fun RouteWizardActivity.paintObserveTabs() {
 
 internal fun RouteWizardActivity.createObserveCell(gift: ObservationGift, gen: Int): View {
     val picked = gift.id in observedIds
-    // 테두리는 기록 화면의 인격 그림과 같은 모따기 금테. 고른 칸만 바닥을 칠한다.
+    // 테두리는 기록 화면의 인격 그림과 같은 모따기 금테. 바닥 색은 giftCellFill.
     val bg = ChamferFillDrawable(resources.displayMetrics.density)
     val frame = PortraitCardFrame(this, 1f).apply {
         layoutParams = LinearLayout.LayoutParams(
@@ -324,9 +324,13 @@ internal fun RouteWizardActivity.renderObservedStrip() {
     }
 }
 
-/** 기프트 칸 바닥. 고른 칸만 따뜻한 색을 깔고, 아니면 칠하지 않아 뒤 판 색이 비친다. */
+/**
+ * 기프트 칸 바닥. 검은 그림(녹슨 시계침, 벼락가지…)이 어두운 판에 묻혀 갈색을 깐다.
+ * 아이콘 전체를 재 보면 절반 넘게 묻히는 것이 232개에서 4개로 준다. 고른 칸은 더 밝은
+ * 황금빛이다. 빨강은 빨간 기프트가 묻혀서 쓰지 않는다.
+ */
 internal fun RouteWizardActivity.giftCellFill(picked: Boolean): Int =
-    if (picked) Color.parseColor("#66523912") else Color.TRANSPARENT
+    Color.parseColor(if (picked) "#966E2D" else "#4A3525")
 
 /**
  * 누르는 불꽃과 인격 그림 금테를 함께 씌운다. 불꽃 효과가 foreground 를

@@ -943,7 +943,7 @@ class RouteWizardActivity : AppCompatActivity() {
 
         for (gift in pack.gifts) {
             val isTarget = activeGiftSet.contains(gift.id)
-            // 테두리는 인격 그림 금테. 목표로 찍은 칸만 바닥을 칠하고 나머지는 띠 색이 비친다.
+            // 테두리는 인격 그림 금테. 바닥 색은 giftCellFill.
             val cellBg = ChamferFillDrawable(resources.displayMetrics.density, giftCellFill(isTarget))
             val cell = FrameLayout(this).apply {
                 layoutParams = LinearLayout.LayoutParams(size, size).apply {
