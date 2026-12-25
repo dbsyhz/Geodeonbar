@@ -21,7 +21,7 @@ SECONDS = {"none": 26, "pack_select": 20, "observe": 17, "reward": 11.5, "event_
 
 LABEL = {
     "screen": "화면 판정", "screen_not": "엉뚱한 화면 아님", "floor": "층", "pack": "현재 팩",
-    "packs": "팩 선택 칸", "acquire": "획득 기프트 맞힘", "acquire_exact": "획득 이름 똑같이 읽음",
+    "packs": "팩 선택 칸", "pack_missed": "다 읽은 팩 화면을 다시 안 읽음", "acquire": "획득 기프트 맞힘", "acquire_exact": "획득 이름 똑같이 읽음",
     "acquire_none": "획득 아닌데 안 잡음", "acquire_extra": "엉뚱한 기프트 안 섞임",
     "owned_include": "보유 목록에서 찾음", "owned_exclude": "보유 목록 오대조 없음",
 }
