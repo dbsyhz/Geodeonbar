@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "정답 파일. screen: 맞는 화면 종류 목록, screen_not: 나오면 안 되는 화면, acquire: 획득 팝업 기프트 이름(빈 문자열 = 아무것도 얻으면 안 됨), owned_include: 보유 목록에 반드시 있어야 할 기프트, ctx_*: 그 장면의 층·팩(앱 상태로 넣어 줌), in_dungeon: 던전 안 장면인지(기본 true). false 면 앱이 판 시작 전 상태로 분석한다",
+ "note": "정답 파일. screen: 맞는 화면 종류 목록, screen_not: 나오면 안 되는 화면, acquire: 획득 팝업 기프트 이름(빈 문자열 = 아무것도 얻으면 안 됨), owned_include: 보유 목록에 반드시 있어야 할 기프트, ctx_*: 그 장면의 층·팩(앱 상태로 넣어 줌), in_dungeon: 던전 안 장면인지(기본 true). false 면 앱이 판 시작 전 상태로 분석한다 pack_missed: 못 읽은 카드 칸 수.",
  "cases": [
   {
    "file": "000_shop_phone.jpg",
@@ -2619,6 +2619,84 @@
     "2호선 - 종착역"
    ],
    "note": "합성: 175 위에 거미집 네 팩을 게임 자료의 글씨색과 같은 글꼴로 그려 넣음. 실제 화면을 구하면 바꾼다"
+  },
+  {
+   "file": "177_other_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "other",
+   "screen": [
+    "GIFT_INFO"
+   ],
+   "acquire": "",
+   "note": "기프트 정보 창(휴대용 전지 소켓). 상점에서 정보만 봤는데 획득으로 기록됨"
+  },
+  {
+   "file": "178_other_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "other",
+   "screen": [
+    "GIFT_INFO"
+   ],
+   "acquire": "",
+   "note": "기프트 정보 창(찢어진 피주머니). 팩 선택 화면에서 정보만 봤는데 획득으로 기록됨"
+  },
+  {
+   "file": "179_other_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "other",
+   "screen": [
+    "GIFT_INFO"
+   ],
+   "acquire": "",
+   "note": "기프트 정보 창(왕의 잔재). 팩 선택 화면(12/25 16:44)"
+  },
+  {
+   "file": "180_other_phone.jpg",
+   "device": "phone",
+   "size": [
+    1280,
+    590
+   ],
+   "kind": "other",
+   "screen": [
+    "GIFT_INFO"
+   ],
+   "acquire": "",
+   "note": "기프트 정보 창(게걸스러운 망치). 작은 화면(1280 폭)"
+  },
+  {
+   "file": "181_pack_select_phone.jpg",
+   "device": "phone",
+   "size": [
+    2340,
+    1080
+   ],
+   "kind": "pack_select",
+   "screen": [
+    "PACK_SELECT"
+   ],
+   "floor": 14,
+   "packs": [
+    "1호선 : 광기",
+    "아름다운 목소리",
+    "즉결처형의 시간",
+    "2호선 - 종착역",
+    "4호선 - 제 4 구간"
+   ],
+   "pack_missed": 0,
+   "note": "다섯 장을 다 읽고도 '드래그' 글자 때문에 두 칸이 비었다고 봄(12/25 16:44)"
   }
  ]
 }
