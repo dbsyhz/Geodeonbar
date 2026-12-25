@@ -392,7 +392,7 @@ class RunTracker(
             // (이벤트·선택지·전투·로딩)은 가시성을 건드리지 않는다. 입장 패널에서 끄면
             // 맵 → 입장 → 상점에서 상점 인식이 한 번 실패할 때 영영 안 돌아왔다.
             ScreenKind.NODE_ENTER, ScreenKind.EVENT_SCENE, ScreenKind.COMBAT, ScreenKind.LOADING,
-            ScreenKind.GIFT_ACQUIRE, ScreenKind.OWNED_LIST -> unknownStreak = 0
+            ScreenKind.GIFT_ACQUIRE, ScreenKind.GIFT_INFO, ScreenKind.OWNED_LIST -> unknownStreak = 0
             ScreenKind.UNKNOWN -> {
                 unknownStreak++
                 if (unknownStreak >= UNKNOWN_HIDE_STREAK) overlayAllowed = false

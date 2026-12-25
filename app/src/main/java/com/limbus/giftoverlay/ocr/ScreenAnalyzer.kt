@@ -50,6 +50,8 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         START_OBSERVE,
         /** 기프트 획득 팝업 → 가시성은 유지하고 획득만 반영 */
         GIFT_ACQUIRE,
+        /** 'E.G.O 기프트 정보' 창(기프트를 눌러 설명만 본 것) → 가시성 유지, 획득 아님 */
+        GIFT_INFO,
         /** 보유 기프트 목록 모달 → 가시성 유지, 일괄 동기화 */
         OWNED_LIST,
         /** 전투 승리·패배·우수 사원 → 새 판 자동 초기화 */
@@ -391,6 +393,12 @@ class ScreenAnalyzer(private val repository: PackRepository) {
             )
         }
         val pixelLooksPopup = popupPx.titleBrown >= POPUP_TITLE_BROWN_MIN && popupPx.plateFrac >= POPUP_PLATE_MIN
+        // 기프트를 눌러 설명만 보는 'E.G.O 기프트 정보' 창은 획득 팝업과 틀·이름판이 똑같고
+        // 제목만 다르다. 멈춘 화면은 제목을 안 읽어서, 정보만 본 기프트가 획득으로 들어갔다
+        // (12월 진단: 정보 창 10장에서 안 얻은 기프트 5개가 기록에 남음).
+        if (pixelLooksPopup && isGiftInfoTitle(frame, rois.acquireTitle)) {
+            return DetectionResult(screen = ScreenKind.GIFT_INFO, debugSummary = "기프트 정보 창")
+        }
         // 전투 중이면 OCR 없이 넘어간다. 팝업 기미가 조금이라도 있으면 그냥 끝까지 본다.
         if (!pixelLooksPopup && popupPx.plateFrac < POPUP_PLATE_PARTIAL_MIN && combatHoldMatches(frame)) {
             return DetectionResult(screen = ScreenKind.COMBAT, debugSummary = COMBAT_HOLD_SUMMARY)
@@ -1063,6 +1071,34 @@ class ScreenAnalyzer(private val repository: PackRepository) {
     }
 
     /**
+     * 제목 띠의 글자가 'E.G.O 기프트 정보' 인지. 글자가 차지하는 폭으로 가른다(OCR 없음).
+     * 제목 칸 폭 대비 실측: 정보 창 10장 모두 0.50, 획득 팝업 1,170여 장은 글자가 아직 다
+     * 안 나온 프레임까지 0.72 이상. 둘 다 가운데 정렬이다.
+     */
+    private fun isGiftInfoTitle(frame: Bitmap, title: Rect): Boolean {
+        val w = title.width()
+        // 띠 위아래 테두리를 뺀 글자 줄만
+        val top = title.top + (title.height() * 0.37f).toInt()
+        val bottom = title.top + (title.height() * 0.81f).toInt()
+        if (w < 40 || bottom <= top) return false
+        val bright = IntArray(w)
+        val row = IntArray(w)
+        for (y in top until bottom) {
+            frame.getPixels(row, 0, w, title.left, y, w, 1)
+            for (x in 0 until w) {
+                val c = row[x]
+                if (minOf(Color.red(c), Color.green(c), Color.blue(c)) > 120) bright[x]++
+            }
+        }
+        val first = bright.indexOfFirst { it >= 2 }
+        if (first < 0) return false
+        val last = bright.indexOfLast { it >= 2 }
+        val span = (last - first).toFloat() / w
+        val center = (first + last) / 2f / w
+        return span in INFO_TITLE_SPAN_MIN..INFO_TITLE_SPAN_MAX && center in 0.48f..0.54f
+    }
+
+    /**
      * 이름판 바탕(채도 높은 픽셀) 평균 색에서 가장 약한 성분. 0 빨강, 1 초록, 2 파랑.
      * 색 있는 판이 거의 없으면 -1. 4픽셀마다 하나씩 본다.
      */
@@ -1128,6 +1164,7 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         val read = NameMatcher.normalize(text.replace("\n", ""))
         if (read.length < 2) return false
         if ((listOf(gift.name) + gift.aliases).any { NameMatcher.normalize(it) == read }) return true
+        if (NameMatcher.readsHanjaName(gift, read)) return true
         // ㄹ/ㅌ 처럼 이 글꼴에서 늘 헷갈리는 글자만 다르면 똑같이 읽은 것으로 본다.
         // 그렇게 모은 글자가 다른 기프트와 겹치면 인정하지 않는다.
         val key = NameMatcher.confusableKey(text)
@@ -1189,25 +1226,10 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         halfPhase: Boolean
     ): List<Float> {
         val pitch = ScreenLayoutCalculator.packColumnPitchPx(frame.width, frame.height)
-        if (pitch <= 0f) return emptyList()
-        val mid = frame.width / 2f
-        val phase = if (halfPhase) 0.5f else 0f
         val seen = blocks.filter { it.first.trim().length >= 2 }.map { it.second.exactCenterX() } +
             takenCenters.map { it * frame.width }
-        if (seen.isEmpty()) return emptyList()
-        // 칸 위치는 가운데에서 (정수 + phase) 칸만큼 떨어진 곳이다. 본 칸 가운데 가장 먼 거리까지 좌우 모두.
-        val maxPos = seen.maxOf { x -> kotlin.math.abs(kotlin.math.round((x - mid) / pitch - phase) + phase) }
-        val positions = mutableListOf<Float>()
-        var j = -kotlin.math.ceil(maxPos + phase).toInt() - 1
-        while (j <= kotlin.math.ceil(maxPos).toInt() + 1) {
-            val pos = j + phase
-            if (kotlin.math.abs(pos) <= maxPos + 0.01f) positions += mid + pos * pitch
-            j++
-        }
-        return positions.filter { px ->
-            px > 0 && px < frame.width &&
-                takenCenters.none { kotlin.math.abs(it * frame.width - px) < pitch * 0.3f }
-        }
+        return ScreenLayoutCalculator.packCardCentersPx(seen, frame.width, frame.height, halfPhase)
+            .filter { px -> takenCenters.none { kotlin.math.abs(it * frame.width - px) < pitch * 0.3f } }
     }
 
     /** 띠 전체를 가장 약한 성분 흑백으로 읽는다. 상자는 원본 좌표. */
@@ -1704,6 +1726,9 @@ class ScreenAnalyzer(private val repository: PackRepository) {
         const val BATCH_GAP_PX = 48
         const val POPUP_PLATE_PARTIAL_MIN = 0.15f
         const val POPUP_TITLE_BROWN_MIN = 0.45f
+        /** 'E.G.O 기프트 정보' 제목이 제목 칸에서 차지하는 폭(isGiftInfoTitle) */
+        const val INFO_TITLE_SPAN_MIN = 0.44f
+        const val INFO_TITLE_SPAN_MAX = 0.58f
         /** 이벤트 보상 카드 이름판(아무 색)의 한 색 비율 하한 */
         const val EVENT_PLATE_MIN = 0.30f
         /** 'E.G.O 기프트 <이름> 획득!' 에서 이름. '기프드' 처럼 끝 글자가 틀리게 읽히곤 한다. */

@@ -158,6 +158,12 @@ class RecognitionReportTest {
                     notes += "팩 칸 놓침 $missed 잘못 $extra"
                 }
             }
+            // 다 읽었는데도 빈 칸이 있다고 보면 같은 띠를 헛되이 더 읽는다
+            if (c.has("pack_missed")) {
+                val ok = r.missedPackColumns == c.getInt("pack_missed")
+                checks["pack_missed"] = ok
+                if (!ok) notes += "못 읽은 칸 ${r.missedPackColumns}개 (정답 ${c.getInt("pack_missed")})"
+            }
             if (c.has("acquire")) {
                 val name = c.getString("acquire")
                 val want = giftIdByName[name]

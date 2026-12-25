@@ -145,6 +145,27 @@ object ScreenLayoutCalculator {
     }
 
     /**
+     * 카드가 놓여 있을 칸들의 가운데 x(px). 카드는 좌우 대칭이므로 글자가 보인 가장 바깥
+     * 칸까지를 카드 자리로 본다. 다섯 장 자리 밖의 글자는 카드가 아니다. 왼쪽 끝 '드래그'
+     * 를 칸으로 세어, 다섯 장을 다 읽고도 양 끝에 두 칸이 비었다며 띠를 세 번 더 읽었다
+     * (12/25 진단: 멈춘 화면 224장 중 152장, 0.32초면 될 것이 0.57초).
+     */
+    fun packCardCentersPx(seenXPx: List<Float>, width: Int, height: Int, halfPhase: Boolean): List<Float> {
+        val pitch = packColumnWidthPx(width, height)
+        if (pitch <= 0f) return emptyList()
+        val mid = width / 2f
+        val phase = if (halfPhase) 0.5f else 0f
+        val edge = PACK_COLUMN_COUNT / 2f
+        val outermost = seenXPx.map { (it - mid) / pitch }
+            .filter { abs(it) <= edge }
+            .maxOfOrNull { abs((it - phase).roundToInt() + phase) } ?: return emptyList()
+        return (-PACK_COLUMN_COUNT..PACK_COLUMN_COUNT).map { it + phase }
+            .filter { abs(it) <= outermost + 0.01f }
+            .map { mid + it * pitch }
+            .filter { it > 0 && it < width }
+    }
+
+    /**
      * 읽은 글자 중심들을 보고 짝수 장 배치인지 가린다.
      * 두 배치의 어긋난 거리를 각각 더해 작은 쪽을 고른다. 한쪽이 맞으면
      * 다른 쪽은 반 칸씩 어긋나므로 장수가 섞여도 흔들리지 않는다.

@@ -4,6 +4,7 @@ import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.limbus.giftoverlay.model.GiftData
 import com.limbus.giftoverlay.model.PackConfig
+import com.limbus.giftoverlay.model.PackData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -47,6 +48,31 @@ class StrictMatchTest {
         val (g, exact) = NameMatcher.matchStrict(all, "출혈성 쇼그")!!
         assertEquals("출혈성 쇼크", g.name)
         assertFalse(exact)
+    }
+
+    @Test fun hanjaNameIsReadByItsHangulPart() {
+        // 12/25 진단에서 실제로 읽힌 글자. 한자는 매번 다르게 읽힌다
+        for (read in listOf("본국검보[추원", "본국검보[추u", "본국검보\n[本國劍譜]", "본국검보")) {
+            val (g, exact) = NameMatcher.matchStrict(all, read)!!
+            assertEquals("본국검보[本國劍譜]", g.name)
+            assertTrue(read, exact)
+        }
+        assertNull(NameMatcher.matchStrict(all, "본국컴보[원"))
+        // '탁마' 라는 다른 기프트가 있다
+        assertEquals("절차탁마(切磋琢磨)", NameMatcher.matchStrict(all, "절차탁마(1Z웃i")!!.first.name)
+        assertEquals("탁마", NameMatcher.matchStrict(all, "탁마")!!.first.name)
+        val pool = listOf(PackData("p", "p", gifts = all.filter { it.name.endsWith("탁마") || it.name.startsWith("절차탁마") }))
+        assertEquals("절차탁마(切磋琢磨)", NameMatcher.matchGiftIn(pool, "절차탁마(1Z웃i")!!.name)
+        assertEquals("탁마", NameMatcher.matchGiftIn(pool, "탁마")!!.name)
+    }
+
+    @Test fun noOtherGiftStartsWithAHanjaNamesHangul() {
+        // 새 기프트가 이 규칙을 깨면 여기서 걸린다
+        val hanja = all.filter { NameMatcher.readsHanjaName(it, NameMatcher.normalize(it.name)) }
+        assertEquals(5, hanja.map { it.name }.distinct().size)
+        for (h in hanja) for (g in all) {
+            if (g.name != h.name) assertFalse("${h.name} / ${g.name}", NameMatcher.readsHanjaName(h, NameMatcher.normalize(g.name)))
+        }
     }
 
     private fun near(name: String, read: String) =

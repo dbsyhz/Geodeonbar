@@ -99,6 +99,17 @@ class RunTrackerTest {
         assertFalse("gift_1" in tracker.state.acquiredGiftIds)
     }
 
+    @Test fun giftInfoWindowIsNotAcquisition() {
+        // 정보 창은 아무것도 얻지 않고, 그 뒤에 진짜로 얻으면 그대로 받는다
+        startRun()
+        see(ScreenKind.DUNGEON_MAP, floor = 1, pack = "pack_a")
+        see(ScreenKind.SHOP_OR_REST)
+        repeat(10) { assertTrue(see(ScreenKind.GIFT_INFO).newGiftIds.isEmpty()) }
+        assertTrue(tracker.overlayAllowed)
+        see(ScreenKind.GIFT_ACQUIRE, gifts = listOf("gift_1"))
+        assertEquals(listOf("gift_1"), see(ScreenKind.GIFT_ACQUIRE, gifts = listOf("gift_1")).newGiftIds)
+    }
+
     @Test fun difficultySurvivesGiftAcquisition() {
         // 예전에는 획득 팝업이 닫힐 때마다 난이도 추정이 지워졌다
         startRun()
@@ -129,7 +140,7 @@ class RunTrackerTest {
         startRun()
         see(ScreenKind.DUNGEON_MAP, floor = 1, pack = "pack_a")
         for (s in listOf(ScreenKind.NODE_ENTER, ScreenKind.EVENT_SCENE, ScreenKind.LOADING,
-                ScreenKind.COMBAT, ScreenKind.GIFT_ACQUIRE, ScreenKind.OWNED_LIST)) {
+                ScreenKind.COMBAT, ScreenKind.GIFT_ACQUIRE, ScreenKind.GIFT_INFO, ScreenKind.OWNED_LIST)) {
             see(s)
             assertTrue("$s", tracker.overlayAllowed)
         }

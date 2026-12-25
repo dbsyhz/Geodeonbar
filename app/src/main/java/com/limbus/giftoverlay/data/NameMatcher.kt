@@ -211,6 +211,19 @@ object NameMatcher {
         return pool.takeIf { it.isNotEmpty() && it.size < packs.size }
     }
 
+    /** 이름 뒤에 붙은 한자 표기. '본국검보[本國劍譜]', '덕목 - 지(智)' */
+    private val HANJA_TAIL = Regex("""[\[(][\u4E00-\u9FFF]+[\])]$""")
+
+    /**
+     * 한자가 붙은 이름을 읽은 글자인지. 한글 인식기는 한자를 매번 다른 글자로 읽으므로
+     * ('본국검보[추원', '본국검보[추u') 한글 부분으로 시작하면 맞는 것으로 본다. 그 한글로
+     * 시작하는 다른 기프트는 없다(StrictMatchTest 가 전체 목록으로 확인한다).
+     */
+    fun readsHanjaName(gift: GiftData, normalizedRead: String): Boolean {
+        val tail = HANJA_TAIL.find(gift.name) ?: return false
+        return normalizedRead.startsWith(normalize(gift.name.substring(0, tail.range.first)))
+    }
+
     /**
      * 이름과 똑같이 읽은 것이나 다름없는지. 획득 이름판은 이름 하나뿐이라, 다섯 글자 이상에서
      * 한 글자의 자모 하나만 틀리고(닳→닮, 뷸→불, 톱→톰) 다른 모든 기프트 이름과는 세 글자
@@ -245,6 +258,7 @@ object NameMatcher {
     fun matchStrict(gifts: List<GiftData>, ocrText: String): Pair<GiftData, Boolean>? {
         val read = normalize(ocrText.replace("\n", ""))
         if (read.length < 2) return null
+        gifts.firstOrNull { readsHanjaName(it, read) }?.let { return it to true }
         var near: GiftData? = null
         var nearCount = 0
         for (g in gifts) {
@@ -266,6 +280,9 @@ object NameMatcher {
         val normFull = normalize(ocrText)
         val lines = ocrText.lines().map { normalize(it) }.filter { it.length >= 2 }
         if (normFull.length < 2) return null
+        // 아래 '이름이 들어 있으면' 보다 먼저 본다. '절차탁마(切磋琢磨)' 안에는 '탁마' 가 들어 있다.
+        packs.asSequence().flatMap { it.gifts.asSequence() }
+            .firstOrNull { g -> lines.any { readsHanjaName(g, it) } }?.let { return it }
 
         var bestGift: GiftData? = null
         var bestScore = Int.MAX_VALUE
