@@ -21,6 +21,7 @@ import com.limbus.giftoverlay.RouteWizardActivity.ObserveCellRefs
 import com.limbus.giftoverlay.RouteWizardActivity.PortraitCardFrame
 import com.limbus.giftoverlay.model.ObservationGift
 import com.limbus.giftoverlay.records.ChamferFillDrawable
+import com.limbus.giftoverlay.records.GiftCellColor
 import com.limbus.giftoverlay.records.IdentityFrameDrawable
 import com.limbus.giftoverlay.util.LimbusButtonEffects
 import kotlinx.coroutines.Dispatchers
@@ -324,13 +325,9 @@ internal fun RouteWizardActivity.renderObservedStrip() {
     }
 }
 
-/**
- * 기프트 칸 바닥. 검은 그림(녹슨 시계침, 벼락가지…)이 어두운 판에 묻혀 갈색을 깐다.
- * 아이콘 전체를 재 보면 절반 넘게 묻히는 것이 232개에서 4개로 준다. 고른 칸은 더 밝은
- * 황금빛이다. 빨강은 빨간 기프트가 묻혀서 쓰지 않는다.
- */
+/** 기프트 칸 바닥색 */
 internal fun RouteWizardActivity.giftCellFill(picked: Boolean): Int =
-    Color.parseColor(if (picked) "#966E2D" else "#4A3525")
+    if (picked) GiftCellColor.PICKED else GiftCellColor.NORMAL
 
 /**
  * 누르는 불꽃과 인격 그림 금테를 함께 씌운다. 불꽃 효과가 foreground 를

@@ -1,5 +1,6 @@
 package com.limbus.giftoverlay.overlay
 
+import com.limbus.giftoverlay.records.GiftCellColor
 import com.limbus.giftoverlay.records.KeywordMark
 import com.limbus.giftoverlay.records.TierMark
 import android.animation.ValueAnimator
@@ -506,8 +507,8 @@ class GiftOverlayManager(
             val bgColor = when {
                 // 획득: 어두운 이끼색. 아이콘이 채움 영역을 거의 덮으므로 둥근 모서리에만 비친다.
                 isAcquired -> Color.parseColor("#FF1C3320")
-                isTarget -> Color.parseColor("#FF523912")
-                else -> Color.parseColor("#FF1E1E26")
+                isTarget -> GiftCellColor.PICKED
+                else -> GiftCellColor.NORMAL
             }
             val borderColor = when {
                 isAcquired -> Color.parseColor("#FF8C6F3F")

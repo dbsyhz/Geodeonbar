@@ -138,6 +138,18 @@ class IdentityFrameDrawable(
 }
 
 /**
+ * 기프트 칸 바닥색. 루트 프리셋·기록·오버레이가 같이 쓴다.
+ *
+ * 검은 그림(녹슨 시계침, 벼락가지…)이 어두운 바닥에 묻혀 갈색을 깐다. 아이콘 전체를 재
+ * 보면 절반 넘게 묻히는 것이 232개에서 4개로 준다. 고른 칸·목표 기프트는 더 밝은
+ * 황금빛이다. 빨강은 빨간 기프트가 묻혀서 쓰지 않는다.
+ */
+object GiftCellColor {
+    const val NORMAL = 0xFF4A3525.toInt()
+    const val PICKED = 0xFF966E2D.toInt()
+}
+
+/**
  * IdentityFrameDrawable 과 같은 모양으로 모서리를 잘라낸 바닥.
  *
  * 금테를 두른 칸의 바닥을 네모로 칠하면 잘라낸 모서리 밖으로 바닥이 삐져나온다.
