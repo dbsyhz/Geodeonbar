@@ -1,7 +1,7 @@
 # OCR 입력 그림
 
-- 실행: https://github.com/dbsyhz/Geodeonbar/actions/runs/51643228304
-- 코드: fix/dark-red-pack @ d90f0bf
+- 실행: https://github.com/dbsyhz/Geodeonbar/actions/runs/51786606812
+- 코드: fix/info-popup-hanja @ 3387c4f
 - 장면: 전부 · 범위: fail
 
 장면마다 폴더 하나. 그림은 OCR 에 실제로 넣은 것(잘라내고 흑백·대비 처리한 뒤).
